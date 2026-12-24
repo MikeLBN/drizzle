@@ -48,6 +48,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         tv = getPackageManager().hasSystemFeature("android.software.leanback");
         all = new FrameLayout(this);
         view = new DeskView(this, desk, this);
+        view.setId(View.generateViewId());
         all.addView(view);
         bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
@@ -64,12 +65,14 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         all.addView(row, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         bar.setOnApplyWindowInsetsListener((v, i) -> { v.setPadding(0, dp(8), 0, dp(12) + i.getSystemWindowInsetBottom()); return i; });
         setContentView(all);
+        if (tv) bar.requestFocus();
     }
 
     private int dp(float v) { return Ui.dp(this, v); }
 
     private TextView button(String s, Runnable r) {
         TextView t = Ui.button(this, s, r);
+        t.setNextFocusUpId(view.getId());
         bar.addView(t, Ui.gap(this, -2, -2, 0, 2));
         return t;
     }
@@ -94,6 +97,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
 
     @Override protected void onPause() { desk.gone(view); view.removeCallbacks(rest); super.onPause(); }
 
+    @Override public void below() { bar.requestFocus(); }
     @Override public void moving(boolean on) { if (panel == null) row.animate().alpha(on ? 0 : 1).setDuration(150); }
 
     // ---- a TV shows only the skins after a while

@@ -76,6 +76,9 @@ public final class Background {
     /** The folder was looked at. */
     Runnable read = () -> { };
     Consumer<String> note = s -> { };
+    /** Asks Android to look for new pictures in a folder, because apps see only those that it has listed. */
+    Consumer<File> scan = f -> { };
+    private long scanned;
 
     public Background(SharedPreferences prefs, File files) {
         this.prefs = prefs;
@@ -180,7 +183,7 @@ public final class Background {
         if (first) go(slide.isEmpty() || drawn == null); else if (due() <= 100) go(true);
     }
 
-    public void next() { if (width > 0 && !busy) go(true); }
+    public void next() { scanned = 0; if (width > 0 && !busy) go(true); }
 
     /** Makes the next picture ready. turn: false only looks at the folder. */
     private void go(boolean turn) {
@@ -189,6 +192,7 @@ public final class Background {
         busy = true;
         looked = SystemClock.elapsedRealtime();
         if (fromFolder && (slides == null || !slides.dir.getPath().equals(folder))) { slides = new Slides(new File(folder)); problem = null; }
+        if (fromFolder && (scanned == 0 || looked - scanned > 300_000)) { scanned = looked; scan.accept(slides.dir); }
         Slides s = slides;
         Look look = look();
         int w = width, h = height, to = pictures.isEmpty() ? 0 : (at + 1) % pictures.size();

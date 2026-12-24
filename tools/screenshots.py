@@ -129,6 +129,13 @@ def slide():
 
 print("slideshow:", slide())
 adb("push", photos[4], "/sdcard/Pictures/Holiday/zz-new.png")
+new = lambda: shell("content query --uri content://media/external/file --projection _data:media_type --where \"_data like '%zz-new%'\"")
+print("new one:", new())
+press("Background")
+press("Next")
+time.sleep(2)
+press("Done")
+print("new one:", new())
 for i in range(6):
     time.sleep(9)
     shot(f"slide-{i}")

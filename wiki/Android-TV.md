@@ -4,6 +4,14 @@ Drizzle works with a remote. It was tested only in an automatic test so far, not
 - **OK** opens the skin's menu, which also has **Move**, **Click** and **Size**
 - The buttons disappear after a while. Any key brings them back
 
+## A slideshow of your pictures
+
+1. Put the pictures in a folder on the TV, or on a USB stick.
+2. In Drizzle: **Background > Slideshow**, and allow access to photos.
+3. Open the folder and press **Use this folder**.
+
+It runs behind the skins, also in the screensaver. For pictures alone, load an empty layout: **Layouts > New empty layout**.
+
 ## As a screensaver
 
 Most TVs have no live wallpapers, but a screensaver: the TV's settings > **Screen saver** > **Drizzle**.

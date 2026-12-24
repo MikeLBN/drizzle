@@ -18,7 +18,8 @@ All of them are optional. Drizzle works without them, and only the skins that ne
 | **Backlight** | Skins that change the brightness |
 | **Music info** | Title, artist and cover of what is playing. Android gives that only to apps with notification access. Drizzle doesn't read your notifications |
 | **Open apps from the wallpaper** | Links and windows a skin opens from the home screen. Without it, Android may block them |
-| **Access to files** | Only for folders you add yourself |
+| **Access to files** | Only for folders with skins or fonts that you add yourself |
+| **Photos** | Only for a folder as the background's slideshow, and to pick a picture on a TV. Picking pictures in the gallery needs nothing |
 
 If Android grays out **Music info**: open Android's **Settings > Apps > Drizzle > ⋮ > Allow restricted settings**, then try again.
 

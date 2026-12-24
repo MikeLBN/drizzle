@@ -22,7 +22,7 @@ import android.view.WindowManager;
  * With a remote, the arrows go from skin to skin and OK opens the menu.
  */
 final class DeskView extends View implements Desktop.Screen {
-    interface Menu { void open(Desktop.Placed p); void moving(boolean on); }
+    interface Menu { void open(Desktop.Placed p); void moving(boolean on); /** Down from the lowest skin, to the buttons. */ default void below() {} }
 
     private final Desktop desk;
     private final Menu menu;
@@ -115,7 +115,9 @@ final class DeskView extends View implements Desktop.Screen {
     /** Ends a move. False when there was none. */
     boolean back() { if (!moving) return false; moving = false; menu.moving(false); desk.save(); invalidate(); return true; }
 
-    @Override protected void onFocusChanged(boolean on, int direction, android.graphics.Rect from) { super.onFocusChanged(on, direction, from); if (!on) { back(); marked = null; } invalidate(); }
+    @Override protected void onFocusChanged(boolean on, int direction, android.graphics.Rect from) { super.onFocusChanged(on, direction, from); if (!on) { back(); marked = null; } else if (direction == FOCUS_UP && !desk.shown().isEmpty()) marked = lowest(); invalidate(); }
+
+    private Desktop.Placed lowest() { Desktop.Placed l = desk.shown().get(0); for (Desktop.Placed p : desk.shown()) if (centerY(p) > centerY(l)) l = p; return l; }
 
     /** The nearest skin in a direction: what is straight ahead comes before what is off to the side. */
     private Desktop.Placed next(int dx, int dy) {
@@ -146,14 +148,17 @@ final class DeskView extends View implements Desktop.Screen {
             return true;
         }
         if (marked == null) {       // from the buttons: the lowest skin; else the first
-            marked = desk.shown().get(0);
-            if (dy < 0) for (Desktop.Placed p : desk.shown()) if (centerY(p) > centerY(marked)) marked = p;
+            marked = dy < 0 ? lowest() : desk.shown().get(0);
             invalidate();
             return true;
         }
         if (ok) { if (e.getRepeatCount() == 0) { keys = true; menu.open(marked); } return true; }
         Desktop.Placed p = next(dx, dy);
-        if (p == null) return super.onKeyDown(code, e);      // on to the buttons
+        if (p == null) {
+            // Android doesn't find what is on top of this view by itself
+            if (dy > 0) { marked = null; menu.below(); invalidate(); return true; }
+            return super.onKeyDown(code, e);
+        }
         marked = p;
         invalidate();
         return true;

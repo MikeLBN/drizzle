@@ -81,6 +81,14 @@ public class TvTest {
         key(k, KeyEvent.KEYCODE_DPAD_RIGHT);
         assertTrue(d.placed.get(1).x > x);
         assertTrue(k.back());
+
+        // down past the lowest skin are the buttons, and up from them the skins again
+        java.util.ArrayList<View> b2 = new java.util.ArrayList<>();
+        v.findViewsWithText(b2, "Set", View.FIND_VIEWS_WITH_TEXT);
+        View first = b2.get(0);
+        for (int i = 0; i < 30 && !first.isFocused(); i++) key(k, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertTrue(first.isFocused());
+        assertEquals(k, first.focusSearch(View.FOCUS_UP));
     }
 
     @Test public void settings() throws Exception {

@@ -37,7 +37,13 @@ They are Rainmeter's own `Rainmeter.ini` files, so layouts in `.rmskin` packages
 
 ## Background
 
-A gradient, one color, or your own pictures. Pictures can be placed, sized, turned, mirrored, dimmed, blurred and made less or more colorful. With several of them, the background can change every so often.
+- **Gradient** and **Color**
+- **Pictures:** pick one or more in your gallery. They are copied into the app, so they stay when you delete the originals
+- **Slideshow:** pick a folder. The folders inside it count too, and pictures you add later show up by themselves
+
+**Change** sets how long each picture stays, from 10 seconds to a day. Pictures can be placed, sized, turned, mirrored, dimmed, blurred and made less or more colorful. You see every change at once, and **Cancel** takes them all back.
+
+If the slideshow's folder is gone, like on a card you took out, the last picture stays until it is back.
 
 ## Turning the screen
 

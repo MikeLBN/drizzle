@@ -100,6 +100,7 @@ public final class Desktop implements Host {
         readFolders();
         background = new Background(prefs, c.getFilesDir());
         background.changed = () -> { planDraw(); wake(); };
+        background.scan = f -> android.media.MediaScannerConnection.scanFile(c, new String[]{f.getPath()}, null, null);
         background.note = s -> log.notice("Background", s);
         layouts = new Layouts(this, new File(c.getFilesDir(), "Layouts"));
         android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();

@@ -35,7 +35,7 @@ final class Storage {
 
     /** For pictures Android has a permission of its own, which every TV can give. */
     static boolean pictures(Activity a) {
-        return allowed(a) || a.checkSelfPermission(Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        return a.checkSelfPermission(Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED || allowed(a);
     }
 
     static void askPictures(Activity a, int code) {
