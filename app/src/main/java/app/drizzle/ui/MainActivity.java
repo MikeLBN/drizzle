@@ -264,7 +264,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(panelWidth(), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         p.bottomMargin = bar.getPaddingBottom();
         all.addView(panel.view, p);
-        panel.view.requestFocus();
+        panel.focus();
     }
 
     // ---- more
@@ -280,14 +280,14 @@ public final class MainActivity extends Activity implements DeskView.Menu {
     // ---- files
 
     @Override protected void onActivityResult(int what, int result, Intent data) {
-        if (panel == null) return;
-        if (what == BackgroundPanel.ACCESS && Storage.allowed(this)) panel.pick();
         if (what != BackgroundPanel.PICTURES || result != RESULT_OK || data == null) return;
         List<Uri> all = new ArrayList<>();
         if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) all.add(data.getClipData().getItemAt(i).getUri());
         else if (data.getData() != null) all.add(data.getData());
-        if (!all.isEmpty()) panel.took(all);
+        if (all.isEmpty()) return;
+        background();       // Android may have ended the app while the gallery was open
+        panel.took(all);
     }
 
-    @Override public void onRequestPermissionsResult(int what, String[] names, int[] results) { if (what == BackgroundPanel.ACCESS && panel != null && Storage.allowed(this)) panel.pick(); }
+    @Override public void onRequestPermissionsResult(int what, String[] names, int[] results) { if (panel != null) panel.answered(what, names, results); }
 }

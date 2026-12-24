@@ -4,12 +4,19 @@ package app.drizzle.ui;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.provider.Settings;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.TextView;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -24,10 +31,10 @@ import app.drizzle.engine.Ini;
 
 /** The background's settings at the bottom of the screen, with the result live above them. */
 final class BackgroundPanel {
-    static final int PICTURES = 11, ACCESS = 12;
+    static final int PICTURES = 11, ACCESS = 12, FOLDER = 13;
     private static final String[] FITS = {"fill", "fit", "stretch", "center", "tile"}, FIT_NAMES = {"Fill", "Fit", "Stretch", "Center", "Tile"};
-    private static final int[] EVERY = {0, 1, 10, 30, 60, 360, 1440};
-    private static final String[] EVERY_NAMES = {"Never", "Minute", "10 minutes", "30 minutes", "Hour", "6 hours", "Day"};
+    private static final int[] EVERY = {0, 10, 30, 60, 600, 1800, 3600, 21600, 86400};
+    private static final String[] EVERY_NAMES = {"Never", "10 seconds", "30 seconds", "Minute", "10 minutes", "30 minutes", "Hour", "6 hours", "Day"};
 
     private final Activity a;
     private final Desktop desk;
@@ -35,6 +42,11 @@ final class BackgroundPanel {
     private final Runnable close;
     final LinearLayout view;
     private final LinearLayout rows;
+    /** The background as it was, for Cancel. */
+    private final String before;
+    private TextView about;
+    private int coming;
+    private long asked;
 
     BackgroundPanel(Activity a, Desktop desk, Runnable close) {
         this.a = a;
@@ -45,6 +57,12 @@ final class BackgroundPanel {
         view.setBackground(Ui.back(a, 0xF0161B24, 16));
         view.setClickable(true);
         view.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 6));
+        LinearLayout top = Ui.row(a);
+        top.addView(Ui.text(a, "Background", 18, Ui.TEXT), new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(Ui.button(a, "Cancel", this::cancel), Ui.gap(a, -2, -2, 0, 2));
+        top.addView(Ui.button(a, "Done", this::done), Ui.gap(a, -2, -2, 0, 2));
+        view.addView(top);
+        before = b.json().toString();
         rows = Ui.column(a);
         ScrollView s = new ScrollView(a) {
             @Override protected void onMeasure(int w, int h) { super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(Math.round(Math.max(View.MeasureSpec.getSize(h) * 0.38f, Math.min(View.MeasureSpec.getSize(h) * 0.7f, Ui.dp(this, 240)))), View.MeasureSpec.AT_MOST)); }
@@ -52,10 +70,21 @@ final class BackgroundPanel {
         s.addView(rows);
         view.addView(s);
         b.adjusting(true);
+        b.read = this::tell;
         fill();
     }
 
-    void done() { b.adjusting(false); b.save(); close.run(); }
+    void done() {
+        b.adjusting(false);
+        b.read = () -> { };
+        b.save();
+        if (coming == 0) b.tidy(desk.layouts.pictures());
+        close.run();
+    }
+
+    void focus() { rows.requestFocus(); }
+
+    private void cancel() { b.read(before); desk.planDraw(); desk.wake(); done(); }
 
     private void changed() { desk.planDraw(); b.save(); }
 
@@ -76,17 +105,31 @@ final class BackgroundPanel {
     void fill() {
         rows.removeAllViews();
         buttons(mark("Gradient", "gradient"), (Runnable) () -> set(() -> b.kind = "gradient"), mark("Color", "color"), (Runnable) () -> set(() -> b.kind = "color"),
-                mark("Picture", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); }, "Done", (Runnable) this::done);
+                mark("Pictures", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); },
+                mark("Slideshow", "folder"), (Runnable) () -> { if (b.folder.isEmpty()) folder(); else { set(() -> b.kind = "folder"); desk.wake(); } });
+        about = null;
         if (b.kind.equals("gradient")) {
             buttons("From", (Runnable) () -> color("From", b.color1, c -> b.color1 = c), "To", (Runnable) () -> color("To", b.color2, c -> b.color2 = c));
             slider("Direction", 0, 355, 5, b.angle, "°", v -> b.angle = v);
         } else if (b.kind.equals("color")) {
             buttons("Choose the color", (Runnable) () -> color("Color", b.color, c -> b.color = c));
         } else {
-            List<Object> l = new ArrayList<>(List.of("Add", (Runnable) this::pick));
-            if (b.pictures.size() > 1) { l.add("Next (" + (b.at + 1) + "/" + b.pictures.size() + ")"); l.add((Runnable) () -> set(b::next)); }
-            l.add("Remove"); l.add((Runnable) () -> set(() -> { b.remove(Math.min(b.at, b.pictures.size() - 1), desk.layouts.pictures()); if (b.pictures.isEmpty()) b.kind = "gradient"; }));
-            if (b.pictures.size() > 1) { l.add("Change: " + every().toLowerCase(java.util.Locale.ROOT)); l.add((Runnable) () -> Ui.choose(a, "Next picture every", Arrays.asList(EVERY_NAMES), Arrays.asList(EVERY_NAMES).indexOf(every()), i -> set(() -> b.every = EVERY[i]))); }
+            List<Object> l = new ArrayList<>();
+            boolean folder = b.kind.equals("folder");
+            if (folder) {
+                about = Ui.text(a, "", 13, Ui.FAINT);
+                about.setPadding(Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 2));
+                rows.addView(about);
+                tell();
+                l.add("Folder"); l.add((Runnable) this::folder);
+                l.add("Next"); l.add((Runnable) b::next);
+                l.add("Shuffle: " + (b.mixed ? "on" : "off")); l.add((Runnable) () -> set(() -> b.mixed = !b.mixed));
+            } else {
+                strip();
+                l.add("Add"); l.add((Runnable) this::pick);
+                l.add("Remove"); l.add((Runnable) () -> set(() -> { b.remove(Math.min(b.at, b.pictures.size() - 1)); if (b.pictures.isEmpty()) b.kind = "gradient"; }));
+            }
+            if (folder || b.pictures.size() > 1) { l.add("Change: " + every().toLowerCase(java.util.Locale.ROOT)); l.add((Runnable) () -> Ui.choose(a, "Next picture every", Arrays.asList(EVERY_NAMES), Arrays.asList(EVERY_NAMES).indexOf(every()), i -> set(() -> b.every = EVERY[i]))); }
             buttons(l.toArray());
             int fit = Math.max(0, Arrays.asList(FITS).indexOf(b.fit));
             buttons(FIT_NAMES[fit] + " ▾", (Runnable) () -> Ui.choose(a, "Placement", Arrays.asList(FIT_NAMES), fit, i -> set(() -> b.fit = FITS[i])), "Turn", (Runnable) () -> set(() -> b.turn = (b.turn + 90) % 360),
@@ -99,6 +142,43 @@ final class BackgroundPanel {
             slider("Blur", 0, 100, 2, b.blur, "%", v -> b.blur = v);
             slider("Colorful", 0, 200, 5, b.saturation, "%", v -> b.saturation = v);
         }
+    }
+
+    /** The pictures to choose from, with a frame around the one that shows. */
+    private void strip() {
+        LinearLayout r = Ui.row(a);
+        r.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 2));
+        int size = Ui.dp(a, 64), now = Math.min(b.at, b.pictures.size() - 1);
+        for (int i = 0; i < b.pictures.size(); i++) {
+            int k = i;
+            ImageView v = new ImageView(a);
+            v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            v.setBackground(Ui.back(a, Ui.BUTTON, 8));
+            v.setClipToOutline(true);
+            Thumbs.into(v, new File(b.dir, b.pictures.get(i)), size);
+            FrameLayout f = new FrameLayout(a);
+            f.setPadding(Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3));
+            f.setBackground(Ui.back(a, i == now ? Ui.ACCENT : 0, 11));
+            f.setFocusable(true);
+            f.setContentDescription("Picture " + (i + 1) + (i == now ? ", shown" : ""));
+            f.setOnClickListener(x -> set(() -> b.show(k)));
+            f.addView(v, new FrameLayout.LayoutParams(size, size));
+            r.addView(f);
+        }
+        HorizontalScrollView s = new HorizontalScrollView(a);
+        s.setHorizontalScrollBarEnabled(false);
+        s.addView(r);
+        rows.addView(s);
+        s.post(() -> { View v = r.getChildAt(now); if (v != null) s.scrollTo(v.getLeft() - s.getWidth() / 2 + v.getWidth() / 2, 0); });
+    }
+
+    /** The folder, and how many pictures are in it or what is wrong with it. */
+    private void tell() {
+        if (about == null) return;
+        String wrong = !Storage.pictures(a) ? "Drizzle may not read your pictures now" : b.problem();
+        int n = b.count();
+        about.setText(Storage.shown(a, new File(b.folder)) + (wrong != null ? "\n" + wrong : n == 0 ? "" : ", " + (n == 1 ? "1 picture" : n + " pictures")));
+        about.setTextColor(wrong != null ? Ui.WARN : Ui.FAINT);
     }
 
     private String mark(String name, String kind) { return b.kind.equals(kind) ? "● " + name : name; }
@@ -124,15 +204,41 @@ final class BackgroundPanel {
 
     // ---- files
 
+    /** The gallery: Android's own, which needs no permission, else an app that has one, else files. A TV has none of them. */
     void pick() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        boolean tv = a.getPackageManager().hasSystemFeature("android.software.leanback");
-        if (!tv && i.resolveActivity(a.getPackageManager()) != null) try { a.startActivityForResult(i, PICTURES); return; } catch (RuntimeException e) { /* the other way */ }
-        if (!Storage.allowed(a)) { Storage.ask(a, ACCESS); return; }
-        Storage.browse(a, null, new String[]{".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic", ".heif", ".avif"}, f -> took(List.of(Uri.fromFile(f))));
+        List<Intent> ways = List.of(new Intent("android.provider.action.PICK_IMAGES").setType("image/*").putExtra("android.provider.extra.PICK_IMAGES_MAX", 50),
+                new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),
+                new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true));
+        if (!tv()) for (Intent i : ways) try { a.startActivityForResult(i, PICTURES); return; } catch (RuntimeException e) { /* the next way */ }
+        if (may(ACCESS)) PictureBrowser.open(a, null, false, f -> took(List.of(Uri.fromFile(f))));
+    }
+
+    private boolean tv() { return a.getPackageManager().hasSystemFeature("android.software.leanback"); }
+
+    void folder() {
+        if (!may(FOLDER)) return;
+        File now = b.folder.isEmpty() ? null : new File(b.folder);
+        PictureBrowser.open(a, now, true, f -> { b.folder(f); desk.wake(); fill(); });
+    }
+
+    private boolean may(int code) {
+        if (Storage.pictures(a)) return true;
+        asked = SystemClock.elapsedRealtime();
+        Storage.askPictures(a, code);
+        return false;
+    }
+
+    /** The answer about the permission. */
+    void answered(int code, String[] names, int[] results) {
+        if (Storage.pictures(a)) { if (code == FOLDER) folder(); else if (code == ACCESS) pick(); return; }
+        if (names.length == 0) return;
+        for (int r : results) if (r == PackageManager.PERMISSION_GRANTED) { Ui.say(a, "Allow all pictures, or Drizzle can't see the folder"); return; }
+        // refused before, so Android didn't ask
+        if (SystemClock.elapsedRealtime() - asked < 400 && !desk.open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName())))) Ui.say(a, "This device has no setting for that");
     }
 
     void took(List<Uri> all) {
+        coming++;
         new Thread(() -> {
             List<File> good = new ArrayList<>();
             for (Uri u : all) {
@@ -144,6 +250,7 @@ final class BackgroundPanel {
                 } catch (IOException | RuntimeException | OutOfMemoryError e) { f.delete(); }
             }
             a.runOnUiThread(() -> {
+                coming--;
                 for (File f : good) b.add(f);
                 if (good.size() < all.size()) Ui.say(a, "Not a picture Android can open");
                 desk.planDraw();

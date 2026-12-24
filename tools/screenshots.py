@@ -1,68 +1,5 @@
-"""Installs an APK on the connected Android device or emulator, uses it through its own buttons, and keeps screenshots."""
-import json, re, subprocess, sys, time
-import xml.etree.ElementTree as ET
-
-apk, out = sys.argv[1:3]
-APP = "app.drizzle"
-
-
-def adb(*a, binary=False, check=False):
-    r = subprocess.run(["adb", *a], capture_output=True, timeout=120, check=check)
-    return r.stdout if binary else r.stdout.decode(errors="replace")
-
-
-def shell(c): return adb("shell", c)
-
-
-def shot(name):
-    with open(f"{out}/{name}.png", "wb") as f:
-        f.write(adb("exec-out", "screencap", "-p", binary=True))
-    print("picture", name)
-
-
-def screen():
-    for _ in range(5):
-        shell("uiautomator dump /sdcard/ui.xml")
-        t = shell("cat /sdcard/ui.xml")
-        if t.lstrip().startswith("<?xml"):
-            return [n.attrib for n in ET.fromstring(t.strip()).iter("node")]
-        time.sleep(1)
-    return []
-
-
-def middle(n):
-    a, b, c, d = map(int, re.findall(r"\d+", n["bounds"]))
-    return (a + c) // 2, (b + d) // 2
-
-
-def find(text, nodes=None):
-    for n in nodes or screen():
-        if re.fullmatch(text, n.get("text", "")) or re.fullmatch(text, n.get("content-desc", "")):
-            return n
-
-
-def tap(x, y): shell(f"input tap {x} {y}"); time.sleep(1.5)
-
-
-def press(text, wait=15, must=True):
-    end = time.time() + wait
-    while time.time() < end:
-        n = find(text)
-        if n:
-            tap(*middle(n))
-            return True
-        time.sleep(1)
-    if must:
-        shot("stuck")
-        print("not there:", text, [n["text"] for n in screen() if n.get("text")])
-        sys.exit(1)
-    return False
-
-
-def start(activity=".ui.MainActivity"):
-    shell(f"am start -W -n {APP}/{activity}")
-    time.sleep(4)
-
+"""Installs an APK on the connected Android phone or emulator, uses it through its own buttons, and keeps screenshots."""
+from device import *
 
 print(adb("install", "-r", apk, check=True))
 # the phone's own clock and the city in the weather skin agree
@@ -147,6 +84,64 @@ press(r"About Clock\.ini")
 press("Edit")
 time.sleep(3)
 shot("editor")
+
+# the background: a picture from the gallery, then a folder as a slideshow
+photos = pictures(5)
+shell("mkdir -p /sdcard/Pictures/Holiday")
+for p in photos[:4]:
+    adb("push", p, "/sdcard/Pictures/Holiday/")
+shell("content call --uri content://media --method scan_volume --arg external_primary")
+start()
+press("Background")
+press("Pictures")
+time.sleep(4)
+shot("gallery")
+photo = [n for n in screen() if re.match("Photo", n.get("content-desc", ""))]
+print("in the gallery:", [n["content-desc"] for n in photo])
+for n in photo[:3]:
+    tap(*middle(n))
+press(r"Add.*|Done")
+time.sleep(4)
+shot("background-picture")
+press("Slideshow")
+time.sleep(1)
+shot("pictures-permission")
+press("Allow all|Allow")
+time.sleep(3)
+shot("folder-storage")
+press("Pictures, folder")
+time.sleep(2)
+press("Holiday, folder")
+time.sleep(3)
+shot("folder-pictures")
+press("Use this folder")
+time.sleep(4)
+shot("background-slideshow")
+press("Change: .*")
+press("10 seconds")
+press("Done")
+
+
+def slide():
+    time.sleep(1)
+    return json.loads(re.search(r'<string name="back">(.*?)</string>', shell("cat /data/data/app.drizzle/shared_prefs/drizzle.xml").replace("&quot;", '"')).group(1))
+
+
+print("slideshow:", slide())
+adb("push", photos[4], "/sdcard/Pictures/Holiday/zz-new.png")
+for i in range(6):
+    time.sleep(9)
+    shot(f"slide-{i}")
+shell("mv /sdcard/Pictures/Holiday /sdcard/Pictures/Away")
+time.sleep(25)
+press("Background")
+time.sleep(1)
+shot("folder-away")
+press("Done")
+shell("mv /sdcard/Pictures/Away /sdcard/Pictures/Holiday")
+start(".ui.LogActivity")
+shot("slideshow-log")
+shell("input keyevent BACK")
 
 # another folder with skins, the way a person adds it
 shell("mkdir -p /sdcard/Skins/Mine/Word && printf '[Rainmeter]\\nUpdate=1000\\n[M]\\nMeter=String\\nText=From the folder\\nFontSize=20\\nFontColor=255,255,255' > /sdcard/Skins/Mine/Word/Word.ini")

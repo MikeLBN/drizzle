@@ -99,6 +99,8 @@ public final class Desktop implements Host {
         empty(AndroidPhone.cache(c));
         readFolders();
         background = new Background(prefs, c.getFilesDir());
+        background.changed = () -> { planDraw(); wake(); };
+        background.note = s -> log.notice("Background", s);
         layouts = new Layouts(this, new File(c.getFilesDir(), "Layouts"));
         android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
         width = m.widthPixels;
@@ -849,7 +851,8 @@ public final class Desktop implements Host {
             }
             next = Math.min(next, p.due);
         }
-        if (background.turnPage()) planDraw();
+        background.tick();
+        next = Math.min(next, now + background.due());
         if (folder != null && !folder.readable && now - fontsChecked > 10000) checkFonts(null);      // the card may be back
         if (looks()) {
             if (now - looked >= 5000) look();
@@ -874,6 +877,7 @@ public final class Desktop implements Host {
 
     public void draw(Canvas k) {
         background.draw(k, width, height);
+        if (background.fading()) main.postDelayed(this::planDraw, 25);
         for (Placed p : shown()) {
             int save = k.save();
             k.translate(Math.round(p.x * width), Math.round(p.y * height));

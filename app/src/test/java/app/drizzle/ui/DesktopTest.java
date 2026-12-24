@@ -415,8 +415,140 @@ public class DesktopTest {
             k.drawBitmap(one, 10 + i * 119, 20, null);
         }
         save(all, "fits");
-        g.remove(0, java.util.Set.of());
+        g.remove(0);
+        assertTrue("until it is certain", f.exists());
+        g.tidy(java.util.Set.of(f.getName()));
+        assertTrue("a layout has it", f.exists());
+        g.tidy(java.util.Set.of());
         assertTrue(!f.exists());
+    }
+
+    private static File picture(File f, int color) throws Exception {
+        f.getParentFile().mkdirs();
+        Bitmap b = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888);
+        b.eraseColor(color);
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 90, o); }
+        return f;
+    }
+
+    private static int middle(Background g) {
+        Bitmap b = Bitmap.createBitmap(90, 160, Bitmap.Config.ARGB_8888);
+        g.draw(new Canvas(b), 90, 160);
+        return b.getPixel(45, 80);
+    }
+
+    @Test public void aSlideshow() throws Exception {
+        Desktop d = app.desktop();
+        Background g = d.background;
+        File dir = new File(app.getCacheDir(), "Slides"), two = picture(new File(dir, "2.png"), 0xFFFF0000);
+        picture(new File(dir, "10.png"), 0xFF00FF00);
+        picture(new File(dir, "More/1.png"), 0xFF0000FF);
+        java.nio.file.Files.write(new File(dir, "3.jpg").toPath(), new byte[]{1, 2, 3});
+        java.nio.file.Files.write(new File(dir, "notes.txt").toPath(), new byte[]{1, 2, 3});
+        middle(g);
+        g.folder(dir);
+        until(() -> !g.slide.isEmpty());
+        assertEquals(two.getPath(), g.slide);
+        assertEquals("a slideshow moves", 60, g.every);
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(0xFFFF0000, middle(g));
+        assertTrue(!g.fading());
+        // numbers as numbers, and what isn't a picture is passed over
+        g.next();
+        until(() -> g.slide.endsWith("10.png"));
+        assertEquals("the one that can't be opened is out", 3, g.count());
+        g.next();
+        until(() -> g.slide.endsWith("More/1.png"));
+        // a new one joins in
+        picture(new File(dir, "1.png"), 0xFFFFFF00);
+        g.next();
+        until(() -> g.slide.endsWith("Slides/1.png"));
+        assertEquals(4, g.count());
+        // kept over a restart, and with the layout
+        Background again = new Background(app.getSharedPreferences("other", 0), app.getFilesDir());
+        again.read(g.json().toString());
+        assertEquals("folder", again.kind);
+        assertEquals(0xFFFFFF00, middle(again));
+
+        // the card is out: the picture stays, there is one line in the log, and it goes on when the card is back
+        File gone = new File(app.getCacheDir(), "Gone");
+        assertTrue(dir.renameTo(gone));
+        for (int i = 0; i < 3; i++) { g.next(); until(() -> g.due() > 0 && g.problem() != null); }
+        assertEquals("This folder isn't there now", g.problem());
+        assertEquals(0xFFFFFF00, middle(g));
+        int lines = 0;
+        for (var e : d.log.entries()) if (e.message.contains("isn't there now")) { lines++; assertEquals("Notice", e.level.shown); }
+        assertEquals(1, lines);
+        assertTrue(gone.renameTo(dir));
+        g.next();
+        until(() -> g.problem() == null);
+        until(() -> g.slide.endsWith("Slides/2.png"));
+
+        // mixed: each once before any comes again
+        g.mixed = true;
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int i = 0; i < 4; i++) { String was = g.slide; g.next(); until(() -> !g.slide.equals(was)); seen.add(g.slide); }
+        assertTrue(seen.size() >= 3);
+
+        // the panel tells what it is
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_MEDIA_IMAGES);
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        find(v, "Background").performClick();
+        ShadowLooper.idleMainLooper();
+        assertNotNull(find(v, "● Slideshow"));
+        assertNotNull(find(v, "Shuffle: on"));
+        assertNotNull(find(v, "Change: minute"));
+        save(draw(v, 1080, 2400), "slideshow");
+        find(v, "Folder").performClick();
+        ShadowLooper.idleMainLooper();
+        android.app.Dialog b = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        View w = b.getWindow().getDecorView();
+        until(() -> find(w, "4 pictures") != null);
+        for (int i = 0; i < 15; i++) { draw(w, 1080, 2400); Thread.sleep(20); ShadowLooper.idleMainLooper(); }
+        save(draw(w, 1080, 2400), "browser");
+        find(w, "Use this folder").performClick();
+        assertTrue(!b.isShowing());
+        find(v, "Cancel").performClick();
+        assertNotNull(find(v, "Skins"));
+    }
+
+    @Test public void theGallery() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        File one = picture(new File(app.getCacheDir(), "one.png"), 0xFFFF0000), two = picture(new File(app.getCacheDir(), "two.png"), 0xFF00FF00);
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
+        View v = a.getWindow().getDecorView();
+        find(v, "Background").performClick();
+        find(v, "Pictures").performClick();
+        android.content.Intent i = org.robolectric.Shadows.shadowOf(a).getNextStartedActivityForResult().intent;
+        assertEquals("android.provider.action.PICK_IMAGES", i.getAction());
+        android.content.Intent got = new android.content.Intent();
+        got.setClipData(android.content.ClipData.newRawUri("", android.net.Uri.fromFile(one)));
+        got.getClipData().addItem(new android.content.ClipData.Item(android.net.Uri.fromFile(two)));
+        a.onActivityResult(BackgroundPanel.PICTURES, android.app.Activity.RESULT_OK, got);
+        until(() -> d.background.pictures.size() == 2);
+        assertEquals(0xFF00FF00, middle(d.background));
+        for (int k = 0; k < 10; k++) { Thread.sleep(20); ShadowLooper.idleMainLooper(); }
+        save(draw(v, 1080, 2400), "strip");
+        // a tap on a small one shows it
+        java.util.ArrayList<View> small = new java.util.ArrayList<>();
+        v.findViewsWithText(small, "Picture 1", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        small.get(0).performClick();
+        assertEquals(0xFFFF0000, middle(d.background));
+        find(v, "Done").performClick();
+        assertEquals(2, d.background.dir.list().length);
+        // Cancel brings back what was there, and keeps no copies
+        find(v, "Background").performClick();
+        find(v, "Remove").performClick();
+        assertEquals(1, d.background.pictures.size());
+        a.onActivityResult(BackgroundPanel.PICTURES, android.app.Activity.RESULT_OK, new android.content.Intent().setData(android.net.Uri.fromFile(two)));
+        until(() -> d.background.pictures.size() == 2);
+        find(v, "Cancel").performClick();
+        assertEquals(java.util.List.of("1", "2"), d.background.pictures);
+        assertEquals(2, d.background.dir.list().length);
+        assertEquals(0xFFFF0000, middle(d.background));
     }
 
     @Test public void theFolderTree() throws Exception {

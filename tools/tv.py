@@ -1,0 +1,82 @@
+"""Installs an APK on the connected Android TV or its emulator and uses it with nothing but the keys of a remote."""
+from device import *
+
+
+def key(k, wait=0.6): shell(f"input keyevent {k}"); time.sleep(wait)
+
+
+def named(n): return n.get("text") or n.get("content-desc")
+
+
+def go(text, tries=45):
+    """Moves the focus with the arrows until it is on something, then presses OK."""
+    for i in range(tries):
+        nodes = screen()
+        to = find(text, nodes)
+        now = [n for n in nodes if n.get("focused") == "true" and "View" in n.get("class", "") and n.get("bounds") != "[0,0][1920,1080]" and "GridView" not in n["class"]]
+        at = now[-1] if now else next((n for n in nodes if n.get("selected") == "true"), None)
+        if to and at:
+            (x, y), (tx, ty) = middle(at), middle(to)
+            if at["bounds"] == to["bounds"] or named(at) == named(to):
+                key("DPAD_CENTER", 2)
+                return
+            if abs(ty - y) > 24:
+                key("DPAD_DOWN" if ty > y else "DPAD_UP")
+            else:
+                key("DPAD_RIGHT" if tx > x else "DPAD_LEFT")
+        else:
+            key("DPAD_DOWN")
+    shot("stuck")
+    print("not reached:", text, [(named(n), n["bounds"], n.get("focused"), n.get("selected"), n["class"]) for n in screen() if named(n) or n.get("focused") == "true"])
+    sys.exit(1)
+
+
+print(adb("install", "-r", apk, check=True))
+photos = pictures(5)
+shell("mkdir -p /sdcard/Pictures/Holiday")
+for p in photos[:4]:
+    adb("push", p, "/sdcard/Pictures/Holiday/")
+shell("content call --uri content://media --method scan_volume --arg external_primary")
+start()
+shot("tv-start")
+go("(?i)Fit this screen.*")
+time.sleep(2)
+shot("tv")
+go("Background")
+shot("tv-background")
+go("Slideshow")
+time.sleep(2)
+shot("tv-permission")
+print("asked:", [named(n) for n in screen() if named(n)])
+go("(?i)Allow all|Allow")
+time.sleep(3)
+shot("tv-storage")
+go("Pictures, folder")
+time.sleep(2)
+go("Holiday, folder")
+time.sleep(3)
+shot("tv-folder")
+go("Use this folder")
+time.sleep(4)
+shot("tv-slideshow")
+go("Change: .*")
+go("10 seconds")
+go("Done")
+time.sleep(2)
+adb("root")
+time.sleep(4)
+
+# as the screensaver, the way the wiki says it
+shell("settings put secure screensaver_components app.drizzle/.ui.Saver")
+shell("settings put secure screensaver_enabled 1")
+shell("logcat -c")
+print(shell("service call dreams 1"))
+time.sleep(5)
+print(shell("dumpsys dreams")[:1500])
+print("in front:", [l for l in shell("dumpsys window").splitlines() if "mCurrentFocus" in l])
+adb("push", photos[4], "/sdcard/Pictures/Holiday/zz-new.png")
+for i in range(6):
+    shot(f"tv-saver-{i}")
+    time.sleep(8)
+print(shell("cat /data/data/app.drizzle/shared_prefs/drizzle.xml")[:3000])
+print([l for l in shell("logcat -d -s AndroidRuntime:E").splitlines()[-20:]])

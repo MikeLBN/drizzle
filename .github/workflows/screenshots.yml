@@ -7,13 +7,20 @@ on:
   workflow_dispatch:
   push:
     branches: [dev]
-    paths: ['tools/screenshots.py', '.github/workflows/screenshots.yml', 'app/src/main/**']
+    paths: ['tools/*.py', '.github/workflows/screenshots.yml', 'app/src/main/**']
 
 permissions:
   contents: write
 
 jobs:
-  phone:
+  device:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: phone, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: screenshots.py, branch: screenshots }
+          - { name: tv, image: "system-images;android-34;android-tv;x86", device: tv_1080p, script: tv.py, branch: screenshots-tv }
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -46,13 +53,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release download --pattern '*.apk' --dir apk && ls -la apk
 
-      - name: Start a phone
+      - name: Start it
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p shots "$ANDROID_AVD_HOME"
-          image="system-images;android-34;google_apis;x86_64"
+          image="${{ matrix.image }}"
           (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
-          echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force
+          echo no | avdmanager create avd -n phone -k "$image" -d ${{ matrix.device }} --force
           printf 'hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           adb wait-for-device
@@ -61,13 +68,13 @@ jobs:
       - name: Take the pictures
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python3 tools/screenshots.py apk/*.apk shots
+          python3 -u tools/${{ matrix.script }} apk/*.apk shots 2>&1 | tee shots/script.log; exit ${PIPESTATUS[0]}
 
       - name: Keep them
         if: always()
         run: |
           cp emulator.log shots/ || true
           cd shots
-          git init -q && git checkout -q -b screenshots && git add .
+          git init -q && git checkout -q -b ${{ matrix.branch }} && git add .
           git -c user.name=ci -c user.email=ci@drizzle commit -q -m "Screenshots, run ${{ github.run_number }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screenshots
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.branch }}

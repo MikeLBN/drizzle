@@ -33,6 +33,16 @@ final class Storage {
         return a.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** For pictures Android has a permission of its own, which every TV can give. */
+    static boolean pictures(Activity a) {
+        return allowed(a) || a.checkSelfPermission(Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static void askPictures(Activity a, int code) {
+        a.requestPermissions(Build.VERSION.SDK_INT >= 34 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}
+                : new String[]{Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE}, code);
+    }
+
     static void ask(Activity a, int code) {
         new AlertDialog.Builder(a).setMessage("To use a folder of your choice, Drizzle needs access to your files. It opens only the folder and files you pick.")
                 .setPositiveButton("Continue", (d, w) -> {

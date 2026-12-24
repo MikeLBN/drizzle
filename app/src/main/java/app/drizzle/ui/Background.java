@@ -12,6 +12,9 @@ import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -21,10 +24,13 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
-/** What is behind the skins: a gradient, a color, or pictures with the ways Windows can place them and some more. */
+/** What is behind the skins: a gradient, a color, pictures, or a folder of them, with the ways Windows can place them and some more. */
 public final class Background {
-    /** "gradient", "color" or "picture". */
+    /** "gradient", "color", "picture" or "folder". */
     public String kind = "gradient";
     public int color1 = 0xFF1B2735, color2 = 0xFF090A0F, color = 0xFF000000;
     /** Clockwise from "top to bottom", in degrees. */
@@ -35,8 +41,11 @@ public final class Background {
     public int x = 50, y = 50;
     public int zoom = 100, turn, blur, dim, saturation = 100;
     public boolean mirror;
-    /** Minutes until the next picture; 0 for never. */
+    /** Seconds until the next picture; 0 for never. */
     public int every;
+    /** The slideshow's folder, or "", and which of its pictures shows. */
+    public String folder = "", slide = "";
+    public boolean mixed;
     public final List<String> pictures = new ArrayList<>();
     public int at;
     private long since;
@@ -50,6 +59,23 @@ public final class Background {
     private String sourceFor = "";
     private final int[] real = {0, 0};
     boolean adjusting;
+
+    // the next picture is made ready behind what shows, and then fades in
+    private static final int FADE = 700;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "pictures"); t.setDaemon(true); return t; });
+    private Bitmap before;
+    private long fadeFrom, looked, saved;
+    private boolean busy;
+    private int width, height;
+    private Slides slides;
+    /** What is wrong with the folder, or null. */
+    private String problem;
+    /** Something new is to be drawn. */
+    Runnable changed = () -> { };
+    /** The folder was looked at. */
+    Runnable read = () -> { };
+    Consumer<String> note = s -> { };
 
     public Background(SharedPreferences prefs, File files) {
         this.prefs = prefs;
@@ -68,7 +94,7 @@ public final class Background {
     public JSONObject json() {
         try {
             return new JSONObject().put("kind", kind).put("color1", color1).put("color2", color2).put("color", color).put("angle", angle).put("fit", fit).put("x", x).put("y", y).put("zoom", zoom)
-                    .put("turn", turn).put("blur", blur).put("dim", dim).put("saturation", saturation).put("mirror", mirror).put("every", every).put("pictures", new JSONArray(pictures)).put("at", at);
+                    .put("turn", turn).put("blur", blur).put("dim", dim).put("saturation", saturation).put("mirror", mirror).put("seconds", every).put("folder", folder).put("slide", slide).put("mixed", mixed).put("pictures", new JSONArray(pictures)).put("at", at);
         } catch (JSONException e) { return new JSONObject(); }
     }
 
@@ -79,7 +105,8 @@ public final class Background {
             color1 = o.optInt("color1", color1); color2 = o.optInt("color2", color2); color = o.optInt("color", color); angle = o.optInt("angle", angle);
             fit = o.optString("fit", "fill");
             x = o.optInt("x", 50); y = o.optInt("y", 50); zoom = Math.max(10, o.optInt("zoom", 100)); turn = o.optInt("turn", 0) / 90 * 90; blur = o.optInt("blur", 0); dim = o.optInt("dim", 0);
-            saturation = o.optInt("saturation", 100); mirror = o.optBoolean("mirror"); every = Math.max(0, o.optInt("every", 0)); at = o.optInt("at", 0);
+            saturation = o.optInt("saturation", 100); mirror = o.optBoolean("mirror"); every = Math.max(0, o.optInt("seconds", o.optInt("every", 0) * 60)); at = o.optInt("at", 0);
+            folder = o.optString("folder", ""); slide = o.optString("slide", ""); mixed = o.optBoolean("mixed");
             pictures.clear();
             JSONArray a = o.optJSONArray("pictures");
             // names only: a layout can't point anywhere else
@@ -88,7 +115,7 @@ public final class Background {
         since = System.currentTimeMillis();
     }
 
-    public void save() { prefs.edit().putString("back", json().toString()).apply(); }
+    public void save() { saved = SystemClock.elapsedRealtime(); prefs.edit().putString("back", json().toString()).apply(); }
 
     // ---- pictures
 
@@ -103,23 +130,104 @@ public final class Background {
 
     public void add(File f) { pictures.add(f.getName()); at = pictures.size() - 1; kind = "picture"; since = System.currentTimeMillis(); save(); }
 
-    public void remove(int i, java.util.Set<String> used) {
-        String n = pictures.remove(i);
-        if (at >= pictures.size()) at = 0;
-        if (!used.contains(n)) new File(dir, n).delete();
+    public void show(int i) { at = i; since = System.currentTimeMillis(); }
+
+    /** Its file stays until tidy(). */
+    public void remove(int i) {
+        pictures.remove(i);
+        if (at > i || at >= pictures.size()) at = Math.max(0, at - 1);
         save();
     }
 
-    public void next() { if (pictures.size() > 1) { at = (at + 1) % pictures.size(); since = System.currentTimeMillis(); save(); } }
+    /** Deletes the copies nothing shows anymore. used: what layouts still need. */
+    public void tidy(java.util.Set<String> used) {
+        String[] all = dir.list();
+        if (all != null) for (String n : all) if (!pictures.contains(n) && !used.contains(n)) new File(dir, n).delete();
+    }
 
-    /** Moves on to the next picture when it's time. */
-    boolean turnPage() {
-        if (every <= 0 || pictures.size() < 2 || !kind.equals("picture")) return false;
+    // ---- one after the other
+
+    /** A folder as the slideshow. */
+    public void folder(File f) {
+        folder = f.getPath();
+        slide = "";
+        kind = "folder";
+        if (every == 0) every = 60;
+        save();
+        next();
+    }
+
+    int count() { return slides == null ? 0 : slides.count(); }
+    String problem() { return problem; }
+    boolean fading() { return before != null; }
+
+    /** Milliseconds until there is something to do. */
+    long due() {
+        if (busy) return 60_000;
+        if (kind.equals("folder") && !folder.isEmpty() && (slides == null || problem != null)) return Math.max(100, looked + (slides == null ? 0 : 10_000) - SystemClock.elapsedRealtime());
+        if (every <= 0 || !(kind.equals("folder") && !folder.isEmpty() || kind.equals("picture") && pictures.size() > 1)) return 60_000;
         long now = System.currentTimeMillis();
         if (since == 0 || since > now) since = now;
-        if (now - since < every * 60_000L) return false;
-        next();
-        return true;
+        return Math.max(0, since + every * 1000L - now);
+    }
+
+    /** Goes on when it's time. */
+    void tick() {
+        if (busy || width == 0) return;
+        // after a start the picture from last time stays, and the folder is only looked at
+        boolean first = kind.equals("folder") && !folder.isEmpty() && (slides == null || !slides.dir.getPath().equals(folder));
+        if (first) go(slide.isEmpty() || drawn == null); else if (due() <= 100) go(true);
+    }
+
+    public void next() { if (width > 0 && !busy) go(true); }
+
+    /** Makes the next picture ready. turn: false only looks at the folder. */
+    private void go(boolean turn) {
+        boolean fromFolder = kind.equals("folder");
+        if (fromFolder ? folder.isEmpty() : !kind.equals("picture") || pictures.size() < 2) return;
+        busy = true;
+        looked = SystemClock.elapsedRealtime();
+        if (fromFolder && (slides == null || !slides.dir.getPath().equals(folder))) { slides = new Slides(new File(folder)); problem = null; }
+        Slides s = slides;
+        Look look = look();
+        int w = width, h = height, to = pictures.isEmpty() ? 0 : (at + 1) % pictures.size();
+        String was = slide, name = pictures.isEmpty() ? "" : pictures.get(to);
+        boolean any = mixed;
+        WORK.execute(() -> {
+            File f = null;
+            Bitmap b = null;
+            String wrong = null;
+            try {
+                if (fromFolder) {
+                    s.read();
+                    if (s.count() == 0) wrong = s.dir.isDirectory() ? "No pictures in this folder" : "This folder isn't there now";
+                    f = was.isEmpty() ? null : new File(was);
+                    for (int i = 0; turn && b == null && i < 50 && (f = s.next(f, any)) != null; i++) if ((b = look.picture(f, w, h)) == null) s.bad(f);
+                } else b = look.picture(f = new File(dir, name), w, h);
+            } catch (RuntimeException e) { wrong = "This folder can't be read"; }
+            File got = f;
+            Bitmap ready = b;
+            String is = wrong;
+            main.post(() -> {
+                busy = false;
+                if (fromFolder && s == slides) {
+                    if (is != null && !is.equals(problem)) note.accept(is + ": " + s.dir);
+                    problem = is;
+                    read.run();
+                }
+                since = System.currentTimeMillis();
+                boolean still = fromFolder ? kind.equals("folder") && s == slides && folder.equals(s.dir.getPath()) : kind.equals("picture") && to < pictures.size() && pictures.get(to).equals(name);
+                if (still && !fromFolder) at = to;
+                if (still && ready != null) {
+                    if (fromFolder) slide = got.getPath();
+                    if (drawn != null && drawn != ready && android.animation.ValueAnimator.areAnimatorsEnabled()) { before = drawn; fadeFrom = SystemClock.uptimeMillis(); }
+                    drawn = ready;
+                    drawnFor = look.key(got, w, h);
+                    if (SystemClock.elapsedRealtime() - saved > 60_000) save();
+                }
+                changed.run();
+            });
+        });
     }
 
     /** Turned the right way up and not much bigger than needed. */
@@ -139,12 +247,29 @@ public final class Background {
 
     // ---- drawing
 
+    /** The file that shows, or null. */
+    private File file() {
+        if (kind.equals("folder")) return slide.isEmpty() ? null : new File(slide);
+        return kind.equals("picture") && !pictures.isEmpty() ? new File(dir, pictures.get(Math.min(at, pictures.size() - 1))) : null;
+    }
+
     public void draw(Canvas c, int w, int h) {
+        width = w;
+        height = h;
         if (kind.equals("color")) { c.drawColor(color | 0xFF000000); return; }
-        if (kind.equals("picture") && !pictures.isEmpty()) {
-            String key = json() + "/" + w + "x" + h;
-            if (!key.equals(drawnFor)) { drawnFor = key; drawn = picture(new File(dir, pictures.get(Math.min(at, pictures.size() - 1))), w, h); }
-            if (drawn != null) { c.drawBitmap(drawn, 0, 0, null); return; }
+        File f = file();
+        if (f != null) {
+            Look look = look();
+            String key = look.key(f, w, h);
+            if (!key.equals(drawnFor)) { drawnFor = key; before = null; drawn = picture(look, f, w, h); }
+            if (drawn != null) {
+                float t = before == null ? 1 : (SystemClock.uptimeMillis() - fadeFrom) / (float) FADE;
+                if (t >= 1 || t < 0 || before.getWidth() != w || before.getHeight() != h) before = null; else c.drawBitmap(before, 0, 0, null);
+                Paint p = null;
+                if (before != null) { p = new Paint(); p.setAlpha(Math.round(255 * t)); }
+                c.drawBitmap(drawn, 0, 0, p);
+                return;
+            }
         }
         c.drawPaint(gradient(color1, color2, angle, w, h));
     }
@@ -156,49 +281,75 @@ public final class Background {
         return p;
     }
 
-    private Bitmap picture(File f, int w, int h) {
-        Bitmap src;
-        boolean side = turn % 180 != 0;
-        String key = f + "/" + w + "x" + h + "/" + side;
-        try { src = source != null && sourceFor.equals(key) ? source : decode(f, side ? h : w, side ? w : h, real); } catch (IOException | RuntimeException | OutOfMemoryError e) { return null; }
-        source = adjusting ? src : null;
-        sourceFor = key;
-        // sizes as the picture has them, however small it was read
-        float iw = side ? real[1] : real[0], ih = side ? real[0] : real[1], sx = 1, sy = 1;
-        switch (fit) {
-            case "fill": sx = sy = Math.max(w / iw, h / ih); break;
-            case "fit": sx = sy = Math.min(w / iw, h / ih); break;
-            case "stretch": sx = w / iw; sy = h / ih; break;
-        }
-        sx *= zoom / 100f;
-        sy *= zoom / 100f;
-        float dw = iw * sx, dh = ih * sy, left = (w - dw) * x / 100f, top = (h - dh) * y / 100f;
-
-        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(out);
-        c.drawColor(color | 0xFF000000);
-        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
-        if (saturation != 100) { ColorMatrix m = new ColorMatrix(); m.setSaturation(saturation / 100f); p.setColorFilter(new ColorMatrixColorFilter(m)); }
-        if (fit.equals("tile")) {
-            float fromX = left % dw, fromY = top % dh;
-            if (fromX > 0) fromX -= dw;
-            if (fromY > 0) fromY -= dh;
-            if (dw >= 4 && dh >= 4) for (float ty = fromY; ty < h; ty += dh) for (float tx = fromX; tx < w; tx += dw) c.drawBitmap(src, place(src, tx, ty, dw, dh), p);
-        } else c.drawBitmap(src, place(src, left, top, dw, dh), p);
-        if (blur > 0) out = blur(out, blur);
-        if (dim > 0) new Canvas(out).drawColor(Math.round(dim * 2.55f) << 24);
-        return out;
+    /** While it's being adjusted, the file is read only once. */
+    private Bitmap picture(Look look, File f, int w, int h) {
+        if (!adjusting) { source = null; return look.picture(f, w, h); }
+        String key = f + "/" + w + "x" + h + "/" + look.side;
+        try {
+            if (source == null || !sourceFor.equals(key)) source = decode(f, look.side ? h : w, look.side ? w : h, real);
+            sourceFor = key;
+            return look.place(source, real, w, h);
+        } catch (IOException | RuntimeException | OutOfMemoryError e) { source = null; return null; }
     }
 
-    private Matrix place(Bitmap b, float left, float top, float w, float h) {
-        Matrix m = new Matrix();
-        m.postTranslate(-b.getWidth() / 2f, -b.getHeight() / 2f);
-        if (mirror) m.postScale(-1, 1);
-        m.postRotate(turn);
-        boolean side = turn % 180 != 0;
-        m.postScale(w / (side ? b.getHeight() : b.getWidth()), h / (side ? b.getWidth() : b.getHeight()));
-        m.postTranslate(left + w / 2, top + h / 2);
-        return m;
+    private Look look() { return new Look(this); }
+
+    /** How a picture is shown. It doesn't change, so that another thread can work with it. */
+    private static final class Look {
+        final String fit;
+        final int x, y, zoom, turn, blur, dim, saturation, color;
+        final boolean mirror, side;
+
+        Look(Background b) {
+            fit = b.fit; x = b.x; y = b.y; zoom = b.zoom; turn = b.turn; blur = b.blur; dim = b.dim; saturation = b.saturation; color = b.color; mirror = b.mirror;
+            side = turn % 180 != 0;
+        }
+
+        String key(File f, int w, int h) { return f + "/" + w + "x" + h + "/" + fit + "/" + x + "/" + y + "/" + zoom + "/" + turn + "/" + blur + "/" + dim + "/" + saturation + "/" + color + "/" + mirror; }
+
+        /** Null when it isn't a picture Android can open. */
+        Bitmap picture(File f, int w, int h) {
+            int[] real = {0, 0};
+            try { return place(decode(f, side ? h : w, side ? w : h, real), real, w, h); } catch (IOException | RuntimeException | OutOfMemoryError e) { return null; }
+        }
+
+        private Bitmap place(Bitmap src, int[] real, int w, int h) {
+            // sizes as the picture has them, however small it was read
+            float iw = side ? real[1] : real[0], ih = side ? real[0] : real[1], sx = 1, sy = 1;
+            switch (fit) {
+                case "fill": sx = sy = Math.max(w / iw, h / ih); break;
+                case "fit": sx = sy = Math.min(w / iw, h / ih); break;
+                case "stretch": sx = w / iw; sy = h / ih; break;
+            }
+            sx *= zoom / 100f;
+            sy *= zoom / 100f;
+            float dw = iw * sx, dh = ih * sy, left = (w - dw) * x / 100f, top = (h - dh) * y / 100f;
+
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(out);
+            c.drawColor(color | 0xFF000000);
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+            if (saturation != 100) { ColorMatrix m = new ColorMatrix(); m.setSaturation(saturation / 100f); p.setColorFilter(new ColorMatrixColorFilter(m)); }
+            if (fit.equals("tile")) {
+                float fromX = left % dw, fromY = top % dh;
+                if (fromX > 0) fromX -= dw;
+                if (fromY > 0) fromY -= dh;
+                if (dw >= 4 && dh >= 4) for (float ty = fromY; ty < h; ty += dh) for (float tx = fromX; tx < w; tx += dw) c.drawBitmap(src, place(src, tx, ty, dw, dh), p);
+            } else c.drawBitmap(src, place(src, left, top, dw, dh), p);
+            if (blur > 0) out = blur(out, blur);
+            if (dim > 0) new Canvas(out).drawColor(Math.round(dim * 2.55f) << 24);
+            return out;
+        }
+
+        private Matrix place(Bitmap b, float left, float top, float w, float h) {
+            Matrix m = new Matrix();
+            m.postTranslate(-b.getWidth() / 2f, -b.getHeight() / 2f);
+            if (mirror) m.postScale(-1, 1);
+            m.postRotate(turn);
+            m.postScale(w / (side ? b.getHeight() : b.getWidth()), h / (side ? b.getWidth() : b.getHeight()));
+            m.postTranslate(left + w / 2, top + h / 2);
+            return m;
+        }
     }
 
     /** Three box blurs on a smaller copy look like a smooth one. strength: 1 to 100. */
