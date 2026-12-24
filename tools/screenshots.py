@@ -65,12 +65,10 @@ def start(activity=".ui.MainActivity"):
 
 
 print(adb("install", "-r", apk, check=True))
-# a tidy status bar, as Android's own demo mode shows it
-shell("settings put global sysui_demo_allowed 1")
+# the phone's own clock and the city in the weather skin agree
+shell("cmd alarm set-timezone America/New_York")
 print([l for l in shell("pm list packages").split() if re.search("music|media|player|chrome", l)])
 shell("settings put secure immersive_mode_confirmations confirmed")
-for c in ("enter", "notifications -e visible false", "battery -e level 100 -e plugged false"):
-    shell("am broadcast -a com.android.systemui.demo -e command " + c)
 
 # right after installing
 start()
@@ -125,10 +123,20 @@ for p in layout:
         tap(int(p["x"] * size[0] + 180 * p["zoom"] / 100), int(p["y"] * size[1] + 75 * p["zoom"] / 100) + 0)
 time.sleep(2)
 shot("ask")
-shell("input text 'New\\ York'")
+shell("input text New%sYork")
 time.sleep(1)
 press("OK|Save|Done")
 time.sleep(15)
 shot("drizzle")
+start(".ui.SettingsActivity")
+shot("settings")
+shell("input keyevent BACK")
 start(".ui.LogActivity")
 shot("log")
+shell("input keyevent BACK")
+start()
+press("Skins")
+press(r"About Clock\.ini")
+press("Edit")
+time.sleep(3)
+shot("editor")

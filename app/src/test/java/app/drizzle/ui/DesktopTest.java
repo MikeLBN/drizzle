@@ -451,6 +451,7 @@ public class DesktopTest {
         again.placed.removeIf(o -> o.config.startsWith("HistogramW11"));
         assertNotNull(again.newSuite());
         again.adapt("Drizzle", again.fitZoom("Drizzle"));
+        for (Desktop.Placed o : again.placed) assertEquals("in the middle", 0.5f, o.x + o.shownWidth() / again.width / 2, 0.01f);
         Bitmap b = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
         again.draw(new Canvas(b));
         save(b, "drizzle-fits");

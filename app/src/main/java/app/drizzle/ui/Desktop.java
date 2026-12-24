@@ -440,10 +440,20 @@ public final class Desktop implements Host {
         setSuiteZoom(suite, zoom);
         List<Placed> these = new ArrayList<>();
         for (Placed p : new ArrayList<>(placed)) if (suite(p.id()).equalsIgnoreCase(suite)) { these.add(p); placed.remove(p); }
+        boolean alone = shown().isEmpty();
         for (Placed p : these) { p.zoom = limit(zoom); restart(p); room(p); placed.add(p); }
+        if (alone) center();
         save();
         planDraw();
         wake();
+    }
+
+    /** Moves a single column of skins to the middle. */
+    private void center() {
+        float left = 1, right = 0;
+        for (Placed p : shown()) { if (left < 1 && Math.abs(p.x - left) > 0.001f) return; left = p.x; right = Math.max(right, p.x + p.shownWidth() / width); }
+        float by = (1 - right - left) / 2;
+        if (by > 0) for (Placed p : shown()) p.x += by;
     }
 
     public void setZoom(Placed p, float zoom) {

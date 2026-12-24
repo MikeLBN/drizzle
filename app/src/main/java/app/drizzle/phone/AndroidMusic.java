@@ -103,7 +103,8 @@ public final class AndroidMusic implements Music {
     private String text(String key) { CharSequence s = data == null ? null : data.getText(key); return s == null ? "" : s.toString(); }
     private String first(String... keys) { for (String k : keys) { String s = text(k); if (!s.isEmpty()) return s; } return ""; }
 
-    @Override public boolean active() { return now != null && data != null; }
+    /** Some players are there all day with nothing in them. */
+    @Override public boolean active() { return now != null && data != null && (plays(now) || !title().isEmpty() || !artist().isEmpty()); }
     @Override public String title() { return first(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE); }
     @Override public String artist() { return first(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE); }
     @Override public String album() { return first(MediaMetadata.METADATA_KEY_ALBUM); }
