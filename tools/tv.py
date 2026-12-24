@@ -33,6 +33,9 @@ def go(text, tries=45):
     sys.exit(1)
 
 
+def focus(): print("focus on:", [named(n) or n["class"] for n in screen() if n.get("focused") == "true"])
+
+
 print(adb("install", "-r", apk, check=True))
 photos = pictures(5)
 shell("mkdir -p /sdcard/Pictures/Holiday")
@@ -45,6 +48,7 @@ go("(?i)Fit this screen.*")
 time.sleep(2)
 shot("tv")
 go("Background")
+focus()
 shot("tv-background")
 go("Slideshow")
 time.sleep(2)
@@ -61,6 +65,10 @@ shot("tv-folder")
 go("Use this folder")
 time.sleep(4)
 shot("tv-slideshow")
+go("Shuffle: off")
+focus()
+go("Shuffle: on")
+focus()
 go("Change: .*")
 go("10 seconds")
 go("Done")

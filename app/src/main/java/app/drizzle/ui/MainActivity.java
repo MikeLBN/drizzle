@@ -268,7 +268,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(panelWidth(), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         p.bottomMargin = bar.getPaddingBottom();
         all.addView(panel.view, p);
-        panel.focus();
+        view.post(() -> { if (panel != null) panel.focus(); });      // once it has a size
     }
 
     // ---- more

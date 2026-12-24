@@ -103,6 +103,21 @@ final class BackgroundPanel {
     private void set(Runnable r) { r.run(); changed(); fill(); }
 
     void fill() {
+        // a remote stays on the button it pressed
+        int row = -1, at = 0;
+        for (View v = rows.findFocus(), p; v != null && v != rows; v = p) {
+            p = (View) v.getParent();
+            if (p == rows) row = rows.indexOfChild(v); else if (p instanceof LinearLayout) at = ((LinearLayout) p).indexOfChild(v);
+        }
+        rows();
+        if (row < 0) return;
+        View r = rows.getChildAt(Math.min(row, rows.getChildCount() - 1));
+        LinearLayout in = (LinearLayout) (r instanceof HorizontalScrollView ? ((HorizontalScrollView) r).getChildAt(0) : r instanceof LinearLayout ? r : rows);
+        View to = in.getChildAt(Math.min(at, in.getChildCount() - 1));
+        rows.post(() -> { if (!to.requestFocus()) rows.requestFocus(); });
+    }
+
+    private void rows() {
         rows.removeAllViews();
         buttons(mark("Gradient", "gradient"), (Runnable) () -> set(() -> b.kind = "gradient"), mark("Color", "color"), (Runnable) () -> set(() -> b.kind = "color"),
                 mark("Pictures", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); },
