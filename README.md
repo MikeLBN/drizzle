@@ -32,7 +32,14 @@ Android 9 or newer.
 2. Open the file. Android asks once to allow installs from your browser.
 3. Open Drizzle and tap **Set wallpaper**.
 
-A default suite, HistogramW11 by MikeLBN, comes with it so that the screen isn't empty. It is a suite like any other: edit it, unload it, or delete it with **⋮** in **Skins**. After an update it stays the way you left it.
+### The skins that come with it
+
+- **HistogramW11** by MikeLBN is on the screen at first, so that it isn't empty
+- **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network, and a note. Put them on the screen in **Skins**
+
+Both are suites like any other: edit them, unload them, or delete them with **⋮** in **Skins**. After an update they stay the way you left them, and a new one only shows up in the list.
+
+The weather skin asks for your city when you tap it and shows nothing before that. The weather comes from [Open-Meteo](https://open-meteo.com/) every 15 minutes while the skin shows, and only the name and the position of the city are sent there. Tap the temperature for Fahrenheit, and the time of the clock for AM and PM.
 
 ### Updates
 
@@ -136,7 +143,9 @@ To build it yourself: JDK 17 or newer, the Android SDK and Gradle 8.14, then `gr
 
 [GNU GPL v2](LICENSE). The engine follows [Rainmeter](https://github.com/rainmeter/rainmeter)'s source, © Rainmeter Team, GPL v2, and parts of it are Rainmeter's code rewritten in Java. The editor's rules, word lists and color schemes are [RainLexer](https://github.com/rainmeter/rainmeter/tree/master/RainLexer)'s, from the same repository.
 
-Selawik is © Microsoft, [SIL Open Font License 1.1](app/src/main/assets/fonts/LICENSE.txt). HistogramW11 is MikeLBN's own.
+Selawik is © Microsoft, [SIL Open Font License 1.1](app/src/main/assets/fonts/LICENSE.txt). HistogramW11 is MikeLBN's own. The suite Drizzle is part of Drizzle and under the same license.
+
+The weather skin shows [weather data by Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded to whole degrees. Cities are found with its search, which is based on [GeoNames](https://www.geonames.org). Its free service is for non-commercial use.
 
 **Drizzle is not an official Rainmeter project.** The Rainmeter Team didn't make it and doesn't support it, so please don't ask them about it. Rainmeter itself is at [rainmeter.net](https://www.rainmeter.net).
 
@@ -150,6 +159,7 @@ It is not an official product of Anthropic, of the Rainmeter Team or of any comp
 
 ## Dependencies
 
+- Services: Open-Meteo for the weather skin, once you choose a city. No key, no account
 - No libraries in the app: it uses only what is in Android. It comes with the font Selawik (SIL OFL 1.1) and RainLexer's word lists and colors (GPL v2)
 - To build: [Gradle](https://gradle.org) and the Android Gradle Plugin (Apache 2.0)
 - Tests only: [JUnit 4](https://junit.org/junit4/) (EPL 1.0), [Robolectric](https://robolectric.org) (MIT), and [illustro](https://github.com/rainmeter/rainmeter/tree/master/Build/Skins/illustro), Rainmeter's own skins (CC BY-NC-SA 3.0), fetched by the build and not part of this repository or the app
