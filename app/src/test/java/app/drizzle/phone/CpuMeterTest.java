@@ -64,6 +64,18 @@ public class CpuMeterTest {
         assertEquals(25, m.load(), 0.01);
     }
 
+    @Test public void nothingToGoBy() throws Exception {
+        for (String[] k : new String[][]{{"1", "1", "1"}, {"3000000", "3000000", "3000000"}}) {
+            put("cpu0/cpufreq/scaling_cur_freq", Long.parseLong(k[0]));
+            put("cpu0/cpufreq/cpuinfo_max_freq", Long.parseLong(k[1]));
+            put("cpu0/cpufreq/cpuinfo_min_freq", Long.parseLong(k[2]));
+            CpuMeter m = new CpuMeter(dir, none);
+            m.sample(0);
+            m.sample(1_000_000_000L);
+            assertTrue("no made-up 0%", Double.isNaN(m.load()));
+        }
+    }
+
     @Test public void fromClockSpeed() throws Exception {
         speed(0, 400000);
         speed(1, 1200000);

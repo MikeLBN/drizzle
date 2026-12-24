@@ -63,14 +63,14 @@ public final class CpuMeter {
         last = nanos;
 
         double sum = 0, position = 0;
-        int n = 0;
+        int n = 0, ranges = 0;
         long[] khz = new long[cores.size()];
         for (int i = 0; i < khz.length; i++) {
             Core c = cores.get(i);
             khz[i] = read(new File(c.dir, "cpufreq/scaling_cur_freq"));
-            if (khz[i] <= 0) continue;
+            if (khz[i] < 1000) continue;        // below 1 MHz it is no clock speed, only a virtual phone that has none
             sum += khz[i];
-            if (c.maxKhz > c.minKhz && c.minKhz > 0) { double p = Math.max(0, Math.min(1, (khz[i] - c.minKhz) / (double) (c.maxKhz - c.minKhz))); position += p; if (!idleWorks) c.load = 100 * p; }
+            if (c.maxKhz > c.minKhz && c.minKhz > 0) { double p = Math.max(0, Math.min(1, (khz[i] - c.minKhz) / (double) (c.maxKhz - c.minKhz))); position += p; ranges++; if (!idleWorks) c.load = 100 * p; }
             n++;
         }
         mhz = n == 0 ? Double.NaN : sum / n / 1000;
@@ -78,7 +78,7 @@ public final class CpuMeter {
         if (statWorks && fromStat(micros > 0)) return;
         if (idleWorks) { fromIdle(micros, khz); return; }
         estimated = true;
-        load = n == 0 ? Double.NaN : position / n * 100;
+        load = ranges == 0 ? Double.NaN : position / ranges * 100;
     }
 
     private boolean fromStat(boolean second) {

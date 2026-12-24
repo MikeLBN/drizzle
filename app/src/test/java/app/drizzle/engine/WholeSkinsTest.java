@@ -165,6 +165,7 @@ public class WholeSkinsTest {
         Desk.save(Desk.picture(y, 3, 0xFF33406F), "system");
         Desk.save(Desk.picture(n, 3, 0xFF33406F), "network");
         Desk.save(Desk.picture(t, 3, 0xFF33406F), "note");
+        assertEquals("76%", y.shown("Value3"));
         c.tap(200, 50);
         assertTrue(file(d, "Clock/Clock.ini").contains("\nTwelve=1\r\n"));
         t.tap(180, 20);
@@ -181,7 +182,9 @@ public class WholeSkinsTest {
         assertTrue(shows(c, "Half"));
         assertEquals("milk \"2%\"\nbread", open(e, "Note").shown("Paper"));
         Desk.save(Desk.picture(c, 3, 0xFF33406F), "clock-12");
-        Desk.save(Desk.picture(open(e, "System"), 3, 0xFF33406F), "system-tv");
+        y = open(e, "System");
+        assertEquals("\u2013", y.shown("Value3"));
+        Desk.save(Desk.picture(y, 3, 0xFF33406F), "system-tv");
         for (String s : ALL) assertEquals(s, "[]", Skin.look(e, e.files, "Drizzle\\" + s, s + ".ini").missing.toString());
     }
 

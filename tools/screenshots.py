@@ -1,5 +1,5 @@
 """Installs an APK on the connected Android device or emulator, uses it through its own buttons, and keeps screenshots."""
-import re, subprocess, sys, time
+import json, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 apk, out = sys.argv[1:3]
@@ -67,8 +67,9 @@ def start(activity=".ui.MainActivity"):
 print(adb("install", "-r", apk, check=True))
 # a tidy status bar, as Android's own demo mode shows it
 shell("settings put global sysui_demo_allowed 1")
+print([l for l in shell("pm list packages").split() if re.search("music|media|player|chrome", l)])
 shell("settings put secure immersive_mode_confirmations confirmed")
-for c in ("enter", "notifications -e visible false", "network -e wifi show -e level 4", "battery -e level 100 -e plugged false"):
+for c in ("enter", "notifications -e visible false", "battery -e level 100 -e plugged false"):
     shell("am broadcast -a com.android.systemui.demo -e command " + c)
 
 # right after installing
@@ -106,8 +107,28 @@ shot("skins-drizzle")
 shell("input keyevent BACK")
 time.sleep(1)
 press("Fit this screen.*", must=False)
-press("Not now", wait=6, must=False)
-time.sleep(5)
+press("Allow", wait=6, must=False)     # music info: Android's own page opens
+shot("access")
+shell("cmd notification allow_listener app.drizzle/app.drizzle.phone.MusicAccess")
+start()
+time.sleep(3)
+shot("drizzle-empty")
+
+# the city, typed in after a tap on the weather
+adb("root")
+time.sleep(3)
+prefs = shell("cat /data/data/app.drizzle/shared_prefs/drizzle.xml").replace("&quot;", '"')
+layout = json.loads(re.search(r'<string name="layout">(.*?)</string>', prefs).group(1))
+print(layout)
+for p in layout:
+    if p["config"].endswith("Weather"):
+        tap(int(p["x"] * size[0] + 180 * p["zoom"] / 100), int(p["y"] * size[1] + 75 * p["zoom"] / 100) + 0)
+time.sleep(2)
+shot("ask")
+shell("input text 'New\\ York'")
+time.sleep(1)
+press("OK|Save|Done")
+time.sleep(15)
 shot("drizzle")
-print([n["text"] for n in screen() if n.get("text")])
-shell("dumpsys activity top | head -5")
+start(".ui.LogActivity")
+shot("log")
