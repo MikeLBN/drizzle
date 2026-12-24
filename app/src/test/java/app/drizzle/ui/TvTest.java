@@ -72,9 +72,10 @@ public class TvTest {
         key(k, KeyEvent.KEYCODE_DPAD_CENTER);
         android.app.AlertDialog m = (android.app.AlertDialog) ShadowDialog.getLatestDialog();
         assertTrue(m.isShowing() && m != q);
-        boolean move = false;
-        for (int i = 0; i < m.getListView().getCount(); i++) if ("Move".equals(m.getListView().getItemAtPosition(i))) { move = true; Shadows.shadowOf(m.getListView()).performItemClick(i); break; }
-        assertTrue(move);
+        java.util.ArrayList<View> found = new java.util.ArrayList<>();
+        m.getWindow().getDecorView().findViewsWithText(found, "Move", View.FIND_VIEWS_WITH_TEXT);
+        assertTrue("a remote can reach it", found.get(0).isFocusable());
+        found.get(0).performClick();
         ShadowLooper.idleMainLooper();
         float x = d.placed.get(1).x;
         key(k, KeyEvent.KEYCODE_DPAD_RIGHT);

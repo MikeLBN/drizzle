@@ -127,8 +127,26 @@ public class DesktopTest {
             assertTrue(s, dialog().isShowing());
             dialog().dismiss();
         }
-        a.open(app.desktop().placed.get(3));
-        assertTrue(dialog().isShowing());
+        // a skin's own entries stand apart from the app's
+        Desktop d = app.desktop();
+        File f = skin(d.skinsDir(), "Own\\Menu", "[Rainmeter]\nContextTitle=---\nContextTitle2=Next color\nContextAction2=[!SetVariable C 1]\nContextTitle3=-\nContextTitle4=Reset\nContextAction4=[!SetVariable C 0]\nContextTitle5=-\n[Variables]\nC=0\n" + WORD + "x");
+        d.add("Own\\Menu", f.getName());
+        a.open(d.find("Own\\Menu"));
+        ShadowLooper.idleMainLooper();
+        View menu = dialog().getWindow().getDecorView();
+        save(draw(menu, 960, 1100), "menu");
+        ViewGroup box = (ViewGroup) find(menu, "Next color").getParent();
+        assertNotNull(find(box, "Skin"));
+        assertNotNull(find(box, "Reset"));
+        assertEquals("a label, two entries and the line between them", 4, box.getChildCount());
+        for (String s : new String[]{"App", "Edit skin.ini", "Refresh", "Unload"}) { assertNotNull(s, find(menu, s)); assertNull(s, find(box, s)); }
+        find(menu, "Next color").performClick();
+        assertEquals("1", d.find("Own\\Menu").skin.evaluate("#C#", false));
+        assertTrue(!dialog().isShowing());
+        // nothing to tell apart
+        a.open(d.find("HistogramW11\\Time"));
+        ShadowLooper.idleMainLooper();
+        assertNotNull(find(dialog().getWindow().getDecorView(), "Unload"));
         dialog().dismiss();
     }
 

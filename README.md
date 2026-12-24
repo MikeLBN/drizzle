@@ -55,7 +55,7 @@ Drizzle looks for a new release once a day when you open it, or with **More > Se
 
 ## Use
 
-- **Drag** a skin to move it, **pinch** it to change its size, **hold** it for its menu: the skin's own entries, variants, size, edit, refresh, unload
+- **Drag** a skin to move it, **pinch** it to change its size, **hold** it for its menu: the skin's own entries in a box, and below it variants, size, edit, refresh, unload
 - A **tap** on the wallpaper is a click. A finger has no wheel and can't hover, so:
   - on a skin with wheel actions, the left third is the wheel down and the right third the wheel up
   - if hovering shows something, the first tap shows it and a second one clicks. It goes back after 6 seconds

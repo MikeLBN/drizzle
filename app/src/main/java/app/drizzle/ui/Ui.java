@@ -126,15 +126,63 @@ final class Ui {
             t.setPadding(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 10));
             all.addView(t);
         }
+        rows(a, all, names, what, d);
+        return show(a, title, all, d);
+    }
+
+    /** One row for each name. A name of nothing but dashes is a line. */
+    private static void rows(Activity a, LinearLayout to, List<String> names, List<Runnable> what, AlertDialog[] d) {
         for (int i = 0; i < names.size(); i++) {
+            if (names.get(i).replace("-", "").isEmpty()) {
+                View line = new View(a);
+                line.setBackgroundColor(0x30FFFFFF);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(a, 1));
+                p.setMargins(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 4));
+                to.addView(line, p);
+                continue;
+            }
             Runnable r = what.get(i);
             TextView t = text(a, names.get(i), 16, TEXT);
             t.setPadding(dp(a, 12), dp(a, 12), dp(a, 12), dp(a, 12));
             t.setBackground(back(a, 0, 8));
             t.setFocusable(true);
             t.setOnClickListener(v -> { d[0].dismiss(); r.run(); });
-            all.addView(t);
+            to.addView(t);
         }
+    }
+
+    /** A skin's menu: what the skin brings stands in a box of its own, above what the app does with every skin. */
+    static AlertDialog menu(Activity a, String title, List<String> skins, List<Runnable> skinDoes, List<String> names, List<Runnable> what) {
+        LinearLayout all = column(a);
+        all.setPadding(dp(a, 12), dp(a, 6), dp(a, 12), dp(a, 6));
+        AlertDialog[] d = {null};
+        if (!skins.isEmpty()) {
+            LinearLayout box = column(a);
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(0x228FB4FF);
+            g.setStroke(dp(a, 1), 0x668FB4FF);
+            g.setCornerRadius(dp(a, 12));
+            box.setBackground(g);
+            box.setPadding(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
+            box.addView(label(a, "Skin", ACCENT));
+            rows(a, box, skins, skinDoes, d);
+            all.addView(box);
+            TextView app = label(a, "App", FAINT);
+            app.setPadding(dp(a, 12), dp(a, 14), dp(a, 12), dp(a, 2));
+            all.addView(app);
+        }
+        rows(a, all, names, what, d);
+        return show(a, title, all, d);
+    }
+
+    private static TextView label(Activity a, String s, int color) {
+        TextView t = text(a, s, 12, color);
+        t.setPadding(dp(a, 12), dp(a, 6), dp(a, 12), dp(a, 2));
+        if (Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
+        return t;
+    }
+
+    private static AlertDialog show(Activity a, String title, View all, AlertDialog[] d) {
         ScrollView s = new ScrollView(a);
         s.addView(all);
         d[0] = new AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(s).create();

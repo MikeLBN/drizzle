@@ -217,11 +217,16 @@ public final class MainActivity extends Activity implements DeskView.Menu {
     @Override public void open(Desktop.Placed p) {
         List<String> names = new ArrayList<>();
         List<Runnable> what = new ArrayList<>();
+        List<String> skins = new ArrayList<>();
+        List<Runnable> skinDoes = new ArrayList<>();
         if (p.skin != null) for (String[] m : p.skin.menu()) {
-            if (m[1].isEmpty() || m[0].replace("-", "").isEmpty()) continue;
-            names.add(m[0]);
-            what.add(() -> { if (p.skin != null) p.skin.run(m[1], null); });
+            boolean line = m[0].replace("-", "").isEmpty();
+            // no line at the top, and never two of them
+            if (line ? skins.isEmpty() || skins.get(skins.size() - 1).equals("-") : m[1].isEmpty()) continue;
+            skins.add(line ? "-" : m[0]);
+            skinDoes.add(() -> { if (p.skin != null) p.skin.run(m[1], null); });
         }
+        if (!skins.isEmpty() && skins.get(skins.size() - 1).equals("-")) { skins.remove(skins.size() - 1); skinDoes.remove(skinDoes.size() - 1); }
         String[] parts = p.config.split("\\\\");
         for (String f : desk.variants(p.id())) if (!f.equalsIgnoreCase(p.file)) { names.add("Switch to " + noExt(f)); what.add(() -> desk.add(p.id(), f)); }
         if (view.byKeys()) {      // what fingers do otherwise
@@ -240,7 +245,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         what.add(desk::refreshAll);
         names.add("Unload");
         what.add(() -> desk.remove(p));
-        Ui.list(this, parts[parts.length - 1], names, i -> what.get(i).run());
+        Ui.menu(this, parts[parts.length - 1], skins, skinDoes, names, what);
     }
 
     // ---- background
