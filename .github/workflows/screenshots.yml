@@ -15,6 +15,8 @@ jobs:
   phone:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@v4
 
@@ -31,10 +33,11 @@ jobs:
       - name: Start a phone
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p shots "$ANDROID_AVD_HOME"
           image="system-images;android-34;google_apis;x86_64"
           (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force
-          printf 'hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nhw.ramSize=4096\n' >> "$HOME/.android/avd/phone.avd/config.ini"
+          printf 'hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
           adb wait-for-device
           timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
@@ -42,7 +45,6 @@ jobs:
       - name: Take the pictures
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          mkdir -p shots
           python3 tools/screenshots.py apk/*.apk shots
 
       - name: Keep them
