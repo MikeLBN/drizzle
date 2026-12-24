@@ -432,6 +432,7 @@ public class DesktopTest {
     }
 
     private static int middle(Background g) {
+        ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);      // it has faded in
         Bitmap b = Bitmap.createBitmap(90, 160, Bitmap.Config.ARGB_8888);
         g.draw(new Canvas(b), 90, 160);
         return b.getPixel(45, 80);
