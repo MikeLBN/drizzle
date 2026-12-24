@@ -50,6 +50,7 @@ public final class SkinsActivity extends Activity {
 
     private Desktop desk;
     private LinearLayout list;
+    private ScrollView scroll;
     private TextView path;
     private final Set<String> open = new HashSet<>();
     /** One tree for each skins folder. */
@@ -71,7 +72,7 @@ public final class SkinsActivity extends Activity {
         bar.addView(Ui.button(this, "Folders", this::folders), Ui.gap(this, -2, -2, 0, 2));
         bar.addView(Ui.button(this, "Install", this::pickPackage), Ui.gap(this, -2, -2, 0, 2));
         all.addView(bar);
-        ScrollView s = new ScrollView(this);
+        ScrollView s = scroll = new ScrollView(this);
         list = Ui.column(this);
         list.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), Ui.dp(this, 24));
         s.addView(list);
@@ -128,6 +129,7 @@ public final class SkinsActivity extends Activity {
             if (trees.size() > 1) {
                 TextView t = Ui.text(this, where(in), 12, Ui.FAINT);
                 t.setPadding(Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 2));
+                t.setTag("folder " + in.id);
                 list.addView(t);
             }
             if (e.getValue().in.isEmpty()) {
@@ -283,7 +285,11 @@ public final class SkinsActivity extends Activity {
     }
 
     private void choose() {
-        Storage.browse(this, null, null, dir -> { if (desk.addFolder(dir)) read(); else Ui.say(this, "This folder is there already"); });
+        Storage.browse(this, null, null, dir -> {
+            if (!desk.addFolder(dir)) { Ui.say(this, "This folder is there already"); return; }
+            read();
+            scroll.post(() -> { View v = list.findViewWithTag("folder " + dir.getPath()); if (v != null) scroll.smoothScrollTo(0, v.getTop()); });
+        });
     }
 
     // ---- packages
