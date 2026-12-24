@@ -43,14 +43,25 @@ public final class Desktop implements Host {
 
     /** A skin and its place, as parts of the screen's width and height. */
     public static final class Placed {
-        public final String config, file;
+        public final String config;
+        public String file;
+        /** Which skins folder it is from: "" for the built-in one, else its path. Null when nothing says so: the first one that has it. */
+        String folder;
+        /** Where it was found. */
+        Files in;
+        /** For a layout from Rainmeter whose skin isn't here yet: which of the skin's files it is. */
+        int variant;
+        /** Its file isn't there now, like on a card that was taken out. It doesn't show, and comes back in its place with the file. */
+        public boolean waiting;
         public float x, y;
         /** Percent of the skin's own pixels, as Rainmeter's Zoom. */
         public float zoom = 100;
         public Skin skin;
         public String error;
         long due;
-        Placed(String config, String file, float x, float y) { this.config = config; this.file = file; this.x = x; this.y = y; }
+        Placed(String config, String file, String folder, float x, float y) { this.config = config; this.file = file; this.folder = folder; this.x = x; this.y = y; }
+        /** Tells skins with the same name in two folders apart. */
+        public String id() { return Desktop.id(config, folder); }
         public int width() { return skin == null ? 300 : skin.width; }
         public int height() { return skin == null ? 24 : skin.height; }
         public float scale() { return zoom / 100; }
@@ -63,7 +74,8 @@ public final class Desktop implements Host {
     public final Context c;
     public final SharedPreferences prefs;
     public final AndroidPhone phone;
-    private Files files;
+    /** The skins folders: the one in the app first, then those the user added. */
+    private final List<Files> folders = new java.util.concurrent.CopyOnWriteArrayList<>();
     private Fonts fonts;
     public final Background background;
     public final Layouts layouts;
@@ -74,7 +86,7 @@ public final class Desktop implements Host {
     private final Set<Screen> screens = new LinkedHashSet<>();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick, drawNow = this::drawNow;
-    private boolean drawPlanned, missingDir;
+    private boolean drawPlanned;
     public int width = 1080, height = 2400;
 
     public Desktop(Context c) {
@@ -85,7 +97,7 @@ public final class Desktop implements Host {
         log.debug = prefs.getBoolean("debug", false);
         log.toFile(prefs.getBoolean("logFile", false));
         empty(AndroidPhone.cache(c));
-        files = files(new File(prefs.getString("skins", ownSkins().getPath())));
+        readFolders();
         background = new Background(prefs, c.getFilesDir());
         layouts = new Layouts(this, new File(c.getFilesDir(), "Layouts"));
         android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
@@ -141,12 +153,12 @@ public final class Desktop implements Host {
         return l;
     }
 
-    /** The first layout again. Default skins that aren't in the skins folder anymore come back; nothing there is replaced. */
+    /** The first layout again. Default skins that aren't in the built-in folder anymore come back; nothing there is replaced. */
     public void startOver() throws IOException {
         File fresh = new File(c.getCacheDir(), "Defaults");
         empty(fresh);
         fresh.mkdirs();
-        try { defaults(fresh); copy(fresh, files.dir); } finally { empty(fresh); }
+        try { defaults(fresh); copy(fresh, ownSkins()); } finally { empty(fresh); }
         looks.clear();
         firstLayout();
     }
@@ -157,14 +169,16 @@ public final class Desktop implements Host {
         f.delete();
     }
 
-    /** Unloads what is in a folder of the skins folder and deletes it. */
-    public void delete(String config) throws IOException {
-        File f = files.find(Files.ROOT + config);
+    /** Unloads what is in a folder of a skins folder and deletes it. */
+    public void delete(String id) throws IOException {
+        String config = config(id);
+        Files files = files(folder(id));
+        File f = files == null ? null : files.find(Files.ROOT + config);
         if (config.isEmpty() || f == null || f.equals(files.dir) || !f.exists()) return;
-        for (Placed p : new ArrayList<>(placed)) if ((p.config + "\\").toLowerCase(java.util.Locale.ROOT).startsWith(config.toLowerCase(java.util.Locale.ROOT) + "\\")) remove(p);
+        for (Placed p : below(id)) remove(p);
         empty(f);
         looks.clear();
-        if (config.indexOf('\\') < 0) { JSONObject o = zooms(); o.remove(config.toLowerCase(java.util.Locale.ROOT)); prefs.edit().putString("zooms", o.toString()).apply(); }
+        if (config.indexOf('\\') < 0) { JSONObject o = zooms(); o.remove(id.toLowerCase(java.util.Locale.ROOT)); prefs.edit().putString("zooms", o.toString()).apply(); }
         if (f.exists()) throw new IOException("Some files in " + f.getName() + " can't be deleted");
         log.notice("", "Deleted " + config);
     }
@@ -182,7 +196,7 @@ public final class Desktop implements Host {
     List<String> facts() {
         android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
         return List.of("Drizzle " + app.drizzle.BuildConfig.VERSION_NAME, "OS: Android " + android.os.Build.VERSION.RELEASE + " (" + android.os.Build.VERSION.SDK_INT + "), " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
-                "Screen: " + m.widthPixels + "x" + m.heightPixels + ", " + m.densityDpi + " dpi", "SkinPath: " + files.dir, "Fonts folder: " + (fontsDir() == null ? "none" : fontsDir().getPath()));
+                "Screen: " + m.widthPixels + "x" + m.heightPixels + ", " + m.densityDpi + " dpi", "SkinPath: " + folders.stream().map(f -> f.dir.getPath()).collect(java.util.stream.Collectors.joining(", ")), "Fonts folder: " + (fontsDir() == null ? "none" : fontsDir().getPath()));
     }
 
     private void debugFacts() {
@@ -209,22 +223,130 @@ public final class Desktop implements Host {
 
     void clearLog() { log.clear(); Crash.forget(c); }
 
-    // ---- the skins folder
+    // ---- the skins folders
 
-    private Files files(File dir) { return new Files(dir, AndroidPhone.cache(c)); }
+    /** A skin's name together with its folder. In the built-in folder that is just the name. No name can hold a |. */
+    static String id(String config, String folder) { return folder == null || folder.isEmpty() ? config : config + "|" + folder; }
+    static String config(String id) { int i = id.indexOf('|'); return i < 0 ? id : id.substring(0, i); }
+    static String folder(String id) { int i = id.indexOf('|'); return i < 0 ? "" : id.substring(i + 1); }
+    /** The name for people, with the folder only where it isn't the built-in one. */
+    static String shown(String id) { return folder(id).isEmpty() ? id : config(id) + " (" + new File(folder(id)).getName() + ")"; }
+
     public File ownSkins() { return new File(c.getFilesDir(), "Skins"); }
-    public boolean usesOwnSkins() { return files.dir.equals(ownSkins()); }
+    /** The built-in skins folder. */
+    public File skinsDir() { return folders.get(0).dir; }
+    public List<Files> folders() { return new ArrayList<>(folders); }
+    /** Null when the folder was removed. */
+    Files files(String folder) { for (Files f : folders) if (f.id.equals(folder)) return f; return null; }
 
-    /** Another folder with skins, anywhere the app may read. Skins on the screen stay when they are there too. */
-    public void setSkinsDir(File dir) {
-        for (Placed p : placed) if (p.skin != null) p.skin.close();
-        if (dir.equals(ownSkins())) prefs.edit().remove("skins").apply(); else prefs.edit().putString("skins", dir.getPath()).apply();
-        files = files(dir);
-        fonts.forget();
+    private void readFolders() {
+        folders.clear();
+        folders.add(new Files(ownSkins(), AndroidPhone.cache(c)));
+        // up to 1.0.32 one folder took the place of the built-in one
+        String one = prefs.getString("skins", null);
+        if (one != null) {
+            if (!prefs.contains("folders") && !new File(one).equals(ownSkins())) prefs.edit().putString("folders", new JSONArray().put(one).toString()).apply();
+            prefs.edit().remove("skins").apply();
+        }
+        try {
+            JSONArray a = new JSONArray(prefs.getString("folders", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                folders.add(o != null ? Files.suite(new File(o.getString("suite")), AndroidPhone.cache(c)) : new Files(new File(a.getString(i)), AndroidPhone.cache(c), a.getString(i)));
+            }
+        } catch (JSONException e) { /* only the built-in one */ }
+    }
+
+    private void keepFolders() {
+        JSONArray a = new JSONArray();
+        try { for (Files f : folders) if (!f.id.isEmpty()) a.put(f.only == null ? f.id : new JSONObject().put("suite", f.id)); } catch (JSONException e) { return; }
+        prefs.edit().putString("folders", a.toString()).apply();
         looks.clear();
-        for (Placed p : placed) start(p);
-        planDraw();
-        wake();
+    }
+
+    /** One more folder with skins, anywhere the app may read. False when it is there already. */
+    public boolean addFolder(File dir) {
+        if (dir.equals(ownSkins()) || files(dir.getPath()) != null) return false;
+        folders.add(Files.isSuite(dir) ? Files.suite(dir, AndroidPhone.cache(c)) : new Files(dir, AndroidPhone.cache(c), dir.getPath()));
+        keepFolders();
+        look();
+        return true;
+    }
+
+    /** Its skins leave the screen, its files stay. The built-in folder can't go. */
+    public void removeFolder(String folder) {
+        if (folder.isEmpty() || files(folder) == null) return;
+        for (Placed p : new ArrayList<>(placed)) if (folder.equals(p.folder)) remove(p);
+        folders.removeIf(f -> f.id.equals(folder));
+        keepFolders();
+    }
+
+    /** Where a package goes: to the suite it updates, or into the built-in folder. */
+    Files home(java.util.Collection<String> suites) {
+        for (Files f : folders) for (String s : suites) { File d = f.find(Files.ROOT + s); if (d != null && d.isDirectory()) return f; }
+        return folders.get(0);
+    }
+
+    /** The skins on the screen that are in a folder or below it. */
+    public List<Placed> below(String id) {
+        List<Placed> l = new ArrayList<>();
+        String config = config(id).toLowerCase(java.util.Locale.ROOT) + "\\";
+        for (Placed p : placed) if ((p.config + "\\").toLowerCase(java.util.Locale.ROOT).startsWith(config) && folder(id).equals(p.folder == null ? "" : p.folder)) l.add(p);
+        return l;
+    }
+
+    /** The real file of a skin, or null when it isn't there now. */
+    private File there(Placed p) {
+        if (p.folder != null) return there(p, files(p.folder));
+        // the folders the user added come first: up to 1.0.32 theirs was the only one
+        boolean all = true;
+        for (int i = 1; i <= folders.size(); i++) {
+            Files in = folders.get(i % folders.size());
+            all &= in.there();
+            File f = there(p, in);
+            if (f == null) continue;
+            if (all) p.folder = in.id;       // else the folder that isn't there now may have it
+            return f;
+        }
+        return null;
+    }
+
+    /** Settles from which folder it is, when nothing says so. */
+    void find(Placed p) { there(p); }
+
+    private static File there(Placed p, Files in) {
+        if (in == null) return null;
+        if (p.file.isEmpty()) {
+            List<String> l = variants(in, p.config);
+            if (l.isEmpty()) return null;
+            p.file = l.get(Math.max(0, Math.min(p.variant, l.size()) - 1));
+        }
+        File f = in.find(Files.ROOT + p.config + "\\" + p.file);
+        if (f == null || !f.isFile()) return null;
+        p.in = in;
+        return f;
+    }
+
+    private long looked;
+    /** Takes skins off the screen whose folder is gone, and puts them back when it is there again. */
+    private void look() {
+        looked = SystemClock.uptimeMillis();
+        boolean other = false;
+        for (Placed p : new ArrayList<>(placed)) {
+            if (p.waiting ? there(p) == null : p.skin == null || p.in.there() && (p.folder != null || !reachable())) continue;
+            restart(p);
+            other = true;
+        }
+        if (other) { store(); planDraw(); }
+    }
+    private boolean reachable() { for (Files f : folders) if (!f.there()) return false; return true; }
+    private boolean looks() { if (folders.size() > 1) return true; for (Placed p : placed) if (p.waiting) return true; return false; }
+
+    /** One line in the log for all skins that went at the same time. */
+    private final List<String> lost = new ArrayList<>();
+    private void lost(Placed p) {
+        if (lost.isEmpty()) main.post(() -> { log.notice("", "Not there now, back on the screen with their files: " + String.join(", ", lost)); lost.clear(); });
+        lost.add(p.config);
     }
 
     /** Copies a skins folder, without replacing anything. */
@@ -238,16 +360,21 @@ public final class Desktop implements Host {
 
     // ---- sizes
 
-    static String suite(String config) { int i = config.indexOf('\\'); return i < 0 ? config : config.substring(0, i); }
+    /** The suite of a skin, with its folder when it isn't in the built-in one. */
+    static String suite(String id) { String config = config(id); int i = config.indexOf('\\'); return id(i < 0 ? config : config.substring(0, i), folder(id)); }
 
     private JSONObject zooms() { try { return new JSONObject(prefs.getString("zooms", "{}")); } catch (JSONException e) { return new JSONObject(); } }
 
     /** The size chosen for a suite, or 0 when nothing was chosen yet. */
-    public float suiteZoom(String config) { return (float) zooms().optDouble(suite(config).toLowerCase(java.util.Locale.ROOT), 0); }
-
-    public void setSuiteZoom(String config, float zoom) {
+    public float suiteZoom(String id) {
+        String s = suite(id).toLowerCase(java.util.Locale.ROOT);
         JSONObject o = zooms();
-        try { o.put(suite(config).toLowerCase(java.util.Locale.ROOT), limit(zoom)); } catch (JSONException e) { return; }
+        return (float) o.optDouble(s, o.optDouble(config(s), 0));
+    }
+
+    public void setSuiteZoom(String id, float zoom) {
+        JSONObject o = zooms();
+        try { o.put(suite(id).toLowerCase(java.util.Locale.ROOT), limit(zoom)); } catch (JSONException e) { return; }
         prefs.edit().putString("zooms", o.toString()).apply();
     }
 
@@ -255,12 +382,12 @@ public final class Desktop implements Host {
     static float limit(float zoom) { return Math.max(10, Math.min(500, zoom)); }
 
     /** A suite on the screen whose size nobody chose yet, or null. */
-    public String newSuite() { for (Placed p : placed) if (p.skin != null && suiteZoom(p.config) == 0) return suite(p.config); return null; }
+    public String newSuite() { for (Placed p : placed) if (p.skin != null && suiteZoom(p.id()) == 0) return suite(p.id()); return null; }
 
     /** The size at which a suite is as big as other things on this screen, or as big as fits when that would be too much. */
     public float fitZoom(String suite) {
         float wide = 1;
-        for (Placed p : placed) if (p.skin != null && suite(p.config).equalsIgnoreCase(suite)) wide = Math.max(wide, p.skin.width);
+        for (Placed p : placed) if (p.skin != null && suite(p.id()).equalsIgnoreCase(suite)) wide = Math.max(wide, p.skin.width);
         float density = c.getResources().getDisplayMetrics().densityDpi / 160f;
         float zoom = (float) Math.floor(100 * Math.min(density, width * 0.9f / wide));
         while (zoom > 50 && !fits(suite, zoom / 100)) zoom -= 1;
@@ -273,7 +400,7 @@ public final class Desktop implements Host {
     private boolean fits(String suite, float scale) {
         float left = 0.05f * width, x = left, y = top(), wide = 0;
         for (Placed p : placed) {
-            if (p.skin == null || !suite(p.config).equalsIgnoreCase(suite)) continue;
+            if (p.skin == null || !suite(p.id()).equalsIgnoreCase(suite)) continue;
             float w = p.skin.width * scale, h = p.skin.height * scale;
             if (y > top() && y + h > height * 0.97f) { x += wide + left / 2; y = top(); wide = 0; }
             wide = Math.max(wide, w);
@@ -287,7 +414,7 @@ public final class Desktop implements Host {
     public void adapt(String suite, float zoom) {
         setSuiteZoom(suite, zoom);
         List<Placed> these = new ArrayList<>();
-        for (Placed p : new ArrayList<>(placed)) if (suite(p.config).equalsIgnoreCase(suite)) { these.add(p); placed.remove(p); }
+        for (Placed p : new ArrayList<>(placed)) if (suite(p.id()).equalsIgnoreCase(suite)) { these.add(p); placed.remove(p); }
         for (Placed p : these) { p.zoom = limit(zoom); restart(p); room(p); placed.add(p); }
         save();
         planDraw();
@@ -305,14 +432,14 @@ public final class Desktop implements Host {
     public void firstLayout() {
         for (Placed p : new ArrayList<>(placed)) remove(p);
         places.read("{}");
-        for (String[] s : firstSkins()) if (files.find(Files.ROOT + s[0] + "\\" + s[1]).isFile()) add(s[0], s[1]);
+        for (String[] s : firstSkins()) if (folders.get(0).find(Files.ROOT + s[0] + "\\" + s[1]).isFile()) add(s[0], s[1]);
         save();
     }
 
     /** Below the lowest skin, or at the top of a new column when there is no room. */
     private void room(Placed p) {
         float left = 0.05f * width, top = top(), x = left, y = top, right = left;
-        for (Placed o : placed) {
+        for (Placed o : shown()) {
             float ox = o.x * width, oy = o.y * height;
             if (ox > x + 1 && ox >= right) { x = ox; y = top; }
             if (Math.abs(ox - x) <= o.shownWidth() / 2) y = Math.max(y, oy + o.shownHeight() + GAP * o.scale());
@@ -326,11 +453,11 @@ public final class Desktop implements Host {
         p.y = y / height;
     }
 
-    public Placed add(String config, String file) {
-        if (file.isEmpty()) { List<String> l = variants(config); if (l.isEmpty()) return null; file = l.get(0); }
-        Placed old = find(config);
-        Placed p = new Placed(config, file, 0, 0);
-        p.zoom = suiteZoom(config) == 0 ? 100 : suiteZoom(config);
+    public Placed add(String id, String file) {
+        if (file.isEmpty()) { List<String> l = variants(id); if (l.isEmpty()) return null; file = l.get(0); }
+        Placed old = find(id);
+        Placed p = new Placed(config(id), file, folder(id), 0, 0);
+        p.zoom = suiteZoom(id) == 0 ? 100 : suiteZoom(id);
         if (old != null) { p.x = old.x; p.y = old.y; p.zoom = old.zoom; remove(old); }
         start(p);
         if (old == null) room(p);
@@ -352,7 +479,10 @@ public final class Desktop implements Host {
         planDraw();
     }
 
-    public Placed find(String config) { for (Placed p : placed) if (p.config.equalsIgnoreCase(config)) return p; return null; }
+    public Placed find(String id) { for (Placed p : placed) if (p.id().equalsIgnoreCase(id)) return p; return null; }
+
+    /** The skins that show, without those whose files aren't there now. */
+    public List<Placed> shown() { List<Placed> l = new ArrayList<>(); for (Placed p : placed) if (!p.waiting) l.add(p); return l; }
 
     private Placed of(Skin s) { for (Placed p : placed) if (p.skin == s) return p; return null; }
 
@@ -361,8 +491,16 @@ public final class Desktop implements Host {
 
     void start(Placed p) {
         p.error = null;
+        boolean was = p.waiting;
+        p.waiting = there(p) == null;
+        if (p.waiting) {
+            if (!was) lost(p);
+            p.skin = null;
+            p.due = Long.MAX_VALUE / 2;
+            return;
+        }
         starting = p;
-        try { p.skin = new Skin(this, p.config, p.file); }
+        try { p.skin = new Skin(this, p.in, p.config, p.file); }
         catch (IOException | RuntimeException e) { p.skin = null; p.error = e.getMessage() == null ? e.toString() : e.getMessage(); log.error(p.config + "\\" + p.file, p.error + (e instanceof RuntimeException ? "\n" + Crash.trace(e, 8) : "")); }
         starting = null;
         p.due = SystemClock.uptimeMillis() + (p.skin == null ? Long.MAX_VALUE / 2 : Math.max(16, p.skin.updateEvery));
@@ -401,9 +539,12 @@ public final class Desktop implements Host {
         if (!first) for (Placed p : new ArrayList<>(placed)) if (p.skin != null) p.skin.screenChanged();
     }
 
+    /** Where a skin is in an arrangement. Up to 1.0.32 those didn't say from which folder. */
+    private float[] in(Places.Arrangement a, Placed p) { float[] s = a.get(p.id()); return s == null && find(p.config) == null ? a.get(p.config) : s; }
+
     private Places.Arrangement now() {
         Places.Arrangement a = new Places.Arrangement(width, height);
-        for (Placed p : placed) a.put(p.config, p.x * width, p.y * height, p.zoom);
+        for (Placed p : placed) a.put(p.id(), p.x * width, p.y * height, p.zoom);
         return a;
     }
 
@@ -426,7 +567,7 @@ public final class Desktop implements Host {
         }
         List<Placed> lost = new ArrayList<>();
         for (Placed p : placed) {
-            float[] s = a.get(p.config);
+            float[] s = in(a, p);
             if (s == null) { lost.add(p); continue; }
             p.zoom = s[2];
             p.x = s[0] / (t == Places.Turn.SCALE ? a.w : width);
@@ -447,7 +588,7 @@ public final class Desktop implements Host {
         for (float[] s : from.skins.values()) left = Math.min(left, Math.max(0, s[0]));
         float gap = GAP;
         for (Placed p : placed) {
-            float[] s = from.get(p.config);
+            float[] s = in(from, p);
             if (s == null) continue;
             p.zoom = s[2];
             gap = Math.max(gap, GAP * p.scale());
@@ -457,15 +598,16 @@ public final class Desktop implements Host {
             b.y = Math.max(0, Math.min(b.y, from.h - b.h));
             low = Math.max(low, b.y + b.h);
         }
-        for (Placed p : placed) {
-            float[] s = from.get(p.config);
+        List<Placed> all = shown();
+        for (Placed p : all) {
+            float[] s = in(from, p);
             Flow.Box b = new Flow.Box(s == null ? left : Math.max(0, Math.min(s[0], from.w - p.shownWidth())), s == null ? low + gap : Math.max(0, Math.min(s[1], from.h - p.shownHeight())), p.shownWidth(), p.shownHeight());
             if (s == null) low = b.y + b.h;
             boxes.add(b);
         }
         float smaller = Flow.to(boxes, from.w, from.h, width, height, gap);
-        for (int i = 0; i < placed.size(); i++) {
-            Placed p = placed.get(i);
+        for (int i = 0; i < all.size(); i++) {
+            Placed p = all.get(i);
             p.x = boxes.get(i).x / width;
             p.y = boxes.get(i).y / height;
             p.zoom = limit(p.zoom * smaller);
@@ -477,7 +619,7 @@ public final class Desktop implements Host {
     /** After a layout is loaded: its places on a screen of the size it was saved on, and those for other shapes when it has them. */
     void loaded(int w, int h, String others) {
         Places.Arrangement a = new Places.Arrangement(w, h);
-        for (Placed p : placed) a.put(p.config, p.x * w, p.y * h, p.zoom);
+        for (Placed p : placed) a.put(p.id(), p.x * w, p.y * h, p.zoom);
         places.read(others.isEmpty() ? "{}" : others);
         if (places.each.isEmpty()) places.each.add(a);
         places.one = a;
@@ -493,7 +635,7 @@ public final class Desktop implements Host {
 
     private void store() {
         JSONArray a = new JSONArray();
-        try { for (Placed p : placed) a.put(new JSONObject().put("config", p.config).put("file", p.file).put("x", p.x).put("y", p.y).put("zoom", p.zoom)); } catch (JSONException e) { return; }
+        try { for (Placed p : placed) a.put(new JSONObject().put("config", p.config).put("file", p.file).put("folder", p.folder).put("variant", p.variant).put("x", p.x).put("y", p.y).put("zoom", p.zoom)); } catch (JSONException e) { return; }
         prefs.edit().putString("layout", a.toString()).apply();
         for (Placed p : placed) place(p);
     }
@@ -504,11 +646,13 @@ public final class Desktop implements Host {
             JSONArray a = new JSONArray(prefs.getString("layout", "[]"));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                Placed p = new Placed(o.getString("config"), o.getString("file"), (float) o.getDouble("x"), (float) o.getDouble("y"));
+                Placed p = new Placed(o.getString("config"), o.getString("file"), o.has("folder") ? o.getString("folder") : null, (float) o.getDouble("x"), (float) o.getDouble("y"));
                 p.zoom = limit((float) o.optDouble("zoom", 100));
+                p.variant = o.optInt("variant");
                 start(p);
                 placed.add(p);
             }
+            store();
         } catch (JSONException e) { firstLayout(); }
     }
 
@@ -518,20 +662,30 @@ public final class Desktop implements Host {
 
     // ---- skins on the phone
 
-    /** Every skin folder with its .ini files. */
+    /** Every skin with its .ini files, by id, from all skins folders. */
     public TreeMap<String, List<String>> all() {
         TreeMap<String, List<String>> m = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        scan(files.dir, "", m, 0);
+        for (Files f : folders) all(f).forEach((config, ini) -> m.put(id(config, f.id), ini));
         return m;
     }
 
-    private static void scan(File dir, String config, TreeMap<String, List<String>> m, int depth) {
-        File[] l = dir.listFiles();
-        if (l == null || depth > 8) return;
+    /** The skins in one folder by their names. */
+    TreeMap<String, List<String>> all(Files in) {
+        TreeMap<String, List<String>> m = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        scan(in.only == null ? in.dir : new File(in.dir, in.only), in.only == null ? "" : in.only, m, 0, new int[]{MOST_DIRS});
+        return m;
+    }
+
+    /** Someone may add the top of a big card. */
+    private static final int MOST_DIRS = 10_000;
+
+    private static void scan(File dir, String config, TreeMap<String, List<String>> m, int depth, int[] left) {
+        File[] l = depth > 8 || left[0]-- <= 0 ? null : dir.listFiles();
+        if (l == null) return;
         java.util.Arrays.sort(l);
         List<String> ini = new ArrayList<>();
         for (File f : l) {
-            if (f.isDirectory()) { if (!hidden(f.getName(), config.isEmpty())) scan(f, config.isEmpty() ? f.getName() : config + "\\" + f.getName(), m, depth + 1); }
+            if (f.isDirectory()) { if (!hidden(f.getName(), config.isEmpty())) scan(f, config.isEmpty() ? f.getName() : config + "\\" + f.getName(), m, depth + 1, left); }
             else if (f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".ini") && !config.isEmpty()) ini.add(f.getName());
         }
         if (!ini.isEmpty()) m.put(config, ini);
@@ -539,7 +693,17 @@ public final class Desktop implements Host {
 
     private static boolean hidden(String folder, boolean top) { return folder.startsWith("@") || folder.startsWith(".") || top && folder.equalsIgnoreCase("Backup"); }
 
-    public List<String> variants(String config) { List<String> l = all().get(config); return l == null ? new ArrayList<>() : l; }
+    public List<String> variants(String id) { Files f = files(folder(id)); return f == null ? new ArrayList<>() : variants(f, config(id)); }
+
+    private static List<String> variants(Files in, String config) {
+        List<String> ini = new ArrayList<>();
+        File dir = config.isEmpty() ? null : in.find(Files.ROOT + config);
+        File[] l = dir == null ? null : dir.listFiles();
+        if (l == null) return ini;
+        java.util.Arrays.sort(l);
+        for (File f : l) if (f.isFile() && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".ini")) ini.add(f.getName());
+        return ini;
+    }
 
     /** A copy of a package to read and install from; see Package. */
     public app.drizzle.engine.Package open(InputStream in) throws IOException {
@@ -552,7 +716,6 @@ public final class Desktop implements Host {
         return new app.drizzle.engine.Package(f);
     }
 
-    public File skinsDir() { return files.dir; }
     public File layoutsDir() { return layouts.dir; }
 
     /** The phone's fonts and Selawik, which stands in for Segoe UI. Fonts added in 1.0.6 are still there under their own names. */
@@ -653,8 +816,10 @@ public final class Desktop implements Host {
         }
         if (background.turnPage()) planDraw();
         if (folder != null && !folder.readable && now - fontsChecked > 10000) checkFonts(null);      // the card may be back
-        if (!files.dir.isDirectory()) { missingDir = true; next = Math.min(next, now + 5000); }
-        else if (missingDir) { missingDir = false; for (Placed p : placed) if (p.skin == null) restart(p); planDraw(); }      // the card is back
+        if (looks()) {
+            if (now - looked >= 5000) look();
+            next = Math.min(next, looked + 5000);
+        }
         if (ticked != null) ticked.run();
         main.removeCallbacks(tick);
         main.postAtTime(tick, next);
@@ -674,7 +839,7 @@ public final class Desktop implements Host {
 
     public void draw(Canvas k) {
         background.draw(k, width, height);
-        for (Placed p : placed) {
+        for (Placed p : shown()) {
             int save = k.save();
             k.translate(Math.round(p.x * width), Math.round(p.y * height));
             k.scale(p.scale(), p.scale());
@@ -695,7 +860,7 @@ public final class Desktop implements Host {
         for (int i = placed.size() - 1; i >= 0; i--) {
             Placed p = placed.get(i);
             float x = p.x * width, y = p.y * height;
-            if (p.skin != null && p.skin.hidden) continue;
+            if (p.waiting || p.skin != null && p.skin.hidden) continue;
             if (px >= x && py >= y && px < x + p.shownWidth() && py < y + p.shownHeight()) return p;
         }
         return null;
@@ -713,12 +878,14 @@ public final class Desktop implements Host {
     // ---- Host
 
     @Override public Phone phone() { return phone; }
-    @Override public Files files() { return files; }
     @Override public Fonts fonts() { return fonts; }
     /** What each skin file has that doesn't work here; filled as the Skins list asks. */
     private final java.util.concurrent.ConcurrentHashMap<String, Skin.Look> looks = new java.util.concurrent.ConcurrentHashMap<>();
-    public Skin.Look look(String config, String file) { return looks.computeIfAbsent(config + "\\" + file, k -> Skin.look(this, config, file)); }
-    public Skin.Look seen(String config, String file) { return looks.get(config + "\\" + file); }
+    public Skin.Look look(String id, String file) {
+        Files in = files(folder(id));
+        return looks.computeIfAbsent(id + "\\" + file, k -> Skin.look(this, in == null ? folders.get(0) : in, config(id), file));
+    }
+    public Skin.Look seen(String id, String file) { return looks.get(id + "\\" + file); }
 
     private float scaleOf(Skin s) {
         if (Looper.myLooper() != Looper.getMainLooper()) return 1;        // only looking through skins
@@ -738,7 +905,7 @@ public final class Desktop implements Host {
         planDraw();
     }
     @Override public Log log() { return log; }
-    @Override public void about(String page, Skin s) { open(new Intent(c, LogActivity.class).putExtra("page", page).putExtra("skin", s == null ? null : s.config)); }
+    @Override public void about(String page, Skin s) { open(new Intent(c, LogActivity.class).putExtra("page", page).putExtra("skin", s == null ? null : id(s.config, s.files.id))); }
     @Override public void redraw(Skin s) { planDraw(); }
     /** What skins planned while nobody sees them; it goes on when they show again. */
     private final List<Runnable> waiting = new ArrayList<>();
@@ -779,9 +946,25 @@ public final class Desktop implements Host {
         planDraw();
     }
     @Override public void copy(String text) { c.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Drizzle", text)); }
-    @Override public void edit(String config, String file) {
-        List<String> l = file.isEmpty() ? variants(config) : List.of(file);
-        if (!l.isEmpty()) run(null, Files.ROOT + config + "\\" + l.get(0), "");
+    @Override public void edit(Skin from, String config, String file) { String id = inFolder(from, config); if (id != null) edit(id, file); }
+    /** Opens a skin's file in the editor. */
+    void edit(String id, String file) {
+        List<String> l = file.isEmpty() ? variants(id) : List.of(file);
+        if (!l.isEmpty() && files(folder(id)) != null) run(files(folder(id)), "", Files.ROOT + config(id) + "\\" + l.get(0), "");
+    }
+
+    /** The skin another one means by a name: the one in its own skins folder, else the first there is. */
+    private String inFolder(Skin from, String config) {
+        List<String> ids = new ArrayList<>();
+        if (from != null) ids.add(id(config, from.files.id));
+        for (Files f : folders) ids.add(id(config, f.id));
+        for (String s : ids) if (!variants(s).isEmpty()) return s;
+        return null;
+    }
+    private Placed onScreen(Skin from, String config) {
+        Placed p = from == null ? null : find(id(config, from.files.id));
+        if (p == null || p.skin == null) for (Placed o : placed) if (o.skin != null && o.config.equalsIgnoreCase(config)) return o;
+        return p;
     }
     @Override public void manage() { open(new Intent(c, MainActivity.class)); }
 
@@ -807,14 +990,23 @@ public final class Desktop implements Host {
         log.notice(s.config + "\\" + s.file, "It shows what is playing, which you can allow in Settings: Music info");
     }
     @Override public void refresh(Skin s) { main.post(() -> { Placed p = of(s); if (p != null) { restart(p); planDraw(); wake(); } }); }
-    @Override public Skin skin(String config) { Placed p = find(config); return p == null ? null : p.skin; }
+    @Override public Skin skin(Skin from, String config) { Placed p = onScreen(from, config); return p == null ? null : p.skin; }
     @Override public Iterable<Skin> skins() { List<Skin> l = new ArrayList<>(); for (Placed p : placed) if (p.skin != null) l.add(p.skin); return l; }
-    @Override public void show(String config, String file) { main.post(() -> add(config, file)); }
-    @Override public void hide(String config) { main.post(() -> { Placed p = find(config); if (p != null) remove(p); }); }
+    @Override public void show(Skin from, String config, String file) {
+        main.post(() -> {
+            String id = inFolder(from, config);
+            boolean is = id != null && file.isEmpty();
+            if (id != null) for (String f : variants(id)) is |= f.equalsIgnoreCase(file);
+            if (is) add(id, file); else log.error(from.config + "\\" + from.file, "!ActivateConfig: There is no " + config + (file.isEmpty() ? "" : "\\" + file));
+        });
+    }
+    @Override public void hide(Skin from, String config) { main.post(() -> { Placed p = onScreen(from, config); if (p != null) remove(p); }); }
 
-    @Override public void run(Skin s, String command, String args) {
-        String l = command.toLowerCase(java.util.Locale.ROOT), from = s == null ? "" : s.config + "\\" + s.file;
-        File f = files.find(command);
+    @Override public void run(Skin s, String command, String args) { run(s == null ? folders.get(0) : s.files, s == null ? "" : s.config + "\\" + s.file, command, args); }
+
+    private void run(Files in, String from, String command, String args) {
+        String l = command.toLowerCase(java.util.Locale.ROOT);
+        File f = in.find(command);
         if (f != null) {
             if (f.isFile() && l.matches(".*\\.(ini|inc|txt|lua|cfg)")) open(new Intent(c, EditActivity.class).putExtra("path", f.getPath()));
             else log.error(from, "Can't open: " + command);

@@ -30,6 +30,7 @@ import java.nio.file.Files;
 
 import app.drizzle.App;
 import app.drizzle.engine.Log;
+import app.drizzle.engine.Log;
 import app.drizzle.engine.PackageTest;
 import app.drizzle.phone.Updater;
 
@@ -504,18 +505,224 @@ public class DesktopTest {
         assertEquals("[Clock]", d.layouts.names().toString());
     }
 
-    @Test public void anotherSkinsFolder() throws Exception {
+    private static File skin(File folder, String config, String text) throws IOException {
+        File f = new File(folder, config.replace('\\', '/') + "/skin.ini");
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), text.getBytes("UTF-8"));
+        return f;
+    }
+    private static final String WORD = "[M]\nMeter=String\nText=";
+    /** The log without what is only told. */
+    private static String problems(Desktop d) {
+        return d.log.entries().stream().filter(e -> e.level == Log.Level.ERROR || e.level == Log.Level.WARNING).map(e -> e.source + ": " + e.message).collect(java.util.stream.Collectors.joining("\n"));
+    }
+    private static void allShow(Desktop d, int n) {
+        assertEquals(n, d.shown().size());
+        for (Desktop.Placed p : d.shown()) { assertNull(p.config, p.error); assertNotNull(p.config, p.skin); }
+        assertEquals("", problems(d));
+    }
+
+    /** What happened on MikeLBN's phone with 1.0.32: a folder without the default skins, while those are on the screen. */
+    @Test public void aFolderIsAdded() throws Exception {
+        Desktop d = app.desktop();
+        ShadowLooper.idleMainLooper();
+        d.log.clear();
+        File dir = Files.createTempDirectory("mine").toFile();
+        skin(dir, "Mine\\Word", WORD + "hello");
+        assertTrue(d.addFolder(dir));
+        assertTrue("only once", !d.addFolder(dir));
+        ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.SECONDS);
+        allShow(d, 9);
+        String id = Desktop.id("Mine\\Word", dir.getPath());
+        d.add(id, "");
+        allShow(d, 10);
+        assertEquals("hello", d.find(id).skin.shown("M"));
+        SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View v = a.getWindow().getDecorView();
+        assertNotNull(find(v, "In the app"));
+        assertNotNull(find(v, dir.getPath()));
+        assertNotNull(find(v, "HistogramW11"));
+        assertNotNull(find(v, "Mine"));
+        save(draw(v, 1080, 1400), "two-folders");
+        Desktop again = new Desktop(app);
+        ShadowLooper.idleMainLooper();
+        allShow(again, 10);
+        assertEquals("hello", again.find(id).skin.shown("M"));
+        // the default ones can go while it is there
+        again.delete("HistogramW11\\RAM");
+        assertEquals(9, again.shown().size());
+        again.removeFolder(dir.getPath());
+        again.removeFolder("");
+        assertEquals(8, again.shown().size());
+        assertTrue("its files stay", new File(dir, "Mine/Word/skin.ini").isFile());
+        allShow(new Desktop(app), 8);
+    }
+
+    @Test public void theSameNameInTwoFolders() throws Exception {
         Desktop d = app.desktop();
         File dir = Files.createTempDirectory("mine").toFile();
-        Desktop.copy(d.skinsDir(), dir);
-        d.setSkinsDir(dir);
-        assertEquals(9, d.placed.size());
-        for (Desktop.Placed p : d.placed) assertNull(p.error);
-        assertEquals(dir, new Desktop(app).skinsDir());
-        d.setSkinsDir(new File(dir, "nowhere"));
-        assertNotNull(d.placed.get(0).error);
-        d.setSkinsDir(d.ownSkins());
-        assertNull(d.placed.get(0).error);
+        String text = WORD + "#V##W#\nLeftMouseUpAction=[!SetOption M Text x HistogramW11\\CPU][!WriteKeyValue Variables W new \"#@#v.inc\"][!Refresh HistogramW11\\CPU]\n[Variables]\n@Include=#SKINSPATH#HistogramW11\\@Resources\\v.inc\n";
+        skin(dir, "HistogramW11\\CPU", text);
+        File inc = new File(dir, "HistogramW11/@Resources/v.inc");
+        inc.getParentFile().mkdirs();
+        Files.write(inc.toPath(), "[Variables]\nV=mine\nW=".getBytes());
+        assertTrue(d.addFolder(dir));
+        ShadowLooper.idleMainLooper();
+        d.log.clear();
+        String id = Desktop.id("HistogramW11\\CPU", dir.getPath());
+        assertNull("nothing is swapped", d.find(id));
+        d.add(id, "");
+        d.setZoom(d.find(id), 170);
+        d.save();
+        allShow(d, 10);
+        Desktop.Placed own = d.find("HistogramW11\\CPU"), mine = d.find(id);
+        assertTrue(own != mine);
+        assertEquals("mine", mine.skin.shown("M"));
+        app.drizzle.engine.Skin before = own.skin;
+        mine.skin.run("[!WriteKeyValue Variables W new \"#@#v.inc\"][!Refresh HistogramW11\\CPU]", null);
+        ShadowLooper.idleMainLooper();
+        assertEquals("a name means the one in the same folder", "minenew", d.find(id).skin.shown("M"));
+        assertTrue(before == d.find("HistogramW11\\CPU").skin);
+        // layouts and restarts keep them apart
+        d.layouts.save("Both", false);
+        d.remove(d.find(id));
+        d.layouts.load("Both");
+        allShow(d, 10);
+        assertEquals("minenew", d.find(id).skin.shown("M"));
+        assertEquals(170, d.find(id).zoom, 0);
+        Desktop again = new Desktop(app);
+        allShow(again, 10);
+        assertEquals("minenew", again.find(id).skin.shown("M"));
+        again.remove(again.find("HistogramW11\\CPU"));
+        assertEquals("minenew", again.find(id).skin.shown("M"));
+    }
+
+    @Test public void theFolderGoesAndComes() throws Exception {
+        Desktop d = app.desktop();
+        File dir = Files.createTempDirectory("card").toFile(), away = new File(dir.getPath() + "-out");
+        for (int i = 0; i < 5; i++) skin(dir, "Mine\\S" + i, "[Rainmeter]\nUpdate=1000\n" + WORD + i);
+        d.addFolder(dir);
+        for (int i = 0; i < 5; i++) d.add(Desktop.id("Mine\\S" + i, dir.getPath()), "");
+        d.find(Desktop.id("Mine\\S2", dir.getPath())).x = 0.3f;
+        d.save();
+        Desktop.Screen s = () -> { };
+        d.show(s);
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        d.log.clear();
+        assertTrue(dir.renameTo(away));
+        ShadowLooper.idleMainLooper(12, java.util.concurrent.TimeUnit.SECONDS);
+        allShow(d, 9);
+        assertEquals("one line for all of them", 1, d.log.entries().size());
+        d.draw(new Canvas(Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)));
+        // a restart, a layout and a refresh without it lose nothing
+        d.layouts.save("Out", false);
+        d.refreshAll();
+        d.layouts.load("Out");
+        Desktop again = new Desktop(app);
+        ShadowLooper.idleMainLooper();
+        allShow(again, 9);
+        assertEquals(14, again.placed.size());
+        assertTrue(away.renameTo(dir));
+        ShadowLooper.idleMainLooper(12, java.util.concurrent.TimeUnit.SECONDS);
+        allShow(d, 14);
+        assertEquals("2", d.find(Desktop.id("Mine\\S2", dir.getPath())).skin.shown("M"));
+        assertEquals("in its place", 0.3f, d.find(Desktop.id("Mine\\S2", dir.getPath())).x, 0.001f);
+        d.gone(s);
+        // one file
+        assertTrue(new File(dir, "Mine/S1/skin.ini").delete());
+        d.refreshAll();
+        ShadowLooper.idleMainLooper();
+        allShow(d, 13);
+        // empty, unreadable, and a layout of somebody else
+        d.addFolder(Files.createTempDirectory("empty").toFile());
+        d.addFolder(new File(dir, "nowhere"));
+        new File(d.layoutsDir(), "Other").mkdirs();
+        Files.write(new File(d.layoutsDir(), "Other/Rainmeter.ini").toPath(), "[illustro\\Clock]\nActive=1\n[illustro\\Disk]\nActive=2\n[HistogramW11\\CPU]\nActive=1".getBytes());
+        d.log.clear();
+        d.layouts.load("Other");
+        ShadowLooper.idleMainLooper();
+        allShow(d, 1);
+        assertEquals(1, d.log.entries().size());
+        SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        assertNotNull(find(a.getWindow().getDecorView(), "No skins in this folder"));
+        assertNotNull(find(a.getWindow().getDecorView(), "This folder isn't there now"));
+    }
+
+    /** Up to 1.0.32 a chosen folder took the place of the built-in one. */
+    @Test public void updateFrom1032() throws Exception {
+        File dir = Files.createTempDirectory("mine").toFile();
+        skin(dir, "Mine\\Word", WORD + "hello");
+        skin(dir, "HistogramW11\\RAM", WORD + "changed");
+        app.desktop();      // unpacks the default skins
+        app.getSharedPreferences("drizzle", 0).edit().clear().putString("skins", dir.getPath())
+                .putString("zooms", "{\"mine\":150,\"histogramw11\":200}")
+                .putString("arranged", "{\"each\":[{\"w\":1080,\"h\":2400,\"skins\":{\"mine\\\\word\":[108,240,150],\"histogramw11\\\\cpu\":[54,1200,200],\"histogramw11\\\\ram\":[540,1200,200]}}]}")
+                .putString("layout", "[{\"config\":\"Mine\\\\Word\",\"file\":\"skin.ini\",\"x\":0.1,\"y\":0.1,\"zoom\":150},{\"config\":\"HistogramW11\\\\CPU\",\"file\":\"skin.ini\",\"x\":0.05,\"y\":0.5,\"zoom\":200},{\"config\":\"HistogramW11\\\\RAM\",\"file\":\"skin.ini\",\"x\":0.5,\"y\":0.5,\"zoom\":200}]").apply();
+        for (int i = 0; i < 2; i++) {
+            Desktop d = new Desktop(app);
+            d.size(1080, 2400);
+            ShadowLooper.idleMainLooper();
+            allShow(d, 3);
+            assertEquals(2, d.folders().size());
+            assertEquals("hello", d.find(Desktop.id("Mine\\Word", dir.getPath())).skin.shown("M"));
+            assertEquals("changed", d.find(Desktop.id("HistogramW11\\RAM", dir.getPath())).skin.shown("M"));
+            assertNotNull("back from the built-in folder", d.find("HistogramW11\\CPU"));
+            assertEquals(0.5f, d.find(Desktop.id("HistogramW11\\RAM", dir.getPath())).x, 0.001f);
+            assertEquals(150, d.find(Desktop.id("Mine\\Word", dir.getPath())).zoom, 0);
+            assertNull(d.newSuite());
+        }
+    }
+
+    /** Picking a suite itself, and not the folder around it. */
+    @Test public void aSuiteAsTheFolder() throws Exception {
+        Desktop d = app.desktop();
+        File dir = Files.createTempDirectory("top").toFile();
+        skin(dir, "Mine\\Word", "[Variables]\n@Include=#@#v.inc\n" + WORD + "#V#");
+        skin(dir, "Other\\Word", WORD + "no");
+        new File(dir, "Mine/@Resources").mkdirs();
+        Files.write(new File(dir, "Mine/@Resources/v.inc").toPath(), "[Variables]\nV=yes".getBytes());
+        File suite = new File(dir, "Mine");
+        d.addFolder(suite);
+        String id = Desktop.id("Mine\\Word", suite.getPath());
+        assertEquals("[" + id + "]", d.all().keySet().stream().filter(s -> s.contains("|")).collect(java.util.stream.Collectors.toList()).toString());
+        d.add(id, "");
+        assertEquals("yes", d.find(id).skin.shown("M"));
+        assertEquals("yes", new Desktop(app).find(id).skin.shown("M"));
+    }
+
+    @Test public void anEmptyLayout() throws Exception {
+        Desktop d = app.desktop();
+        d.size(1080, 2400);
+        d.background.kind = "color";
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
+        dialog().dismiss();
+        View v = a.getWindow().getDecorView();
+        find(v, "Layouts").performClick();
+        ShadowLooper.idleMainLooper();
+        ((View) find(dialog().getWindow().getDecorView(), "New empty layout")).performClick();
+        ShadowLooper.idleMainLooper();
+        field(dialog().getWindow().getDecorView()).setText("Blank");
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("[Blank]", d.layouts.names().toString());
+        assertEquals(0, d.placed.size());
+        d.size(2400, 1080);
+        assertEquals(0, d.placed.size());
+        assertEquals("color", d.background.kind);
+        Desktop again = new Desktop(app);
+        again.size(1080, 2400);
+        assertEquals("still empty after a restart", 0, again.placed.size());
+        Desktop.Placed p = again.add("HistogramW11\\CPU", "");
+        assertTrue(p.x < 0.2f && p.y < 0.2f);
+        again.size(2400, 1080);
+        assertEquals(1, again.shown().size());
+        again.layouts.load("Blank");
+        assertEquals(0, again.placed.size());
+        d.layouts.load(Layouts.BACKUP);
+        assertEquals("", problems(d));
     }
 
     private static TextView find(View v, String text) {

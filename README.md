@@ -17,7 +17,7 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 
 - **Your skins as they are**: suites with `@Resources`, `@Include`, variables, styles, formulas, actions and bangs
 - **Live data**: processor, memory, battery, network, storage, volume, brightness, music, web pages
-- **Install** `.rmskin` packages, or use a folder of skins anywhere on the phone or a card
+- **Install** `.rmskin` packages, or add folders of skins from anywhere on the phone or a card
 - **Layouts** in Rainmeter's own format, and separate ones for horizontal and vertical
 - **Rainmeter's log** with a debug mode, and an **editor** with RainLexer's colors
 - **Says what doesn't work**: skins that ask for something Android can't do are amber in the list, with the reason
@@ -47,8 +47,8 @@ Drizzle looks for a new release once a day when you open it, or with **More > Se
 - Text fields (`InputText`, `TextEdit`) open a small window to type in
 - **Skins**: the folders as in Rainmeter, with a check in front of what is loaded. **⋮** has the details of a skin, and unloads or deletes a folder
 - **Install**: `.rmskin` packages, and `.zip` files with skin folders. Old versions go to `@Backup`, your variables stay. Plugins in them are Windows programs and are left out
-- **Folder**: where the skins are, anywhere on the phone or a card. Only that needs access to files
-- **Layouts**: save, load, rename, delete. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back
+- **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
+- **Layouts**: save, load, rename, delete, or start with an empty one. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back
 - **Background**: gradient, color, or pictures with size, position, blur, dim, color strength, and a new one every so often
 - **More**: settings, the log, and starting over with the default skins
 
@@ -110,7 +110,7 @@ Shows whichever player is playing, whatever `PlayerName` says. Android gives tha
 | **Wi-Fi name, brightness** | Need a permission, asked for in Settings |
 | **User name** | Android doesn't tell it. Set it in Settings |
 
-`–` always means that the phone doesn't tell. Drizzle never makes up a number. Skins can read and write only in the skins folder.
+`–` always means that the phone doesn't tell. Drizzle never makes up a number. Skins can read and write only in the skins folder they are in.
 
 ## What doesn't work
 

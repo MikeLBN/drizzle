@@ -42,7 +42,7 @@ public final class Parser {
 
     private void readFile(String path, int depth) throws IOException {
         if (depth > 100) throw new IOException("The @Include lines go around in a circle");
-        File f = skin.host.files().find(path);
+        File f = skin.files.find(path);
         if (f == null || !f.isFile()) {
             if (depth == 0) throw new IOException("Can't find " + path);
             skin.error(null, "Unable to read file: " + path);

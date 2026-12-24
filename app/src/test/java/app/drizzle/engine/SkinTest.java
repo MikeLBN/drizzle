@@ -105,7 +105,7 @@ public class SkinTest {
         dir.mkdirs();
         java.nio.file.Files.write(new java.io.File(dir, "t.ini").toPath(), ("[Rainmeter]\nOnRefreshAction=[!WriteKeyValue A B C]\n[Metadata]\nName=A name\nAuthor=Me | You\n[Variables]\nP=AudioLevel\n[A]\nMeasure=Plugin\nPlugin=Plugins\\#P#.dll\n"
                 + "[B]\nMeasure=RecycleManager\n[C]\nMeasure=CPU\n[D]\nMeasure=UsageMonitor\nAlias=GPU\n[E]\nMeasure=SysInfo\nSysInfoType=IDLE_TIME\n[M]\nMeter=Svg\n[N]\nMeter=String\nText=x").getBytes());
-        Skin.Look l = Skin.look(d, "Test", "t.ini");
+        Skin.Look l = Skin.look(d, d.files, "Test", "t.ini");
         assertEquals("[Plugins\\AudioLevel.dll, RecycleManager, UsageMonitor: GPU, SysInfo idle_time, Svg meter]", l.missing.toString());
         assertEquals("A name", l.metadata.get("name"));
         assertEquals(null, l.error);
@@ -115,7 +115,7 @@ public class SkinTest {
     @Test public void theSuiteOnAPhone() throws Exception {
         Desk d = new Desk();
         d.phone.read = d.phone.write = Double.NaN;
-        for (String[] s : PictureTest.ALL) assertEquals(s[0], s[0].startsWith("Drive") ? "[UsageMonitor: drive speeds]" : "[]", Skin.look(d, "HistogramW11\\" + s[0], s[1]).missing.toString());
+        for (String[] s : PictureTest.ALL) assertEquals(s[0], s[0].startsWith("Drive") ? "[UsageMonitor: drive speeds]" : "[]", Skin.look(d, d.files, "HistogramW11\\" + s[0], s[1]).missing.toString());
         assertEquals(List.of(), d.log.entries());
     }
 

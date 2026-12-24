@@ -85,7 +85,7 @@ final class Picture {
         if (name.isEmpty()) { loaded = null; bitmap = null; return false; }
         String p = skin.absolute(path + name);
         if (p.indexOf('.', Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')) + 1) < 0) p += ".png";
-        File f = skin.host.files().find(p);
+        File f = skin.files.find(p);
         String key = p + "|" + (f == null ? 0 : f.lastModified() + "|" + f.length()) + "|" + options;
         if (key.equals(loaded)) return bitmap != null;
         loaded = key;

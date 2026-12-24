@@ -21,6 +21,8 @@ import java.util.function.Predicate;
 /** One running skin: reads its file, updates its measures and meters, draws them, and runs its actions. */
 public final class Skin {
     public final Host host;
+    /** The skins folder it is in. */
+    public final Files files;
     /** "Suite\CPU" and "skin.ini". */
     public final String config, file;
     public int x, y, width, height;
@@ -62,10 +64,11 @@ public final class Skin {
     private final Set<String> seenFonts = new HashSet<>();
     private final boolean looking;
 
-    public Skin(Host host, String config, String file) throws IOException { this(host, config, file, false); load(); }
+    public Skin(Host host, Files files, String config, String file) throws IOException { this(host, files, config, file, false); load(); }
 
-    private Skin(Host host, String config, String file, boolean looking) {
+    private Skin(Host host, Files files, String config, String file, boolean looking) {
         this.host = host;
+        this.files = files;
         this.config = config;
         this.file = file;
         this.looking = looking;
@@ -80,9 +83,9 @@ public final class Skin {
         public String error;
     }
 
-    public static Look look(Host host, String config, String file) {
+    public static Look look(Host host, Files files, String config, String file) {
         Look l = new Look();
-        Skin s = new Skin(host, config, file, true);
+        Skin s = new Skin(host, files, config, file, true);
         try {
             s.parser.load(s.path());
             l.metadata.putAll(s.parser.metadata);
@@ -179,12 +182,12 @@ public final class Skin {
         updateEvery = r.whole("Update", 1000);
         defaultDivider = r.whole("DefaultUpdateDivider", 1);
 
-        File suite = host.files().find(resources() + "Fonts");
+        File suite = files.find(resources() + "Fonts");
         List<File> local = new ArrayList<>();
         for (int i = 1; ; i++) {
             String f = r.text(i == 1 ? "LocalFont" : "LocalFont" + i, "");
             if (f.isEmpty()) break;
-            File real = host.files().find(absolute(f));
+            File real = files.find(absolute(f));
             if (real != null && real.isFile()) local.add(real); else error(null, "Unable to load font: " + f);
         }
         fonts = local.isEmpty() ? host.fonts().suite(suite) : host.fonts().with(suite, local);
@@ -492,7 +495,7 @@ public final class Skin {
         if (Text.starts(c, 0, "play ") || Text.starts(c, 0, "playloop ")) {
             boolean loop = Text.starts(c, 0, "playloop ");
             String f = absolute(Text.unquote(parser.replaceMeasures(c.substring(loop ? 9 : 5).trim(), at)));
-            File sound = host.files().find(f);
+            File sound = files.find(f);
             if (sound != null && sound.isFile()) host.play(sound, loop); else error(null, "Sound not found: " + f);
             return;
         }
@@ -567,19 +570,19 @@ public final class Skin {
             case "log": say(a); return;
             case "about": host.about(first, null); return;
             case "debug": aboutSkin(a); return;
-            case "activateconfig": if (!a.isEmpty()) host.show(first, second); return;
-            case "deactivateconfig": host.hide(a.isEmpty() ? config : first); return;
-            case "toggleconfig": if (!a.isEmpty()) { if (host.skin(first) != null) host.hide(first); else host.show(first, second); } return;
-            case "deactivateconfiggroup": for (Skin s : all()) if (s.groups.contains(Text.low(first))) host.hide(s.config); return;
+            case "activateconfig": if (!a.isEmpty()) host.show(this, first, second); return;
+            case "deactivateconfig": host.hide(this, a.isEmpty() ? config : first); return;
+            case "toggleconfig": if (!a.isEmpty()) { if (host.skin(this, first) != null) host.hide(this, first); else host.show(this, first, second); } return;
+            case "deactivateconfiggroup": for (Skin s : all()) if (s.groups.contains(Text.low(first))) host.hide(s, s.config); return;
             case "delay": case "resetstats": case "quit": return;
             case "refreshapp": case "restart": host.refreshAll(); return;
             case "loadlayout": if (!a.isEmpty()) host.loadLayout(first); return;
             case "setwallpaper": if (!a.isEmpty()) wallpaper(first, second); return;
             case "setclip": host.copy(first); return;
             case "manage": case "skinmenu": host.manage(); return;
-            case "editskin": host.edit(a.isEmpty() ? config : first, a.isEmpty() ? file : second); return;
+            case "editskin": host.edit(this, a.isEmpty() ? config : first, a.isEmpty() ? file : second); return;
             case "setwindowposition": {
-                Skin s = a.size() == 3 || a.size() == 5 ? host.skin(a.remove(a.size() - 1)) : this;
+                Skin s = a.size() == 3 || a.size() == 5 ? host.skin(this, a.remove(a.size() - 1)) : this;
                 if (s == null || a.size() != 2 && a.size() != 4) error(null, "!SetWindowPosition: Invalid parameters"); else s.place(a);
                 return;
             }
@@ -606,7 +609,7 @@ public final class Skin {
         else if (a.size() == n) one(b, name, a);
         else if (a.get(n).equals("*") || a.get(n).isEmpty()) for (Skin s : all()) s.one(b, name, a);
         else {
-            Skin s = host.skin(a.get(n));
+            Skin s = host.skin(this, a.get(n));
             if (s != null) s.one(b, name, a); else warning(null, "!" + name + ": Skin \"" + a.get(n) + "\" is not active");
         }
     }
@@ -674,7 +677,7 @@ public final class Skin {
 
     private void aboutSkin(List<String> a) {
         if (a.size() < 2) { host.about(a.isEmpty() ? "" : a.get(0), null); return; }
-        Skin s = a.get(0).equalsIgnoreCase("Skin") ? host.skin(a.get(1)) : null;
+        Skin s = a.get(0).equalsIgnoreCase("Skin") ? host.skin(this, a.get(1)) : null;
         if (s != null) host.about("Skin", s); else error(null, a.size() == 2 && a.get(0).equalsIgnoreCase("Skin") ? "!Debug: Config not active: " + a.get(1) : "!Debug: Invalid parameters");
     }
 
@@ -754,7 +757,7 @@ public final class Skin {
     }
 
     private void wallpaper(String file, String position) {
-        File f = host.files().find(absolute(file));
+        File f = files.find(absolute(file));
         if (f != null && f.isFile()) host.wallpaper(f, Text.low(position)); else error(null, "!SetWallpaper: File not found: " + file);
     }
 
@@ -775,7 +778,7 @@ public final class Skin {
     private void write(List<String> a) {
         if (a.size() < 3) { error(null, "!WriteKeyValue: Invalid parameters"); return; }
         String to = a.size() > 3 ? absolute(a.get(3)) : path();
-        File f = host.files().find(to);
+        File f = files.find(to);
         if (f == null || !f.isFile()) { error(null, "!WriteKeyValue: File not found: " + to); return; }
         debug(null, "!WriteKeyValue: Writing to: " + to);
         Double v = a.get(2).endsWith(")") ? parser.formula(a.get(2)) : null;

@@ -69,7 +69,7 @@ public class SamplesTest {
         Files.write(new File(d.files.dir, "Samples/cover.png").toPath(), cover());
         for (String s : ALL) {
             Skin k = d.open("Samples\\" + s, s + ".ini");
-            assertEquals(s, "[]", Skin.look(d, k.config, k.file).missing.toString());
+            assertEquals(s, "[]", Skin.look(d, d.files, k.config, k.file).missing.toString());
         }
         d.settle(0);
         java.time.ZonedDateTime t = d.phone.now;
@@ -126,7 +126,7 @@ public class SamplesTest {
             java.util.Arrays.sort(ini);
             for (String f : ini) {
                 Skin s = d.open("illustro\\" + dir.getName(), f);
-                missing.put(dir.getName() + "\\" + f, Skin.look(d, s.config, f).missing.toString());
+                missing.put(dir.getName() + "\\" + f, Skin.look(d, d.files, s.config, f).missing.toString());
             }
         }
         for (Map.Entry<String, String> e : missing.entrySet()) assertEquals(e.getKey(), e.getKey().startsWith("Recycle") ? "[RecycleManager]" : "[]", e.getValue());

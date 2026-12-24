@@ -81,7 +81,7 @@ final class DeskView extends View implements Desktop.Screen {
     @Override protected void onDraw(Canvas c) {
         c.concat(shown);
         desk.draw(c);
-        if (marked != null && !desk.placed.contains(marked)) marked = null;
+        if (marked != null && !desk.shown().contains(marked)) marked = null;
         if (marked != null) frame(c, marked, moving ? 0xFFF2B84B : Ui.ACCENT);
         if (held == null || !moved) return;
         Paint p = new Paint();
@@ -122,7 +122,7 @@ final class DeskView extends View implements Desktop.Screen {
         Desktop.Placed best = null;
         double least = Double.MAX_VALUE;
         float cx = centerX(marked), cy = centerY(marked);
-        for (Desktop.Placed p : desk.placed) {
+        for (Desktop.Placed p : desk.shown()) {
             float ax = centerX(p) - cx, ay = centerY(p) - cy, ahead = ax * dx + ay * dy, aside = Math.abs(ax * dy) + Math.abs(ay * dx);
             if (p == marked || ahead <= 1) continue;
             double far = ahead + 3.0 * aside;
@@ -136,7 +136,7 @@ final class DeskView extends View implements Desktop.Screen {
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         int dx = code == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : 0, dy = code == KeyEvent.KEYCODE_DPAD_UP ? -1 : code == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : 0;
         boolean ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER;
-        if (dx == 0 && dy == 0 && !ok || desk.placed.isEmpty()) return super.onKeyDown(code, e);
+        if (dx == 0 && dy == 0 && !ok || desk.shown().isEmpty()) return super.onKeyDown(code, e);
         if (moving && marked != null) {
             if (ok) { back(); return true; }
             steps = e.getRepeatCount() == 0 ? 1 : Math.min(12, steps + 1);       // faster while held
@@ -146,8 +146,8 @@ final class DeskView extends View implements Desktop.Screen {
             return true;
         }
         if (marked == null) {       // from the buttons: the lowest skin; else the first
-            marked = desk.placed.get(0);
-            if (dy < 0) for (Desktop.Placed p : desk.placed) if (centerY(p) > centerY(marked)) marked = p;
+            marked = desk.shown().get(0);
+            if (dy < 0) for (Desktop.Placed p : desk.shown()) if (centerY(p) > centerY(marked)) marked = p;
             invalidate();
             return true;
         }
@@ -211,7 +211,7 @@ final class DeskView extends View implements Desktop.Screen {
         lineX = lineY = null;
         float mid = desk.width / 2f;
         if (Math.abs(x + w / 2 - mid) < bestX) { bestX = Math.abs(x + w / 2 - mid); toX = mid - w / 2; lineX = mid; }
-        for (Desktop.Placed p : desk.placed) {
+        for (Desktop.Placed p : desk.shown()) {
             if (p == held) continue;
             float px = p.x * desk.width, py = p.y * desk.height, pw = p.shownWidth(), ph = p.shownHeight(), gap = Desktop.GAP * p.scale();
             for (float[] k : new float[][]{{px, px}, {px + pw - w, px + pw}}) if (Math.abs(x - k[0]) < bestX) { bestX = Math.abs(x - k[0]); toX = k[0]; lineX = k[1]; }

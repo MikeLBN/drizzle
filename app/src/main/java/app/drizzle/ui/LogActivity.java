@@ -151,9 +151,9 @@ public final class LogActivity extends Activity {
         add(tabs, (values ? "" : "● ") + "Log", "tab 0", () -> page(false));
         add(tabs, (values ? "● " : "") + "Skins", "tab 1", () -> page(true));
         if (values) {
-            add(tools, (skin() == null ? "Select skin" : config) + " ▾", "skin", this::pickSkin);
+            add(tools, (skin() == null ? "Select skin" : Desktop.shown(config)) + " ▾", "skin", this::pickSkin);
             add(tools, "Add watch", "watch", () -> watch(null));
-            add(tools, "Edit", "edit", () -> { Desktop.Placed p = desk.find(config); if (p != null) desk.run(null, app.drizzle.engine.Files.ROOT + p.config + "\\" + p.file, ""); });
+            add(tools, "Edit", "edit", () -> { Desktop.Placed p = desk.find(config); if (p != null) desk.edit(config, p.file); });
             add(tools, "Refresh", "refresh", () -> { Skin s = skin(); if (s != null) desk.refresh(s); });
         } else {
             add(tools, "Copy", "copy", () -> copy(report()));
@@ -226,13 +226,15 @@ public final class LogActivity extends Activity {
 
     // ---- a skin's values
 
-    private Skin skin() { return desk.skin(config); }
+    private Skin skin() { Desktop.Placed p = desk.find(config); return p == null ? null : p.skin; }
 
     private void pickSkin() {
         List<String> n = new ArrayList<>();
-        for (Desktop.Placed p : desk.placed) n.add(p.config);
+        for (Desktop.Placed p : desk.shown()) n.add(p.id());
         n.sort(String.CASE_INSENSITIVE_ORDER);
-        Ui.choose(this, "Skin", n, n.indexOf(config), i -> { config = n.get(i); bars(); fill(); list.setSelection(0); });
+        List<String> shown = new ArrayList<>();
+        for (String s : n) shown.add(Desktop.shown(s));
+        Ui.choose(this, "Skin", shown, n.indexOf(config), i -> { config = n.get(i); bars(); fill(); list.setSelection(0); });
     }
 
     private void watch(Watch old) {
@@ -265,10 +267,10 @@ public final class LogActivity extends Activity {
         planned = false;
         List<Row> to = new ArrayList<>();
         if (values) {
-            if (skin() == null && !desk.placed.isEmpty() && desk.find(config) == null) { config = desk.placed.get(0).config; bars(); }
+            if (skin() == null && !desk.shown().isEmpty() && desk.find(config) == null) { config = desk.shown().get(0).id(); bars(); }
             Skin s = skin();
             Desktop.Placed p = desk.find(config);
-            if (s == null) { Row r = new Row(); r.text = p == null ? "No skins are loaded" : String.valueOf(p.error); to.add(r); }
+            if (s == null) { Row r = new Row(); r.text = p == null || p.waiting ? "No skins are loaded" : String.valueOf(p.error); to.add(r); }
             else {
                 String q = filter.getText().toString().toLowerCase(Locale.ROOT);
                 group(to, "Watch", watched(s), q);

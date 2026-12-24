@@ -3,7 +3,7 @@ package app.drizzle.engine;
 
 import java.io.File;
 
-/** Skins speak Windows: "S:\Skins\Suite\@Resources\main.inc". This finds the real file, ignoring letter case. */
+/** One skins folder. Skins speak Windows: "S:\Skins\Suite\@Resources\main.inc". This finds the real file, ignoring letter case. */
 public final class Files {
     /** What #SKINSPATH# is. The drive letter isn't one a skin would ask about. */
     public static final String ROOT = "S:\\Skins\\";
@@ -11,9 +11,25 @@ public final class Files {
     public static final String CACHE = "S:\\Cache\\";
     public final File dir;
     private final File cache;
+    /** Which skins folder it is: "" for the built-in one, else its path. */
+    public final String id;
 
     public Files(File dir) { this(dir, null); }
-    public Files(File dir, File cache) { this.dir = dir; this.cache = cache; }
+    public Files(File dir, File cache) { this(dir, cache, ""); }
+    public Files(File dir, File cache, String id) { this(dir, cache, id, null); }
+    private Files(File dir, File cache, String id, String only) { this.dir = dir; this.cache = cache; this.id = id; this.only = only; }
+
+    /** When the user picked a suite itself and not the folder around it: its name. Nothing else there counts. */
+    public final String only;
+    public static Files suite(File suite, File cache) { return new Files(suite.getParentFile(), cache, suite.getPath(), suite.getName()); }
+    /** Whether a folder is a suite and not a folder with suites. */
+    public static boolean isSuite(File dir) {
+        String[] all = dir.getParentFile() == null ? null : dir.list();
+        if (all != null) for (String n : all) if (n.equalsIgnoreCase("@Resources")) return true;
+        return false;
+    }
+    /** Whether it can be reached now. A card may be out. */
+    public boolean there() { return only == null ? dir.isDirectory() : new File(dir, only).isDirectory(); }
 
     /** A name in the cache that isn't taken yet. */
     String fresh(String name) {
@@ -45,6 +61,7 @@ public final class Files {
         for (String part : p.substring((kept ? CACHE : ROOT).length()).split("\\\\+")) {
             if (part.isEmpty() || part.equals(".")) continue;
             if (part.equals("..")) return null;
+            if (f == dir && only != null && !part.equalsIgnoreCase(only)) return null;
             File next = new File(f, part);
             if (!next.exists()) {
                 String[] all = f.list();

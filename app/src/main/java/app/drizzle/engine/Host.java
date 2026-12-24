@@ -4,7 +4,6 @@ package app.drizzle.engine;
 /** The app around the skins. */
 public interface Host {
     Phone phone();
-    Files files();
     Fonts fonts();
     /** The screen in the skin's own pixels, which are bigger than the screen's when it's zoomed. */
     int screenWidth(Skin s);
@@ -18,11 +17,11 @@ public interface Host {
     void refresh(Skin s);
     /** A program, drive, address or file a skin wants to open. */
     void run(Skin s, String command, String args);
-    /** For bangs that name another skin; null when it isn't on the screen. */
-    Skin skin(String config);
+    /** For bangs that name another skin, which is looked for in the same skins folder first; null when it isn't on the screen. */
+    Skin skin(Skin from, String config);
     Iterable<Skin> skins();
-    void show(String config, String file);
-    void hide(String config);
+    void show(Skin from, String config, String file);
+    void hide(Skin from, String config);
     void zoom(Skin s, double percent);
     void loadLayout(String name);
     /** A picture file of the skin, or "" for none, and how it fills the screen. */
@@ -51,7 +50,7 @@ public interface Host {
     /** Puts a text on the clipboard. */
     void copy(String text);
     /** Opens a skin's file in the editor. */
-    void edit(String config, String file);
+    void edit(Skin from, String config, String file);
     /** Opens the app. */
     void manage();
     /** Loads every skin again. */

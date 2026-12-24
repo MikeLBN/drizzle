@@ -34,7 +34,9 @@ public final class EditActivity extends Activity {
         file = new File(String.valueOf(getIntent().getStringExtra("path")));
         Lexer lexer;
         try {
-            if (!file.getCanonicalPath().startsWith(desk.skinsDir().getCanonicalPath() + File.separator)) throw new IOException("not a skin file");
+            boolean skin = false;
+            for (app.drizzle.engine.Files f : desk.folders()) skin |= file.getCanonicalPath().startsWith(f.dir.getCanonicalPath() + File.separator);
+            if (!skin) throw new IOException("not a skin file");
             doc = Ini.decode(Ini.bytes(file));
             lexer = new Lexer(asset("Languages.xml"));
         } catch (IOException e) { Ui.say(this, "Can't open " + file.getName()); finish(); return; }

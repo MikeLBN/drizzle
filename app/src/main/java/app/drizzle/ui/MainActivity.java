@@ -122,9 +122,9 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         if (suite == null) { askMusic(); return; }
         asking = true;
         int fit = Math.round(desk.fitZoom(suite)), wide = 0;
-        for (Desktop.Placed p : desk.placed) if (Desktop.suite(p.config).equalsIgnoreCase(suite)) wide = Math.max(wide, p.width());
+        for (Desktop.Placed p : desk.placed) if (Desktop.suite(p.id()).equalsIgnoreCase(suite)) wide = Math.max(wide, p.width());
         int[] zoom = {100};
-        new AlertDialog.Builder(this).setTitle("Size of " + suite)
+        new AlertDialog.Builder(this).setTitle("Size of " + Desktop.shown(suite))
                 .setMessage("It is " + wide + " pixels wide and this screen " + desk.width + ".")
                 .setPositiveButton("Fit this screen, " + fit + "%", (d, w) -> zoom[0] = fit)
                 .setNegativeButton("Its own pixels, 100%", null)
@@ -146,7 +146,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
     }
 
     private void size(Desktop.Placed p) {
-        int fit = Math.round(desk.fitZoom(Desktop.suite(p.config)));
+        int fit = Math.round(desk.fitZoom(Desktop.suite(p.id())));
         List<Integer> zooms = new ArrayList<>(new java.util.TreeSet<>(List.of(50, 75, 100, 125, 150, 200, 250, 300, 400, fit)));
         List<String> names = new ArrayList<>();
         for (int z : zooms) names.add(z + "%" + (z == 100 ? ", its own pixels" : z == fit ? ", fits this screen" : ""));
@@ -155,7 +155,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         Ui.choose(this, "Size", names, zooms.indexOf(Math.round(p.zoom)), i -> {
             if (i < zooms.size()) { desk.setZoom(p, zooms.get(i)); desk.save(); }
             else if (i == zooms.size()) Ui.ask(this, "Size in percent, 10 to 500", Integer.toString(Math.round(p.zoom)), t -> { if (t.matches("\\d{2,3}%?")) { desk.setZoom(p, Integer.parseInt(t.replace("%", ""))); desk.save(); } });
-            else desk.adapt(Desktop.suite(p.config), p.zoom);
+            else desk.adapt(Desktop.suite(p.id()), p.zoom);
         });
     }
 
@@ -180,6 +180,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         List<String> n = new ArrayList<>();
         List<Runnable> r = new ArrayList<>();
         n.add("Save as a new layout"); r.add(() -> Ui.ask(this, "Name", "", s -> saveLayout(s, false)));
+        n.add("New empty layout"); r.add(() -> Ui.ask(this, "Name", "", this::emptyLayout));
         for (String l : desk.layouts.names()) { n.add(l); r.add(() -> layout(l)); }
         if (desk.layouts.hasBackup()) { n.add("Back to before the last layout"); r.add(() -> loadLayout(Layouts.BACKUP)); }
         Ui.sheet(this, "Layouts", "", n, r);
@@ -200,6 +201,14 @@ public final class MainActivity extends Activity implements DeskView.Menu {
         }).show();
     }
 
+    /** Nothing on the screen but the background, under a name. What was there can be brought back. */
+    private void emptyLayout(String name) {
+        String wrong = Layouts.wrong(name);
+        if (wrong != null) { say(wrong); return; }
+        for (String l : desk.layouts.names()) if (l.equalsIgnoreCase(name)) { say("There is a layout with this name already"); return; }
+        try { desk.layouts.empty(name); } catch (IOException e) { say(Ui.why(e)); }
+    }
+
     private void loadLayout(String l) { try { desk.layouts.load(l); askSize(); } catch (IOException e) { say(Ui.why(e)); } }
 
     // ---- one skin
@@ -214,7 +223,7 @@ public final class MainActivity extends Activity implements DeskView.Menu {
             what.add(() -> { if (p.skin != null) p.skin.run(m[1], null); });
         }
         String[] parts = p.config.split("\\\\");
-        for (String f : desk.variants(p.config)) if (!f.equalsIgnoreCase(p.file)) { names.add("Switch to " + noExt(f)); what.add(() -> desk.add(p.config, f)); }
+        for (String f : desk.variants(p.id())) if (!f.equalsIgnoreCase(p.file)) { names.add("Switch to " + noExt(f)); what.add(() -> desk.add(p.id(), f)); }
         if (view.byKeys()) {      // what fingers do otherwise
             names.add("Move"); what.add(() -> view.startMove(p));
             if (p.skin != null) {

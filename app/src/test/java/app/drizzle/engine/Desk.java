@@ -46,7 +46,7 @@ class Desk implements Host {
     }
 
     Skin open(String config, String file) throws IOException {
-        Skin s = new Skin(this, config, file);
+        Skin s = new Skin(this, files, config, file);
         skins.add(s);
         return s;
     }
@@ -105,7 +105,6 @@ class Desk implements Host {
     }
 
     @Override public Phone phone() { return phone; }
-    @Override public app.drizzle.engine.Files files() { return files; }
     static File assets() { return suite().getParentFile().getParentFile(); }
     @Override public Fonts fonts() { if (fonts == null) fonts = new Fonts(List.of(), new File(assets(), "fonts")); return fonts; }
     @Override public int screenWidth(Skin s) { return 1080; }
@@ -119,17 +118,18 @@ class Desk implements Host {
     @Override public void later(Runnable r, long ms) { later.add(r); Later l = new Later(); l.r = r; l.at = now + ms; waiting.add(l); }
     @Override public void refresh(Skin s) { refreshes++; }
     @Override public void run(Skin s, String c, String a) { ran.add(a.isEmpty() ? c : c + " " + a); }
-    @Override public Skin skin(String c) { for (Skin s : skins) if (s.config.equalsIgnoreCase(c)) return s; return null; }
+    @Override public Skin skin(Skin from, String c) { return skin(c); }
+    Skin skin(String c) { for (Skin s : skins) if (s.config.equalsIgnoreCase(c)) return s; return null; }
     @Override public Iterable<Skin> skins() { return skins; }
-    @Override public void show(String c, String f) { ran.add("show " + c + " " + f); }
-    @Override public void hide(String c) { ran.add("hide " + c); }
+    @Override public void show(Skin from, String c, String f) { ran.add("show " + c + " " + f); }
+    @Override public void hide(Skin from, String c) { ran.add("hide " + c); }
     @Override public long millis() { return now; }
     @Override public void work(Runnable r) { r.run(); }
     @Override public void ask(Skin s, Question q, java.util.function.Consumer<String> a) { question = q; answer = a; }
     @Override public void move(Skin s, int x, int y) { s.x = x; s.y = y; ran.add("move " + x + " " + y); }
     @Override public void front(Skin s, boolean on) { ran.add("front " + on); }
     @Override public void copy(String t) { ran.add("copy " + t); }
-    @Override public void edit(String c, String f) { ran.add("edit " + c + " " + f); }
+    @Override public void edit(Skin from, String c, String f) { ran.add("edit " + c + " " + f); }
     @Override public void manage() { ran.add("manage"); }
     @Override public void refreshAll() { ran.add("refresh all"); }
     @Override public void play(File f, boolean loop) { ran.add(f == null ? "silence" : (loop ? "loop " : "play ") + f.getName()); }

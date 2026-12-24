@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -52,11 +51,10 @@ public final class Layouts {
         StringBuilder b = new StringBuilder("[Rainmeter]\r\n\r\n");
         int order = 0;
         for (Desktop.Placed p : desk.placed) {
-            List<String> v = desk.variants(p.config);
-            int at = 0;
+            List<String> v = desk.variants(p.id());
+            int at = p.file.isEmpty() ? p.variant : 0;
             for (int i = 0; i < v.size(); i++) if (v.get(i).equalsIgnoreCase(p.file)) at = i + 1;
-            if (at == 0) continue;
-            b.append('[').append(p.config).append("]\r\nActive=").append(at).append("\r\nWindowX=").append(Math.round(p.x * desk.width)).append("\r\nWindowY=").append(Math.round(p.y * desk.height))
+            b.append('[').append(p.config).append("]\r\nActive=").append(Math.max(1, at)).append(at == 0 ? "\r\nFile=" + p.file : "").append(p.folder == null ? "" : "\r\nFolder=" + p.folder).append("\r\nWindowX=").append(Math.round(p.x * desk.width)).append("\r\nWindowY=").append(Math.round(p.y * desk.height))
                     .append("\r\nZoom=").append(Math.round(p.zoom)).append("\r\nLoadOrder=").append(order++).append("\r\n\r\n");
         }
         // Rainmeter passes over sections it doesn't know
@@ -66,6 +64,14 @@ public final class Layouts {
         File f = file(name);
         if (!f.getParentFile().isDirectory() && !f.getParentFile().mkdirs()) throw new IOException("Can't save " + name);
         Ini.save(f, ("\uFEFF" + b).getBytes(StandardCharsets.UTF_16LE));
+    }
+
+    /** A new layout without skins, loaded right away. The background stays. */
+    public void empty(String name) throws IOException {
+        File f = file(name);
+        if (!f.getParentFile().isDirectory() && !f.getParentFile().mkdirs()) throw new IOException("Can't save " + name);
+        Ini.save(f, ("\uFEFF[Rainmeter]\r\n\r\n[Drizzle]\r\nWidth=" + desk.width + "\r\nHeight=" + desk.height + "\r\n").getBytes(StandardCharsets.UTF_16LE));
+        load(name);
     }
 
     public void load(String name) throws IOException {
@@ -79,17 +85,20 @@ public final class Layouts {
     }
 
     private void read(String text) {
-        Map<String, Map<String, String>> all = new LinkedHashMap<>();
-        List<Map<String, String>> now = new ArrayList<>();
+        // the same skin from two folders has two sections, which differ in Folder
+        List<Map.Entry<String, Map<String, String>>> order = new ArrayList<>();
         Ini.parse(text, new Ini.Visitor() {
-            @Override public void section(String n) { now.add(all.computeIfAbsent(n, k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER))); }
-            @Override public void option(String k, String v) { if (!now.isEmpty()) now.get(now.size() - 1).putIfAbsent(k, v); }
+            @Override public void section(String n) { order.add(Map.entry(n, new TreeMap<>(String.CASE_INSENSITIVE_ORDER))); }
+            @Override public void option(String k, String v) { if (!order.isEmpty()) order.get(order.size() - 1).getValue().putIfAbsent(k, v); }
         });
-        Map<String, String> own = all.remove("Drizzle");
-        all.keySet().removeIf(k -> k.equalsIgnoreCase("Rainmeter"));
+        Set<String> seen = new LinkedHashSet<>();
+        order.removeIf(e -> !seen.add(Text.low(Desktop.id(e.getKey(), e.getValue().get("Folder")))));
+        Map<String, String> found = null;
+        for (Map.Entry<String, Map<String, String>> e : order) if (e.getKey().equalsIgnoreCase("Drizzle") && found == null) found = e.getValue();
+        Map<String, String> own = found;
+        order.removeIf(e -> e.getKey().equalsIgnoreCase("Rainmeter") || e.getValue() == own);
         int w = own == null ? 0 : number(own, "Width"), h = own == null ? 0 : number(own, "Height");
 
-        List<Map.Entry<String, Map<String, String>>> order = new ArrayList<>(all.entrySet());
         order.removeIf(e -> number(e.getValue(), "Active") <= 0);
         order.sort((a, b) -> number(a.getValue(), "LoadOrder") - number(b.getValue(), "LoadOrder"));
 
@@ -97,12 +106,12 @@ public final class Layouts {
         desk.placed.clear();
         for (Map.Entry<String, Map<String, String>> e : order) {
             Map<String, String> o = e.getValue();
-            List<String> v = desk.variants(e.getKey());
-            if (v.isEmpty()) { desk.log.error("", "The layout has a skin that isn't here: " + e.getKey()); continue; }
-            Desktop.Placed p = new Desktop.Placed(e.getKey(), v.get(Math.min(number(o, "Active"), v.size()) - 1), 0, 0);
-            float zoom = number(o, "Zoom"), suite = desk.suiteZoom(p.config);
+            Desktop.Placed p = new Desktop.Placed(e.getKey(), o.getOrDefault("File", ""), o.get("Folder"), 0, 0);
+            p.variant = number(o, "Active");
+            desk.find(p);
+            float zoom = number(o, "Zoom"), suite = desk.suiteZoom(p.id());
             p.zoom = zoom > 0 ? Desktop.limit(zoom) : suite > 0 ? suite : 100;
-            if (zoom > 0 && suite == 0) desk.setSuiteZoom(p.config, zoom);
+            if (zoom > 0 && suite == 0) desk.setSuiteZoom(p.id(), zoom);
             desk.start(p);
             // this app knows the screen the places are for; Windows' pixels stay as they are, but on the screen
             p.x = position(o.getOrDefault("WindowX", "0"), w > 0 ? w : desk.width);

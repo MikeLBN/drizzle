@@ -113,7 +113,7 @@ final class Web extends Measure {
     @Override void close() { task = null; if (downloadFile.isEmpty()) forget(); }
 
     /** Deletes a picture that was only kept for as long as it shows. */
-    private void forget() { if (file.startsWith(Files.CACHE)) { File f = skin.host.files().find(file); if (f != null) f.delete(); } file = ""; }
+    private void forget() { if (file.startsWith(Files.CACHE)) { File f = skin.files.find(file); if (f != null) f.delete(); } file = ""; }
 
     private List<Web> children() {
         List<Web> l = new ArrayList<>();
@@ -157,7 +157,7 @@ final class Web extends Measure {
             return;
         }
         if (debug == 2) {
-            File f = skin.host.files().find(dump);
+            File f = skin.files.find(dump);
             try { if (f == null) throw new IOException(dump); Ini.save(f, data); } catch (IOException e) { skin.error(name, "Failed to dump debug data"); }
         }
         for (Runnable r : done) r.run();
@@ -195,7 +195,7 @@ final class Web extends Measure {
         if (Text.starts(from, 0, "file://")) {
             String p = from.substring(7);
             while (p.startsWith("/")) p = p.substring(1);
-            File f = skin.host.files().find(p);
+            File f = skin.files.find(p);
             if (f == null || !f.isFile()) throw new IOException("File not found: " + p);
             if (f.length() > MOST_TEXT) throw new IOException("The file is too big");
             return Ini.bytes(f);
@@ -261,12 +261,12 @@ final class Web extends Measure {
         String path = from.replaceFirst("[?#].*", ""), end = path.substring(path.lastIndexOf('/') + 1).replaceAll("[\\\\/:*?\"<>|]", "_");
         if (end.isEmpty() || end.equals("..") || end.equals(".")) end = "index";
         String to;
-        if (downloadFile.isEmpty()) to = Files.CACHE + skin.host.files().fresh(end);
+        if (downloadFile.isEmpty()) to = Files.CACHE + skin.files.fresh(end);
         else {
             String f = downloadFile.replace('/', '\\').replaceFirst("^\\\\+", "");
             to = skin.absolute("DownloadFile\\" + f + (f.endsWith("\\") ? end : ""));
         }
-        File place = skin.host.files().find(to);
+        File place = skin.files.find(to);
         Object mine = task = new Object();
         Map<String, String> h = new LinkedHashMap<>(headers);
         boolean again = reload;
