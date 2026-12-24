@@ -55,6 +55,8 @@ public class WholeSkinsTest {
         Files.write(f.toPath(), s.getBytes("UTF-8"));
     }
 
+    private static void seconds(Desk d, int n) { for (int i = 0; i < n; i++) { PictureTest.live(d, 1); d.settle(1000); } }
+
     @Test public void weather() throws Exception {
         List<String> asked = Collections.synchronizedList(new java.util.ArrayList<>());
         String[] place = {PLACE};
@@ -62,7 +64,7 @@ public class WholeSkinsTest {
             Desk d = drizzle();
             site(d, server.at, "");
             Skin s = open(d, "Weather");
-            PictureTest.live(d, 30);
+            seconds(d, 30);
             assertEquals("nothing is fetched or shown before there is a city", "[]", asked.toString());
             assertTrue(shows(s, "Ask") && !shows(s, "Say") && !shows(s, "NowText") && !shows(s, "Source"));
             Desk.save(Desk.picture(s, 3, 0xFF33406F), "weather-ask");
@@ -74,7 +76,7 @@ public class WholeSkinsTest {
             d = drizzle();
             site(d, server.at, "Test ville, Süd");
             s = open(d, "Weather");
-            PictureTest.live(d, 5);
+            seconds(d, 5);
             assertEquals(asked.toString(), 2, asked.size());
             assertTrue(asked.get(0), asked.get(0).endsWith("&name=Test%20ville%2C%20S%C3%BCd"));
             assertTrue(asked.get(1), asked.get(1).startsWith("/v1/forecast?latitude=40.5&longitude=-74.25&") && asked.get(1).contains("&temperature_unit=celsius&"));
@@ -101,7 +103,7 @@ public class WholeSkinsTest {
             d = drizzle();
             site(d, server.at, "Xyzzy");
             s = open(d, "Weather");
-            PictureTest.live(d, 5);
+            seconds(d, 5);
             assertEquals("Can't find Xyzzy", s.shown("Say"));
             assertTrue(shows(s, "Say") && !shows(s, "NowText"));
             assertEquals(4, asked.size());
@@ -110,11 +112,11 @@ public class WholeSkinsTest {
         Desk d = drizzle();
         site(d, "http://127.0.0.1:1", "Testville");
         Skin s = open(d, "Weather");
-        PictureTest.live(d, 5);
+        seconds(d, 5);
         assertEquals("No connection", s.shown("SayHint"));
         assertTrue(!shows(s, "NowText"));
         int before = d.log.entries().stream().mapToInt(e -> e.message.contains("Fetch error") ? e.times : 0).sum();
-        PictureTest.live(d, 130);
+        seconds(d, 130);
         int after = d.log.entries().stream().mapToInt(e -> e.message.contains("Fetch error") ? e.times : 0).sum();
         assertTrue("tried again each minute, not each second: " + before + " " + after, before == 1 && after > 1 && after < 5);
     }
@@ -124,7 +126,7 @@ public class WholeSkinsTest {
         FakePhone.Player p = d.phone.player;
         p.allowed = false;
         Skin s = open(d, "Music");
-        PictureTest.live(d, 3);
+        seconds(d, 3);
         assertTrue(shows(s, "NothingText") && !shows(s, "Title") && !shows(s, "Times"));
         assertEquals("Music info is off", s.shown("NothingText"));
         Desk.save(Desk.picture(s, 3, 0xFF33406F), "music-off");
@@ -134,14 +136,14 @@ public class WholeSkinsTest {
         p.active = false;
         p.title = p.artist = "";
         p.state = 0;
-        PictureTest.live(d, 3);
+        seconds(d, 3);
         assertEquals("Nothing is playing", s.shown("NothingText"));
         assertTrue(shows(s, "Play") && !shows(s, "Pause") && shows(s, "NoCover"));
         p.active = true;
         p.title = "Test song";
         p.artist = "Test band";
         p.state = 1;
-        PictureTest.live(d, 3);
+        seconds(d, 3);
         assertTrue(shows(s, "Title") && !shows(s, "NothingText") && shows(s, "Pause") && !shows(s, "Play"));
         assertEquals("Test song", s.shown("Title"));
         Desk.save(Desk.picture(s, 3, 0xFF33406F), "music-on");

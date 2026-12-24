@@ -358,6 +358,12 @@ public final class Parser {
         return m == null || !m.known ? null : m.value();
     }
 
+    /** Whether a condition is about a measure the phone gives no value for right now, which is no mistake in the skin. */
+    boolean notTold(String test) {
+        for (String w : test.split("[^\\p{L}\\p{N}_]+")) { Measure m = w.isEmpty() ? null : skin.measure(w); if (m != null && !m.known) return true; }
+        return false;
+    }
+
     /** A formula in brackets, or null when it isn't one. */
     Double formula(String s) {
         if (s.isEmpty() || s.charAt(0) != '(') return null;

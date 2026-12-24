@@ -224,7 +224,7 @@ public abstract class Measure extends Section {
         for (If c : new ArrayList<>(conditions)) {
             double result;
             try { result = Formula.eval(c.test, skin.parser::nameInFormula); c.bad = false; }
-            catch (Formula.Bad e) { if (!c.bad) skin.error(name, e.getMessage() + ": " + c.key + "=" + c.test); c.bad = true; continue; }
+            catch (Formula.Bad e) { if (!c.bad && !skin.parser.notTold(c.test)) skin.error(name, e.getMessage() + ": " + c.key + "=" + c.test); c.bad = true; continue; }
             if (result == 1) branch(c, true, conditionMode);
             else if (result == 0) branch(c, false, conditionMode);
         }

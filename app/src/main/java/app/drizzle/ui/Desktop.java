@@ -138,17 +138,20 @@ public final class Desktop implements Host {
         // up to 1.0.36 there was one, and nothing said that it had been unpacked
         Set<String> had = new java.util.HashSet<>(prefs.getStringSet("suites", ownSkins().isDirectory() ? Set.of("HistogramW11") : Set.of())), has = new java.util.HashSet<>(had);
         ownSkins().mkdirs();
-        try {
-            for (String n : defaults()) if (has.add(suiteOf(n)) && !new File(ownSkins(), suiteOf(n)).exists()) unpack(n, ownSkins());
-        } catch (IOException e) { log.error("", "Can't unpack the skins: " + e.getMessage()); }
+        for (String n : defaults()) try {
+            if (!has.contains(suiteOf(n)) && !new File(ownSkins(), suiteOf(n)).exists()) unpack(n, ownSkins());
+            has.add(suiteOf(n));
+        } catch (IOException e) { log.error("", "Can't unpack " + n + ": " + e.getMessage()); }
         if (!has.equals(had)) prefs.edit().putStringSet("suites", has).apply();
     }
 
     /** A suite is a .zip file or a folder. */
-    private List<String> defaults() throws IOException {
+    private List<String> defaults() {
         List<String> l = new ArrayList<>();
-        String[] all = c.getAssets().list("Defaults");
-        if (all != null) for (String n : all) if (!n.endsWith(".txt")) l.add(n);
+        try {
+            String[] all = c.getAssets().list("Defaults");
+            if (all != null) for (String n : all) if (!n.endsWith(".txt")) l.add(n);
+        } catch (IOException e) { log.error("", "Can't list the default skins: " + e.getMessage()); }
         return l;
     }
     private static String suiteOf(String name) { return name.endsWith(".zip") ? name.substring(0, name.length() - 4) : name; }
@@ -158,8 +161,10 @@ public final class Desktop implements Host {
         else unpackAsset("Defaults/" + name, new File(to, name));
     }
     private void unpackAsset(String from, File to) throws IOException {
+        // a folder can't be opened
+        try (InputStream i = c.getAssets().open(from)) { Ini.save(to, Ini.bytes(i)); return; } catch (java.io.FileNotFoundException e) { /* so it is one */ }
         String[] in = c.getAssets().list(from);
-        if (in == null || in.length == 0) { try (InputStream i = c.getAssets().open(from)) { Ini.save(to, Ini.bytes(i)); } return; }
+        if (in == null || in.length == 0) throw new IOException("Can't read " + from);
         if (!to.isDirectory() && !to.mkdirs()) throw new IOException("Can't create " + to.getName());
         for (String n : in) unpackAsset(from + "/" + n, new File(to, n));
     }
