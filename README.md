@@ -11,10 +11,6 @@ A live wallpaper that reads the skin files as they are: <code>.ini</code>, <code
   <a href="https://github.com/MikeLBN/drizzle/releases">All releases</a>
 </p>
 
-<p align="center"><img src="docs/img/skins.webp" width="640" alt="Six skins drawn by Drizzle: a clock, the weather, a music player, system rings, the network and a note"></p>
-
-<p align="center"><sub>Example skins with sample data, drawn by Drizzle's tests. They are in <a href="app/src/test/skins/Samples">app/src/test/skins</a>.</sub></p>
-
 Drizzle has its own engine, written after Rainmeter's source code: the same options, formulas, fonts, positions and rounding. No Windows, no emulator, no account. The app is about half a megabyte.
 
 ## Highlights
@@ -27,8 +23,6 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 - **Says what doesn't work**: skins that ask for something Android can't do are amber in the list, with the reason
 - **Light**: nothing runs while the skins don't show
 - **Android TV**: works with a remote, also as a screensaver
-
-<p align="center"><img src="docs/img/folders.webp" width="260" alt="The skins in their folders, one of them marked because Android has no recycle bin"> &nbsp; <img src="docs/img/editor.webp" width="260" alt="The editor with a skin file"> &nbsp; <img src="docs/img/settings.webp" width="260" alt="Settings"></p>
 
 ## Install
 
