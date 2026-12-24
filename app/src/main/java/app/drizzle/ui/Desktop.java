@@ -1,0 +1,843 @@
+// Drizzle, GPL v2.
+package app.drizzle.ui;
+
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeMap;
+
+import app.drizzle.engine.Files;
+import app.drizzle.engine.FontFolder;
+import app.drizzle.engine.Fonts;
+import app.drizzle.engine.Host;
+import app.drizzle.engine.Ini;
+import app.drizzle.engine.Log;
+import app.drizzle.engine.Phone;
+import app.drizzle.engine.Skin;
+import app.drizzle.phone.AndroidPhone;
+
+/** The skins on the screen: where they are, when they update, and what a tap does. The wallpaper and the app show the same one. */
+public final class Desktop implements Host {
+    /** A place that shows the skins. Updates run only while there is one. */
+    public interface Screen { void redraw(); }
+
+    /** A skin and its place, as parts of the screen's width and height. */
+    public static final class Placed {
+        public final String config, file;
+        public float x, y;
+        /** Percent of the skin's own pixels, as Rainmeter's Zoom. */
+        public float zoom = 100;
+        public Skin skin;
+        public String error;
+        long due;
+        Placed(String config, String file, float x, float y) { this.config = config; this.file = file; this.x = x; this.y = y; }
+        public int width() { return skin == null ? 300 : skin.width; }
+        public int height() { return skin == null ? 24 : skin.height; }
+        public float scale() { return zoom / 100; }
+        public float shownWidth() { return width() * scale(); }
+        public float shownHeight() { return height() * scale(); }
+    }
+
+    public static final float GAP = 14;
+
+    public final Context c;
+    public final SharedPreferences prefs;
+    public final AndroidPhone phone;
+    private Files files;
+    private Fonts fonts;
+    public final Background background;
+    public final Layouts layouts;
+    public final List<Placed> placed = new ArrayList<>();
+    public final Log log;
+    /** Runs after each round of updates; only while the log shows a skin's values. */
+    Runnable ticked;
+    private final Set<Screen> screens = new LinkedHashSet<>();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable tick = this::tick, drawNow = this::drawNow;
+    private boolean drawPlanned, missingDir;
+    public int width = 1080, height = 2400;
+
+    public Desktop(Context c) {
+        this.c = c;
+        prefs = c.getSharedPreferences("drizzle", Context.MODE_PRIVATE);
+        phone = new AndroidPhone(c, prefs);
+        log = new Log(new File(c.getFilesDir(), "Drizzle.log"));
+        log.debug = prefs.getBoolean("debug", false);
+        log.toFile(prefs.getBoolean("logFile", false));
+        empty(AndroidPhone.cache(c));
+        files = files(new File(prefs.getString("skins", ownSkins().getPath())));
+        background = new Background(prefs, c.getFilesDir());
+        layouts = new Layouts(this, new File(c.getFilesDir(), "Layouts"));
+        android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
+        width = m.widthPixels;
+        height = m.heightPixels;
+        about();
+        loadFonts();
+        if (fontsDir() != null) {       // as it was last time, so that nothing jumps; changes are looked for behind it
+            folder = FontFolder.known(fontsDir(), fontIndex());
+            fonts.folder(folder);
+            if (folder != null) tellFonts();
+            checkFonts(null);
+        }
+        if (!ownSkins().isDirectory()) {
+            ownSkins().mkdirs();
+            defaults(ownSkins());
+        }
+        if (prefs.contains("layout")) { old = !prefs.contains("arranged"); fromOneSize(); load(); } else firstLayout();
+    }
+
+    /** 1.0.6 had one size for all skins. They keep it. */
+    private void fromOneSize() {
+        if (prefs.getString("layout", "").contains("\"zoom\"") || !prefs.getString("layout", "").contains("config")) return;
+        float zoom = Math.round(100f * Math.min(width, height) / Math.max(200, Math.min(3000, prefs.getInt("across", 536))));
+        try {
+            JSONArray a = new JSONArray(prefs.getString("layout", "[]"));
+            for (int i = 0; i < a.length(); i++) if (!a.getJSONObject(i).has("zoom")) a.getJSONObject(i).put("zoom", zoom);
+            prefs.edit().putString("layout", a.toString()).apply();
+        } catch (JSONException e) { /* load() starts over */ }
+        prefs.edit().remove("across").apply();
+        try {
+            JSONArray a = new JSONArray(prefs.getString("layout", "[]"));
+            for (int i = 0; i < a.length(); i++) setSuiteZoom(a.getJSONObject(i).getString("config"), zoom);
+        } catch (JSONException e) { /* asked again */ }
+    }
+
+    // ---- the skins that come with the app
+
+    /** Unpacks them. This happens once, so what the user changes or deletes stays that way after an update. */
+    private void defaults(File to) {
+        try {
+            String[] all = c.getAssets().list("Defaults");
+            if (all != null) for (String n : all) if (n.endsWith(".zip")) try (InputStream in = c.getAssets().open("Defaults/" + n); app.drizzle.engine.Package p = open(in)) { p.install(to, layouts.dir); }
+        } catch (IOException e) { log.error("", "Can't unpack the skins: " + e.getMessage()); }
+    }
+
+    /** Which of them are on the screen at first, from top to bottom: config and file. */
+    private List<String[]> firstSkins() {
+        List<String[]> l = new ArrayList<>();
+        try (InputStream in = c.getAssets().open("Defaults/Layout.txt")) {
+            for (String s : new String(Ini.bytes(in), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) if (s.indexOf('|') > 0) l.add(s.trim().split("\\|", 2));
+        } catch (IOException e) { log.error("", "Can't read the first layout: " + e.getMessage()); }
+        return l;
+    }
+
+    /** The first layout again. Default skins that aren't in the skins folder anymore come back; nothing there is replaced. */
+    public void startOver() throws IOException {
+        File fresh = new File(c.getCacheDir(), "Defaults");
+        empty(fresh);
+        fresh.mkdirs();
+        try { defaults(fresh); copy(fresh, files.dir); } finally { empty(fresh); }
+        looks.clear();
+        firstLayout();
+    }
+
+    private static void empty(File f) {
+        File[] all = java.nio.file.Files.isSymbolicLink(f.toPath()) ? null : f.listFiles();
+        if (all != null) for (File x : all) empty(x);
+        f.delete();
+    }
+
+    /** Unloads what is in a folder of the skins folder and deletes it. */
+    public void delete(String config) throws IOException {
+        File f = files.find(Files.ROOT + config);
+        if (config.isEmpty() || f == null || f.equals(files.dir) || !f.exists()) return;
+        for (Placed p : new ArrayList<>(placed)) if ((p.config + "\\").toLowerCase(java.util.Locale.ROOT).startsWith(config.toLowerCase(java.util.Locale.ROOT) + "\\")) remove(p);
+        empty(f);
+        looks.clear();
+        if (config.indexOf('\\') < 0) { JSONObject o = zooms(); o.remove(config.toLowerCase(java.util.Locale.ROOT)); prefs.edit().putString("zooms", o.toString()).apply(); }
+        if (f.exists()) throw new IOException("Some files in " + f.getName() + " can't be deleted");
+        log.notice("", "Deleted " + config);
+    }
+
+    // ---- the log
+
+    /** The first lines of the log: what a report about a problem needs. */
+    private void about() {
+        for (String s : facts()) log.notice("", s);
+        String crash = Crash.last(c);
+        if (crash != null) log.error("", crash);
+        if (log.debug) debugFacts();
+    }
+
+    List<String> facts() {
+        android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
+        return List.of("Drizzle " + app.drizzle.BuildConfig.VERSION_NAME, "OS: Android " + android.os.Build.VERSION.RELEASE + " (" + android.os.Build.VERSION.SDK_INT + "), " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
+                "Screen: " + m.widthPixels + "x" + m.heightPixels + ", " + m.densityDpi + " dpi", "SkinPath: " + files.dir, "Fonts folder: " + (fontsDir() == null ? "none" : fontsDir().getPath()));
+    }
+
+    private void debugFacts() {
+        phone.sample();
+        log.debug("", "Processor load: " + (Double.isNaN(phone.cpu()) ? "not known yet" : phone.cpuEstimated() ? "estimated from the clock speed" : "from the cores' idle time"));
+        log.debug("", "Drive speeds: " + (phone.tellsDiskRates() ? "given" : "hidden by Android"));
+        log.debug("", "Allowed: Wi-Fi name " + yes(c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                + ", backlight " + yes(Settings.System.canWrite(c)) + ", open apps from the wallpaper " + yes(Settings.canDrawOverlays(c)));
+    }
+
+    private static String yes(boolean b) { return b ? "yes" : "no"; }
+
+    void setDebug(boolean on) {
+        prefs.edit().putBoolean("debug", on).apply();
+        log.debug = on;
+        if (on) { debugFacts(); refreshAll(); }      // skins say most while they load
+    }
+
+    void setLogFile(boolean on) {
+        prefs.edit().putBoolean("logFile", on).apply();
+        log.toFile(on);
+        if (on) for (String s : facts()) log.notice("", s);
+    }
+
+    void clearLog() { log.clear(); Crash.forget(c); }
+
+    // ---- the skins folder
+
+    private Files files(File dir) { return new Files(dir, AndroidPhone.cache(c)); }
+    public File ownSkins() { return new File(c.getFilesDir(), "Skins"); }
+    public boolean usesOwnSkins() { return files.dir.equals(ownSkins()); }
+
+    /** Another folder with skins, anywhere the app may read. Skins on the screen stay when they are there too. */
+    public void setSkinsDir(File dir) {
+        for (Placed p : placed) if (p.skin != null) p.skin.close();
+        if (dir.equals(ownSkins())) prefs.edit().remove("skins").apply(); else prefs.edit().putString("skins", dir.getPath()).apply();
+        files = files(dir);
+        fonts.forget();
+        looks.clear();
+        for (Placed p : placed) start(p);
+        planDraw();
+        wake();
+    }
+
+    /** Copies a skins folder, without replacing anything. */
+    public static void copy(File from, File to) throws IOException {
+        if (from.isDirectory()) {
+            if (!to.isDirectory() && !to.mkdirs()) throw new IOException("Can't create " + to.getName());
+            File[] all = from.listFiles();
+            if (all != null) for (File f : all) copy(f, new File(to, f.getName()));
+        } else if (!to.exists()) Ini.save(to, Ini.bytes(from));
+    }
+
+    // ---- sizes
+
+    static String suite(String config) { int i = config.indexOf('\\'); return i < 0 ? config : config.substring(0, i); }
+
+    private JSONObject zooms() { try { return new JSONObject(prefs.getString("zooms", "{}")); } catch (JSONException e) { return new JSONObject(); } }
+
+    /** The size chosen for a suite, or 0 when nothing was chosen yet. */
+    public float suiteZoom(String config) { return (float) zooms().optDouble(suite(config).toLowerCase(java.util.Locale.ROOT), 0); }
+
+    public void setSuiteZoom(String config, float zoom) {
+        JSONObject o = zooms();
+        try { o.put(suite(config).toLowerCase(java.util.Locale.ROOT), limit(zoom)); } catch (JSONException e) { return; }
+        prefs.edit().putString("zooms", o.toString()).apply();
+    }
+
+    /** Rainmeter's limits. */
+    static float limit(float zoom) { return Math.max(10, Math.min(500, zoom)); }
+
+    /** A suite on the screen whose size nobody chose yet, or null. */
+    public String newSuite() { for (Placed p : placed) if (p.skin != null && suiteZoom(p.config) == 0) return suite(p.config); return null; }
+
+    /** The size at which a suite is as big as other things on this screen, or as big as fits when that would be too much. */
+    public float fitZoom(String suite) {
+        float wide = 1;
+        for (Placed p : placed) if (p.skin != null && suite(p.config).equalsIgnoreCase(suite)) wide = Math.max(wide, p.skin.width);
+        float density = c.getResources().getDisplayMetrics().densityDpi / 160f;
+        float zoom = (float) Math.floor(100 * Math.min(density, width * 0.9f / wide));
+        while (zoom > 50 && !fits(suite, zoom / 100)) zoom -= 1;
+        return limit(zoom);
+    }
+
+    private float top() { return Flow.top(width, height); }
+
+    /** Whether a suite's skins have room in columns, the way room() places them. */
+    private boolean fits(String suite, float scale) {
+        float left = 0.05f * width, x = left, y = top(), wide = 0;
+        for (Placed p : placed) {
+            if (p.skin == null || !suite(p.config).equalsIgnoreCase(suite)) continue;
+            float w = p.skin.width * scale, h = p.skin.height * scale;
+            if (y > top() && y + h > height * 0.97f) { x += wide + left / 2; y = top(); wide = 0; }
+            wide = Math.max(wide, w);
+            if (x + w > width - left / 2) return false;
+            y += h + GAP * scale;
+        }
+        return true;
+    }
+
+    /** Sets the size of a suite's skins and puts them below each other again. */
+    public void adapt(String suite, float zoom) {
+        setSuiteZoom(suite, zoom);
+        List<Placed> these = new ArrayList<>();
+        for (Placed p : new ArrayList<>(placed)) if (suite(p.config).equalsIgnoreCase(suite)) { these.add(p); placed.remove(p); }
+        for (Placed p : these) { p.zoom = limit(zoom); restart(p); room(p); placed.add(p); }
+        save();
+        planDraw();
+        wake();
+    }
+
+    public void setZoom(Placed p, float zoom) {
+        p.zoom = limit(zoom);
+        planDraw();
+    }
+
+    // ---- layout
+
+    /** The default skins from top to bottom. */
+    public void firstLayout() {
+        for (Placed p : new ArrayList<>(placed)) remove(p);
+        places.read("{}");
+        for (String[] s : firstSkins()) if (files.find(Files.ROOT + s[0] + "\\" + s[1]).isFile()) add(s[0], s[1]);
+        save();
+    }
+
+    /** Below the lowest skin, or at the top of a new column when there is no room. */
+    private void room(Placed p) {
+        float left = 0.05f * width, top = top(), x = left, y = top, right = left;
+        for (Placed o : placed) {
+            float ox = o.x * width, oy = o.y * height;
+            if (ox > x + 1 && ox >= right) { x = ox; y = top; }
+            if (Math.abs(ox - x) <= o.shownWidth() / 2) y = Math.max(y, oy + o.shownHeight() + GAP * o.scale());
+            right = Math.max(right, ox + o.shownWidth());
+        }
+        if (y > top && y + p.shownHeight() > height * 0.97f) {
+            y = top;
+            x = right + left / 2 + p.shownWidth() <= width ? right + left / 2 : left;
+        }
+        p.x = x / width;
+        p.y = y / height;
+    }
+
+    public Placed add(String config, String file) {
+        if (file.isEmpty()) { List<String> l = variants(config); if (l.isEmpty()) return null; file = l.get(0); }
+        Placed old = find(config);
+        Placed p = new Placed(config, file, 0, 0);
+        p.zoom = suiteZoom(config) == 0 ? 100 : suiteZoom(config);
+        if (old != null) { p.x = old.x; p.y = old.y; p.zoom = old.zoom; remove(old); }
+        start(p);
+        if (old == null) room(p);
+        place(p);
+        placed.add(p);
+        record(false);
+        store();
+        planDraw();
+        wake();
+        return p;
+    }
+
+    public void remove(Placed p) {
+        log.notice(p.config + "\\" + p.file, "Deactivating skin");
+        if (p.skin != null) p.skin.close();
+        placed.remove(p);
+        record(false);
+        store();
+        planDraw();
+    }
+
+    public Placed find(String config) { for (Placed p : placed) if (p.config.equalsIgnoreCase(config)) return p; return null; }
+
+    private Placed of(Skin s) { for (Placed p : placed) if (p.skin == s) return p; return null; }
+
+    /** Which skin is being started: it may ask for the screen's size before it is known by itself. */
+    private Placed starting;
+
+    void start(Placed p) {
+        p.error = null;
+        starting = p;
+        try { p.skin = new Skin(this, p.config, p.file); }
+        catch (IOException | RuntimeException e) { p.skin = null; p.error = e.getMessage() == null ? e.toString() : e.getMessage(); log.error(p.config + "\\" + p.file, p.error + (e instanceof RuntimeException ? "\n" + Crash.trace(e, 8) : "")); }
+        starting = null;
+        p.due = SystemClock.uptimeMillis() + (p.skin == null ? Long.MAX_VALUE / 2 : Math.max(16, p.skin.updateEvery));
+        place(p);
+    }
+
+    // ---- where they are on screens of different shapes
+
+    private final Places places = new Places();
+    /** Whether the screen's real size is known yet. */
+    private boolean sized;
+    /** Whether the skins were placed by a version that didn't know shapes yet. */
+    private boolean old;
+
+    Places.Turn turn() { try { return Places.Turn.valueOf(prefs.getString("turn", "EACH")); } catch (IllegalArgumentException e) { return Places.Turn.EACH; } }
+
+    /** Every way keeps the places that were set in it, so trying another one loses nothing. */
+    void turn(Places.Turn t) {
+        prefs.edit().putString("turn", t.name()).apply();
+        if (sized) { arrange(); store(); }
+        planDraw();
+    }
+
+    public void size(int w, int h) {
+        if (w <= 0 || h <= 0 || sized && w == width && h == height) return;
+        boolean first = !sized;
+        // before 1.0.21 each skin had one place, on a phone most likely set upright
+        android.content.res.Configuration k = c.getResources().getConfiguration();
+        boolean phoneSize = k.smallestScreenWidthDp < 600 && (k.uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK) != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
+        if (first && old && w > h && phoneSize) { width = Math.min(w, h); height = Math.max(w, h); sized = true; record(true); }
+        width = w;
+        height = h;
+        sized = true;
+        arrange();
+        for (Placed p : placed) place(p);
+        if (!first) for (Placed p : new ArrayList<>(placed)) if (p.skin != null) p.skin.screenChanged();
+    }
+
+    private Places.Arrangement now() {
+        Places.Arrangement a = new Places.Arrangement(width, height);
+        for (Placed p : placed) a.put(p.config, p.x * width, p.y * height, p.zoom);
+        return a;
+    }
+
+    /** Keeps the places as they are now. Those Drizzle worked out itself for a new shape are kept only once the user changes something there. */
+    private void record(boolean byUser) {
+        if (!sized) return;
+        if (turn() != Places.Turn.EACH) places.one = now();
+        else if (byUser || places.each.isEmpty() || places.near(width, height) != null) places.put(now());
+        prefs.edit().putString("arranged", places.json(true)).apply();
+    }
+
+    /** Puts the skins where they belong on a screen of this size. */
+    private void arrange() {
+        Places.Turn t = turn();
+        Places.Arrangement a = t == Places.Turn.EACH ? places.near(width, height) : places.one;
+        if (a == null) {
+            if (t != Places.Turn.EACH || places.each.isEmpty()) { record(true); return; }
+            flow(places.each.get(0));
+            return;
+        }
+        List<Placed> lost = new ArrayList<>();
+        for (Placed p : placed) {
+            float[] s = a.get(p.config);
+            if (s == null) { lost.add(p); continue; }
+            p.zoom = s[2];
+            p.x = s[0] / (t == Places.Turn.SCALE ? a.w : width);
+            p.y = s[1] / (t == Places.Turn.SCALE ? a.h : height);
+        }
+        // loaded while the screen had another shape
+        List<Placed> all = new ArrayList<>(placed);
+        placed.removeAll(lost);
+        for (Placed p : lost) { room(p); placed.add(p); }
+        placed.clear();
+        placed.addAll(all);
+    }
+
+    /** A first arrangement for a new shape, from the one the user changed last. */
+    private void flow(Places.Arrangement from) {
+        List<Flow.Box> boxes = new ArrayList<>();
+        float low = 0, left = from.w * 0.05f;
+        for (float[] s : from.skins.values()) left = Math.min(left, Math.max(0, s[0]));
+        float gap = GAP;
+        for (Placed p : placed) {
+            float[] s = from.get(p.config);
+            if (s == null) continue;
+            p.zoom = s[2];
+            gap = Math.max(gap, GAP * p.scale());
+            Flow.Box b = new Flow.Box(s[0], s[1], p.shownWidth(), p.shownHeight());
+            // a skin that was pushed over the edge comes back whole
+            b.x = Math.max(0, Math.min(b.x, from.w - b.w));
+            b.y = Math.max(0, Math.min(b.y, from.h - b.h));
+            low = Math.max(low, b.y + b.h);
+        }
+        for (Placed p : placed) {
+            float[] s = from.get(p.config);
+            Flow.Box b = new Flow.Box(s == null ? left : Math.max(0, Math.min(s[0], from.w - p.shownWidth())), s == null ? low + gap : Math.max(0, Math.min(s[1], from.h - p.shownHeight())), p.shownWidth(), p.shownHeight());
+            if (s == null) low = b.y + b.h;
+            boxes.add(b);
+        }
+        float smaller = Flow.to(boxes, from.w, from.h, width, height, gap);
+        for (int i = 0; i < placed.size(); i++) {
+            Placed p = placed.get(i);
+            p.x = boxes.get(i).x / width;
+            p.y = boxes.get(i).y / height;
+            p.zoom = limit(p.zoom * smaller);
+        }
+    }
+
+    String places() { return turn() == Places.Turn.EACH ? places.json(false) : ""; }
+
+    /** After a layout is loaded: its places on a screen of the size it was saved on, and those for other shapes when it has them. */
+    void loaded(int w, int h, String others) {
+        Places.Arrangement a = new Places.Arrangement(w, h);
+        for (Placed p : placed) a.put(p.config, p.x * w, p.y * h, p.zoom);
+        places.read(others.isEmpty() ? "{}" : others);
+        if (places.each.isEmpty()) places.each.add(a);
+        places.one = a;
+        if (sized) arrange();
+        prefs.edit().putString("arranged", places.json(true)).apply();
+        store();
+    }
+
+    private void place(Placed p) { if (p.skin != null) { p.skin.x = Math.round(p.x * width / p.scale()); p.skin.y = Math.round(p.y * height / p.scale()); } }
+
+    /** After the user moved or sized something. */
+    public void save() { record(true); store(); }
+
+    private void store() {
+        JSONArray a = new JSONArray();
+        try { for (Placed p : placed) a.put(new JSONObject().put("config", p.config).put("file", p.file).put("x", p.x).put("y", p.y).put("zoom", p.zoom)); } catch (JSONException e) { return; }
+        prefs.edit().putString("layout", a.toString()).apply();
+        for (Placed p : placed) place(p);
+    }
+
+    private void load() {
+        places.read(prefs.getString("arranged", "{}"));
+        try {
+            JSONArray a = new JSONArray(prefs.getString("layout", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Placed p = new Placed(o.getString("config"), o.getString("file"), (float) o.getDouble("x"), (float) o.getDouble("y"));
+                p.zoom = limit((float) o.optDouble("zoom", 100));
+                start(p);
+                placed.add(p);
+            }
+        } catch (JSONException e) { firstLayout(); }
+    }
+
+    @Override public void refreshAll() { fonts.forget(); looks.clear(); for (Placed p : placed) restart(p); planDraw(); }
+
+    void restart(Placed p) { if (p.skin != null) p.skin.close(); start(p); }
+
+    // ---- skins on the phone
+
+    /** Every skin folder with its .ini files. */
+    public TreeMap<String, List<String>> all() {
+        TreeMap<String, List<String>> m = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        scan(files.dir, "", m, 0);
+        return m;
+    }
+
+    private static void scan(File dir, String config, TreeMap<String, List<String>> m, int depth) {
+        File[] l = dir.listFiles();
+        if (l == null || depth > 8) return;
+        java.util.Arrays.sort(l);
+        List<String> ini = new ArrayList<>();
+        for (File f : l) {
+            if (f.isDirectory()) { if (!hidden(f.getName(), config.isEmpty())) scan(f, config.isEmpty() ? f.getName() : config + "\\" + f.getName(), m, depth + 1); }
+            else if (f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".ini") && !config.isEmpty()) ini.add(f.getName());
+        }
+        if (!ini.isEmpty()) m.put(config, ini);
+    }
+
+    private static boolean hidden(String folder, boolean top) { return folder.startsWith("@") || folder.startsWith(".") || top && folder.equalsIgnoreCase("Backup"); }
+
+    public List<String> variants(String config) { List<String> l = all().get(config); return l == null ? new ArrayList<>() : l; }
+
+    /** A copy of a package to read and install from; see Package. */
+    public app.drizzle.engine.Package open(InputStream in) throws IOException {
+        File f = new File(c.getCacheDir(), "package.rmskin");
+        try (java.io.OutputStream out = new java.io.FileOutputStream(f)) {
+            byte[] b = new byte[65536];
+            long size = 0;
+            for (int n; (n = in.read(b)) > 0; out.write(b, 0, n)) if ((size += n) > 300_000_000) throw new IOException("The file is too big");
+        }
+        return new app.drizzle.engine.Package(f);
+    }
+
+    public File skinsDir() { return files.dir; }
+    public File layoutsDir() { return layouts.dir; }
+
+    /** The phone's fonts and Selawik, which stands in for Segoe UI. Fonts added in 1.0.6 are still there under their own names. */
+    private void loadFonts() {
+        File own = new File(c.getFilesDir(), "Selawik");
+        if (!own.isDirectory() && own.mkdirs()) for (String n : new String[]{"selawk.ttf", "selawkb.ttf", "selawkl.ttf", "selawksb.ttf", "selawksl.ttf"})
+            try (InputStream in = c.getAssets().open("fonts/" + n)) { Ini.save(new File(own, n), Ini.bytes(in)); } catch (IOException e) { log.error("", "Can't unpack the fonts: " + e.getMessage()); }
+        fonts = new Fonts(List.of(new File(c.getFilesDir(), "Fonts"), new File("/system/fonts"), new File("/product/fonts"), new File("/system_ext/fonts")), own);
+    }
+
+    // ---- the fonts folder, whose fonts count as installed
+
+    private FontFolder folder;
+    private long fontsChecked;
+    private boolean checking;
+    private final java.util.concurrent.ExecutorService worker = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "fonts"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
+
+    public File fontsDir() { String s = prefs.getString("fonts", null); return s == null ? null : new File(s); }
+    FontFolder fontFolder() { return folder; }
+    private File fontIndex() { return new File(c.getFilesDir(), "fonts.index"); }
+
+    /** done runs once the fonts are there. */
+    void setFontsDir(File dir, Runnable done) {
+        if (dir == null) {
+            prefs.edit().remove("fonts").apply();
+            fontIndex().delete();
+            boolean had = folder != null;
+            folder = null;
+            fonts.folder(null);
+            log.notice("", "Fonts folder: none");
+            if (had) refreshAll();
+            if (done != null) done.run();
+            return;
+        }
+        prefs.edit().putString("fonts", dir.getPath()).apply();
+        checkFonts(done);
+    }
+
+    /** Looks for new, changed and removed files behind the scenes. Skins start again only when there are any. */
+    void checkFonts(Runnable done) {
+        File dir = fontsDir();
+        if (dir == null || checking && done == null) { if (done != null) done.run(); return; }
+        checking = true;
+        FontFolder before = folder;
+        worker.execute(() -> {
+            FontFolder now = null;
+            try { now = FontFolder.read(dir, fontIndex(), before); } catch (RuntimeException e) { log.error("", "Fonts folder: " + Crash.trace(e, 8)); }
+            FontFolder f = now;
+            main.post(() -> {
+                checking = false;
+                fontsChecked = SystemClock.uptimeMillis();
+                if (f != null && f != folder && dir.equals(fontsDir())) {
+                    folder = f;
+                    fonts.folder(f);
+                    tellFonts();
+                    refreshAll();
+                }
+                if (done != null) done.run();
+            });
+        });
+    }
+
+    private void tellFonts() {
+        if (!folder.readable) { log.warning("", "The fonts folder can't be read: " + folder.dir); return; }
+        log.notice("", "Fonts folder: " + folder.files() + " files, " + folder.families() + " families");
+        if (!folder.others.isEmpty()) log.debug("", "Files in it that Android can't use: " + String.join(", ", folder.others));
+    }
+
+    // ---- time
+
+    public void show(Screen s) {
+        if (screens.isEmpty() && fontsDir() != null && SystemClock.uptimeMillis() - fontsChecked > 30000) checkFonts(null);
+        screens.add(s);
+        List<Runnable> now = new ArrayList<>(waiting);
+        waiting.clear();
+        for (Runnable r : now) main.post(r);
+        wake();
+    }
+    public void gone(Screen s) { screens.remove(s); if (screens.isEmpty()) main.removeCallbacks(tick); }
+
+    void wake() { main.removeCallbacks(tick); if (!screens.isEmpty()) main.post(tick); }
+
+    private void tick() {
+        if (screens.isEmpty()) return;
+        long now = SystemClock.uptimeMillis(), next = now + 60000;
+        boolean sampled = false;
+        for (Placed p : new ArrayList<>(placed)) {
+            if (p.skin == null || p.skin.updateEvery <= 0) continue;
+            int every = Math.max(16, p.skin.updateEvery);
+            if (p.due <= now) {
+                if (!sampled) { phone.sample(); sampled = true; }
+                try { p.skin.update(); } catch (RuntimeException e) { fail(p, e); continue; }
+                // once a second means just after the clock's second changes, so a clock never skips one
+                p.due = every == 1000 ? now + 1005 - System.currentTimeMillis() % 1000 : Math.max(now + 16, p.due + every);
+                if (p.due < now) p.due = now + every;
+            }
+            next = Math.min(next, p.due);
+        }
+        if (background.turnPage()) planDraw();
+        if (folder != null && !folder.readable && now - fontsChecked > 10000) checkFonts(null);      // the card may be back
+        if (!files.dir.isDirectory()) { missingDir = true; next = Math.min(next, now + 5000); }
+        else if (missingDir) { missingDir = false; for (Placed p : placed) if (p.skin == null) restart(p); planDraw(); }      // the card is back
+        if (ticked != null) ticked.run();
+        main.removeCallbacks(tick);
+        main.postAtTime(tick, next);
+    }
+
+    private void fail(Placed p, RuntimeException e) {
+        p.error = String.valueOf(e);
+        log.error(p.config + "\\" + p.file, Crash.trace(e, 8));
+        p.skin = null;
+        planDraw();
+    }
+
+    public void planDraw() { if (!drawPlanned) { drawPlanned = true; main.post(drawNow); } }
+    private void drawNow() { drawPlanned = false; for (Screen s : new ArrayList<>(screens)) s.redraw(); }
+
+    // ---- drawing
+
+    public void draw(Canvas k) {
+        background.draw(k, width, height);
+        for (Placed p : placed) {
+            int save = k.save();
+            k.translate(Math.round(p.x * width), Math.round(p.y * height));
+            k.scale(p.scale(), p.scale());
+            if (p.skin != null) try { p.skin.draw(k); } catch (RuntimeException e) { fail(p, e); }
+            if (p.skin == null) {
+                Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+                t.setColor(0xFFE7514C);
+                t.setTextSize(14);
+                k.drawText(p.config + ": " + p.error, 0, 16, t);
+            }
+            k.restoreToCount(save);
+        }
+    }
+
+    // ---- touch
+
+    public Placed at(float px, float py) {
+        for (int i = placed.size() - 1; i >= 0; i--) {
+            Placed p = placed.get(i);
+            float x = p.x * width, y = p.y * height;
+            if (p.skin != null && p.skin.hidden) continue;
+            if (px >= x && py >= y && px < x + p.shownWidth() && py < y + p.shownHeight()) return p;
+        }
+        return null;
+    }
+
+    public void tap(float px, float py) {
+        Placed hit = at(px, py);
+        for (Placed p : new ArrayList<>(placed)) if (p != hit && p.skin != null) p.skin.leave();
+        if (hit == null || hit.skin == null) return;
+        Skin s = hit.skin;
+        s.tap((int) ((px - hit.x * width) / hit.scale()), (int) ((py - hit.y * height) / hit.scale()));
+        if (s.over) { main.removeCallbacksAndMessages(s); main.postAtTime(s::leave, s, SystemClock.uptimeMillis() + 6000); }
+    }
+
+    // ---- Host
+
+    @Override public Phone phone() { return phone; }
+    @Override public Files files() { return files; }
+    @Override public Fonts fonts() { return fonts; }
+    /** What each skin file has that doesn't work here; filled as the Skins list asks. */
+    private final java.util.concurrent.ConcurrentHashMap<String, Skin.Look> looks = new java.util.concurrent.ConcurrentHashMap<>();
+    public Skin.Look look(String config, String file) { return looks.computeIfAbsent(config + "\\" + file, k -> Skin.look(this, config, file)); }
+    public Skin.Look seen(String config, String file) { return looks.get(config + "\\" + file); }
+
+    private float scaleOf(Skin s) {
+        if (Looper.myLooper() != Looper.getMainLooper()) return 1;        // only looking through skins
+        Placed p = of(s); if (p == null) p = starting;
+        return p == null ? 1 : p.scale();
+    }
+    @Override public int screenWidth(Skin s) { return Math.round(width / scaleOf(s)); }
+    @Override public int screenHeight(Skin s) { return Math.round(height / scaleOf(s)); }
+    @Override public void zoom(Skin s, double percent) { Placed p = of(s); if (p != null) { setZoom(p, (float) percent); save(); } }
+    @Override public void loadLayout(String name) { main.post(() -> { try { layouts.load(name); } catch (IOException e) { log.error("", "!LoadLayout: " + e.getMessage()); } }); }
+    @Override public void wallpaper(File picture, String position) {
+        File to = background.fresh();
+        try { Ini.save(to, Ini.bytes(picture)); } catch (IOException e) { log.error("", "!SetWallpaper: " + e.getMessage()); return; }
+        if (!Background.isPicture(to)) { to.delete(); log.error("", "!SetWallpaper: Not a picture: " + picture.getName()); return; }
+        if (List.of("center", "tile", "stretch", "fit", "fill").contains(position)) background.fit = position;
+        background.add(to);
+        planDraw();
+    }
+    @Override public Log log() { return log; }
+    @Override public void about(String page, Skin s) { open(new Intent(c, LogActivity.class).putExtra("page", page).putExtra("skin", s == null ? null : s.config)); }
+    @Override public void redraw(Skin s) { planDraw(); }
+    /** What skins planned while nobody sees them; it goes on when they show again. */
+    private final List<Runnable> waiting = new ArrayList<>();
+    @Override public void later(Runnable r, long ms) { main.postDelayed(() -> { if (screens.isEmpty() && waiting.size() < 1000) waiting.add(r); else r.run(); }, ms); }
+    @Override public long millis() { return SystemClock.elapsedRealtime(); }
+
+    private final java.util.concurrent.ThreadPoolExecutor helpers = new java.util.concurrent.ThreadPoolExecutor(3, 3, 20, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(),
+            r -> { Thread t = new Thread(null, r, "skins", 1 << 20); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
+    { helpers.allowCoreThreadTimeOut(true); }
+    @Override public void work(Runnable r) { helpers.execute(r); }
+
+    /** Questions that wait for AskActivity, by number. */
+    final android.util.SparseArray<Object[]> questions = new android.util.SparseArray<>();
+    private int question;
+    @Override public void ask(Skin s, Question q, java.util.function.Consumer<String> answer) {
+        questions.put(++question, new Object[]{q, answer, s.config});
+        open(new Intent(c, AskActivity.class).putExtra("question", question).addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
+        if (!Settings.canDrawOverlays(c)) log.notice(s.config + "\\" + s.file, "If no window opens from the wallpaper, allow it in Settings: Open apps from the wallpaper");
+    }
+
+    private final Runnable keepPlaces = this::save;
+    @Override public void move(Skin s, int x, int y) {
+        Placed p = of(s);
+        if (p == null) return;
+        p.x = x * p.scale() / width;
+        p.y = y * p.scale() / height;
+        place(p);
+        planDraw();
+        main.removeCallbacks(keepPlaces);
+        main.postDelayed(keepPlaces, 2000);
+    }
+    @Override public void front(Skin s, boolean on) {
+        Placed p = of(s);
+        if (p == null || placed.get(on ? placed.size() - 1 : 0) == p) return;
+        placed.remove(p);
+        placed.add(on ? placed.size() : 0, p);
+        store();
+        planDraw();
+    }
+    @Override public void copy(String text) { c.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("Drizzle", text)); }
+    @Override public void edit(String config, String file) {
+        List<String> l = file.isEmpty() ? variants(config) : List.of(file);
+        if (!l.isEmpty()) run(null, Files.ROOT + config + "\\" + l.get(0), "");
+    }
+    @Override public void manage() { open(new Intent(c, MainActivity.class)); }
+
+    private android.media.MediaPlayer sound;
+    @Override public void play(File f, boolean loop) {
+        if (sound != null) { sound.release(); sound = null; }
+        if (f == null) return;
+        android.media.MediaPlayer m = sound = new android.media.MediaPlayer();
+        try {
+            m.setDataSource(f.getPath());
+            m.setLooping(loop);
+            m.setOnPreparedListener(android.media.MediaPlayer::start);
+            m.setOnCompletionListener(x -> { if (sound == m) sound = null; m.release(); });
+            m.prepareAsync();
+        } catch (IOException | RuntimeException e) { log.error("", "Can't play " + f.getName()); m.release(); sound = null; }
+    }
+
+    /** A loaded skin that shows what is playing, while Android doesn't let it. */
+    String wantsMusic;
+    @Override public void asksMusic(Skin s) {
+        if (phone.music().allowed()) return;
+        wantsMusic = s.config;
+        log.notice(s.config + "\\" + s.file, "It shows what is playing, which you can allow in Settings: Music info");
+    }
+    @Override public void refresh(Skin s) { main.post(() -> { Placed p = of(s); if (p != null) { restart(p); planDraw(); wake(); } }); }
+    @Override public Skin skin(String config) { Placed p = find(config); return p == null ? null : p.skin; }
+    @Override public Iterable<Skin> skins() { List<Skin> l = new ArrayList<>(); for (Placed p : placed) if (p.skin != null) l.add(p.skin); return l; }
+    @Override public void show(String config, String file) { main.post(() -> add(config, file)); }
+    @Override public void hide(String config) { main.post(() -> { Placed p = find(config); if (p != null) remove(p); }); }
+
+    @Override public void run(Skin s, String command, String args) {
+        String l = command.toLowerCase(java.util.Locale.ROOT), from = s == null ? "" : s.config + "\\" + s.file;
+        File f = files.find(command);
+        if (f != null) {
+            if (f.isFile() && l.matches(".*\\.(ini|inc|txt|lua|cfg)")) open(new Intent(c, EditActivity.class).putExtra("path", f.getPath()));
+            else log.error(from, "Can't open: " + command);
+            return;
+        }
+        if (l.matches("[a-z]:[\\\\/]?")) { drive(l.charAt(0)); return; }
+        if (l.matches("(.*[\\\\/])?(taskmgr|appwiz)(\\.exe|\\.cpl)?")) { open(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)); return; }
+        if (l.matches("(.*[\\\\/])?explorer(\\.exe)?")) { drive(args.matches("(?i)\"?[a-z]:.*") ? args.replace("\"", "").charAt(0) : 'c'); return; }
+        if (l.startsWith("http://") || l.startsWith("https://")) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(command))); return; }
+        if (l.startsWith("ms-settings:") || l.matches("control(\\.exe)?")) { open(new Intent(Settings.ACTION_SETTINGS)); return; }
+        log.warning(from, "Android has no " + command);
+    }
+
+    private void drive(char letter) {
+        String p = phone.place(Character.toUpperCase(letter));
+        if (p.equals("none")) return;
+        Uri root = android.provider.DocumentsContract.buildRootUri("com.android.externalstorage.documents", p.equals("internal") ? "primary" : p);
+        if (!open(new Intent(Intent.ACTION_VIEW).setDataAndType(root, "vnd.android.document/root").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)))
+            open(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
+    }
+
+    public boolean open(Intent i) {
+        try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
+        catch (ActivityNotFoundException | SecurityException e) { return false; }
+    }
+}

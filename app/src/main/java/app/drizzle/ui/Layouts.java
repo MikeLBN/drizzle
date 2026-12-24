@@ -1,0 +1,158 @@
+// Drizzle, GPL v2. Follows Rainmeter's layouts (Copyright Rainmeter Team, GNU GPL v2).
+package app.drizzle.ui;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import app.drizzle.engine.Ini;
+import app.drizzle.engine.Text;
+
+/**
+ * Which skins are loaded, where and how big, under a name. Each layout is a folder with a Rainmeter.ini in Rainmeter's own format,
+ * so the layouts in .rmskin packages work too. Loading one keeps what was there before as @Backup.
+ */
+public final class Layouts {
+    public static final String BACKUP = "@Backup";
+    public final File dir;
+    private final Desktop desk;
+
+    Layouts(Desktop desk, File dir) { this.desk = desk; this.dir = dir; dir.mkdirs(); }
+
+    public List<String> names() {
+        List<String> l = new ArrayList<>();
+        String[] all = dir.list();
+        if (all != null) for (String n : all) if (file(n).isFile() && !n.equalsIgnoreCase(BACKUP)) l.add(n);
+        l.sort(String.CASE_INSENSITIVE_ORDER);
+        return l;
+    }
+
+    public boolean hasBackup() { return file(BACKUP).isFile(); }
+
+    private File file(String name) { return new File(new File(dir, name), "Rainmeter.ini"); }
+
+    /** What is wrong with a name, or null. */
+    public static String wrong(String name) {
+        if (name.isEmpty()) return "A layout needs a name";
+        if (name.startsWith("@") || name.startsWith(".") || name.length() > 80 || name.matches(".*[\\\\/:*?\"<>|\\p{Cntrl}].*")) return "This name can't be used";
+        return null;
+    }
+
+    public void save(String name, boolean withBackground) throws IOException {
+        StringBuilder b = new StringBuilder("[Rainmeter]\r\n\r\n");
+        int order = 0;
+        for (Desktop.Placed p : desk.placed) {
+            List<String> v = desk.variants(p.config);
+            int at = 0;
+            for (int i = 0; i < v.size(); i++) if (v.get(i).equalsIgnoreCase(p.file)) at = i + 1;
+            if (at == 0) continue;
+            b.append('[').append(p.config).append("]\r\nActive=").append(at).append("\r\nWindowX=").append(Math.round(p.x * desk.width)).append("\r\nWindowY=").append(Math.round(p.y * desk.height))
+                    .append("\r\nZoom=").append(Math.round(p.zoom)).append("\r\nLoadOrder=").append(order++).append("\r\n\r\n");
+        }
+        // Rainmeter passes over sections it doesn't know
+        b.append("[Drizzle]\r\nWidth=").append(desk.width).append("\r\nHeight=").append(desk.height).append("\r\n");
+        if (!desk.places().isEmpty()) b.append("Places=").append(desk.places()).append("\r\n");
+        if (withBackground) b.append("Background=").append(desk.background.json()).append("\r\n");
+        File f = file(name);
+        if (!f.getParentFile().isDirectory() && !f.getParentFile().mkdirs()) throw new IOException("Can't save " + name);
+        Ini.save(f, ("\uFEFF" + b).getBytes(StandardCharsets.UTF_16LE));
+    }
+
+    public void load(String name) throws IOException {
+        File f = null;
+        String[] all = dir.list();
+        if (all != null) for (String n : all) if (n.equalsIgnoreCase(name)) f = file(n);
+        if (f == null || !f.isFile()) throw new IOException("There is no layout named " + name);
+        String text = Ini.decode(Ini.bytes(f)).text;
+        if (!name.equalsIgnoreCase(BACKUP)) save(BACKUP, true);
+        read(text);
+    }
+
+    private void read(String text) {
+        Map<String, Map<String, String>> all = new LinkedHashMap<>();
+        List<Map<String, String>> now = new ArrayList<>();
+        Ini.parse(text, new Ini.Visitor() {
+            @Override public void section(String n) { now.add(all.computeIfAbsent(n, k -> new TreeMap<>(String.CASE_INSENSITIVE_ORDER))); }
+            @Override public void option(String k, String v) { if (!now.isEmpty()) now.get(now.size() - 1).putIfAbsent(k, v); }
+        });
+        Map<String, String> own = all.remove("Drizzle");
+        all.keySet().removeIf(k -> k.equalsIgnoreCase("Rainmeter"));
+        int w = own == null ? 0 : number(own, "Width"), h = own == null ? 0 : number(own, "Height");
+
+        List<Map.Entry<String, Map<String, String>>> order = new ArrayList<>(all.entrySet());
+        order.removeIf(e -> number(e.getValue(), "Active") <= 0);
+        order.sort((a, b) -> number(a.getValue(), "LoadOrder") - number(b.getValue(), "LoadOrder"));
+
+        for (Desktop.Placed p : new ArrayList<>(desk.placed)) if (p.skin != null) p.skin.close();
+        desk.placed.clear();
+        for (Map.Entry<String, Map<String, String>> e : order) {
+            Map<String, String> o = e.getValue();
+            List<String> v = desk.variants(e.getKey());
+            if (v.isEmpty()) { desk.log.error("", "The layout has a skin that isn't here: " + e.getKey()); continue; }
+            Desktop.Placed p = new Desktop.Placed(e.getKey(), v.get(Math.min(number(o, "Active"), v.size()) - 1), 0, 0);
+            float zoom = number(o, "Zoom"), suite = desk.suiteZoom(p.config);
+            p.zoom = zoom > 0 ? Desktop.limit(zoom) : suite > 0 ? suite : 100;
+            if (zoom > 0 && suite == 0) desk.setSuiteZoom(p.config, zoom);
+            desk.start(p);
+            // this app knows the screen the places are for; Windows' pixels stay as they are, but on the screen
+            p.x = position(o.getOrDefault("WindowX", "0"), w > 0 ? w : desk.width);
+            p.y = position(o.getOrDefault("WindowY", "0"), h > 0 ? h : desk.height);
+            if (w <= 0) {
+                p.x = Math.max(0, Math.min(p.x, 1 - p.shownWidth() / desk.width));
+                p.y = Math.max(0, Math.min(p.y, 1 - p.shownHeight() / desk.height));
+            }
+            desk.placed.add(p);
+        }
+        if (own != null && own.containsKey("Background")) { desk.background.read(own.get("Background")); desk.background.save(); }
+        desk.loaded(w > 0 ? w : desk.width, h > 0 ? h : desk.height, own == null ? "" : own.getOrDefault("Places", ""));
+        desk.planDraw();
+        desk.wake();
+    }
+
+    private static int number(Map<String, String> o, String key) { return Text.whole(o.getOrDefault(key, ""), 0); }
+
+    /** "100", "50%", "20R" (from the right or bottom edge) and "100@2" (on another monitor), as a part of the screen. */
+    static float position(String s, float screen) {
+        String u = s.trim().toUpperCase(Locale.ROOT);
+        int monitor = u.indexOf('@');
+        if (monitor >= 0) u = u.substring(0, monitor);
+        float v = (float) Text.number(u, 0);
+        if (u.contains("%")) v = v * screen / 100;
+        if (u.contains("R") || u.contains("B")) v = screen - v;
+        return v / screen;
+    }
+
+    public void delete(String name) {
+        File d = new File(dir, name);
+        File[] all = d.listFiles();
+        if (all != null) for (File f : all) f.delete();
+        d.delete();
+    }
+
+    public void rename(String from, String to) throws IOException {
+        File t = new File(dir, to);
+        if (t.exists() && !from.equalsIgnoreCase(to)) throw new IOException("There is a layout with this name already");
+        if (!new File(dir, from).renameTo(t)) throw new IOException("Can't rename " + from);
+    }
+
+    /** Pictures a layout still needs. */
+    public Set<String> pictures() {
+        Set<String> used = new LinkedHashSet<>();
+        String[] all = dir.list();
+        if (all != null) for (String n : all) if (file(n).isFile()) try {
+            Matcher m = Pattern.compile("(?m)^Background=.*\"pictures\":\\[([^\\]]*)\\]").matcher(Ini.decode(Ini.bytes(file(n))).text);
+            if (m.find()) for (String s : m.group(1).split(",")) used.add(s.replaceAll("[\" ]", ""));
+        } catch (IOException e) { /* nothing to keep for it */ }
+        return used;
+    }
+}

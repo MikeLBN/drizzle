@@ -1,0 +1,637 @@
+package app.drizzle.ui;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+
+import app.drizzle.App;
+import app.drizzle.engine.Log;
+import app.drizzle.engine.PackageTest;
+import app.drizzle.phone.Updater;
+
+/** The app itself, on a pretend phone. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 34, qualifiers = "w360dp-h800dp-xxhdpi")
+public class DesktopTest {
+    private final App app = (App) RuntimeEnvironment.getApplication();
+
+    private static void save(Bitmap b, String name) throws IOException {
+        File dir = new File("build/pictures");
+        dir.mkdirs();
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+    }
+
+    @Test public void firstStart() {
+        Desktop d = app.desktop();
+        assertEquals(9, d.placed.size());
+        assertEquals("nothing is resized unasked", 100, d.placed.get(0).zoom, 0);
+        assertEquals("HistogramW11", d.newSuite());
+        assertEquals(201, d.fitZoom("HistogramW11"), 1);
+        d.adapt("HistogramW11", d.fitZoom("HistogramW11"));
+        assertNull(d.newSuite());
+        float bottom = 0;
+        for (Desktop.Placed p : d.placed) {
+            assertNull(p.config + ": " + p.error, p.error);
+            assertNotNull(p.skin);
+            assertTrue("skins don't overlap", p.y * d.height >= bottom);
+            bottom = p.y * d.height + p.shownHeight();
+            assertTrue("fits across", p.x * d.width + p.shownWidth() < d.width);
+        }
+        assertTrue("all fit on the screen", bottom < d.height);
+        assertEquals(16, d.all().size());
+    }
+
+    @Test public void theLayoutStays() {
+        Desktop d = app.desktop();
+        d.placed.get(3).x = 0.25f;
+        d.add("HistogramW11\\Time", "12.ini");
+        d.remove(d.find("HistogramW11\\RAM"));
+        Desktop again = new Desktop(app);
+        assertEquals(8, again.placed.size());
+        assertEquals("12.ini", again.find("histogramw11\\time").file);
+        assertEquals(0.25f, again.find("HistogramW11\\CPU").x, 0);
+        assertNull(again.find("HistogramW11\\RAM"));
+    }
+
+    /** What 1.0.6 saved, and what becomes of it. */
+    @Test public void updateFrom106() throws Exception {
+        android.content.SharedPreferences p = app.getSharedPreferences("drizzle", 0);
+        p.edit().putInt("across", 600).putString("background", "#102030").putString("font", "Whatever")
+                .putString("layout", "[{\"config\":\"HistogramW11\\\\CPU\",\"file\":\"skin.ini\",\"x\":0.1,\"y\":0.2}]").apply();
+        Desktop d = new Desktop(app);
+        assertEquals(1, d.placed.size());
+        assertEquals("the same size as before", 180, d.placed.get(0).zoom, 0);
+        assertEquals(Math.round(Math.min(d.width, d.height) * 100f / 600), d.placed.get(0).zoom, 0);
+        assertEquals(0.2f, d.placed.get(0).y, 0);
+        assertNull("not asked about its size", d.newSuite());
+        assertEquals(0xFF102030, d.background.color);
+        assertEquals("color", d.background.kind);
+        d.save();
+        assertEquals(d.placed.get(0).zoom, new Desktop(app).placed.get(0).zoom, 0);
+    }
+
+    private static Bitmap draw(View v, int w, int h) {
+        for (int i = 0; i < 2; i++) {
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            v.layout(0, 0, w, h);
+            ShadowLooper.idleMainLooper();
+        }
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        return b;
+    }
+
+    private static android.app.AlertDialog dialog() { return (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); }
+
+    @Test public void theAppShowsTheSkins() throws Exception {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
+        View v = a.getWindow().getDecorView();
+        save(draw(v, 1080, 2400), "own-pixels");
+        assertTrue("the offer to fit the screen", dialog().isShowing());
+        save(draw(dialog().getWindow().getDecorView(), 960, 620), "offer");
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertTrue(app.desktop().placed.get(0).zoom > 150);
+        save(draw(v, 1080, 2400), "app");
+        assertNotNull(find(v, "Set wallpaper"));
+        for (String s : new String[]{"Layouts", "More"}) {
+            find(v, s).performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue(s, dialog().isShowing());
+            dialog().dismiss();
+        }
+        a.open(app.desktop().placed.get(3));
+        assertTrue(dialog().isShowing());
+        dialog().dismiss();
+    }
+
+    @Test public void settings() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        save(draw(v, 1080, 2400), "settings");
+        ((View) find(v, "User name").getParent().getParent()).performClick();
+        android.widget.EditText e = field(dialog().getWindow().getDecorView());
+        e.setText("Alex");
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertNotNull(find(v, "Alex"));
+        assertEquals("Alex", d.phone.userName());
+        for (String s : new String[]{"Drives", "User name"}) {
+            ((View) find(v, s).getParent().getParent()).performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue(s, dialog().isShowing());
+            dialog().dismiss();
+        }
+        ((View) find(v, "Keep the screen on").getParent().getParent()).performClick();
+        assertTrue(d.prefs.getBoolean("stayOn", false));
+        ((View) find(v, "Backlight").getParent().getParent()).performClick();
+        assertEquals(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, Shadows.shadowOf(app).getNextStartedActivity().getAction());
+    }
+
+    @Test public void theLog() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        d.setDebug(true);
+        d.run(d.find("HistogramW11\\Drive").skin, "C:\\Tools\\program.exe", "");
+        d.find("HistogramW11\\CPU").skin.run("[!HideMeter Nothing]", null);
+        LogActivity a = Robolectric.buildActivity(LogActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        save(draw(v, 1080, 2400), "log");
+        assertNotNull(find(v, "Android has no C:\\Tools\\program.exe"));
+        assertNotNull(find(v, "!HideMeter: [Nothing] not found"));
+        find(v, "Copy").performClick();
+        String copied = app.getSystemService(android.content.ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString();
+        assertTrue(copied, copied.startsWith("Drizzle 1.0.") && copied.contains("\nDebug mode: on\n") && copied.contains("ERRO (") && copied.contains("HistogramW11\\CPU\\skin.ini: !HideMeter"));
+        find(v, "Share").performClick();
+        assertEquals(Intent.ACTION_CHOOSER, Shadows.shadowOf(a).getNextStartedActivity().getAction());
+        find(v, "Log file ▾").performClick();
+        find(dialog().getWindow().getDecorView(), "Start logging").performClick();
+        assertTrue(new Desktop(app).log.toFile());
+
+        a.onNewIntent(new Intent().putExtra("page", "Skin").putExtra("skin", "HistogramW11\\Time"));
+        find(v, "Add watch").performClick();
+        field(dialog().getWindow().getDecorView()).setText("#CURRENTCONFIG# is #Width# wide");
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        save(draw(v, 1080, 2400), "values");
+        assertNotNull(find(v, "HistogramW11\\Time is 482 wide"));
+        assertNotNull(find(v, "HistogramW11\\Time ▾"));
+        assertNotNull(find(v, "Measures"));
+        d.clearLog();
+        assertTrue(d.log.entries().isEmpty());
+        for (String s : new String[]{"Add watch", "HistogramW11\\Time ▾"}) { find(v, s).performClick(); assertTrue(dialog().isShowing()); dialog().dismiss(); }
+        a.finish();
+        d.setDebug(false);
+        d.setLogFile(false);
+    }
+
+    private static void until(java.util.function.BooleanSupplier b) throws Exception { for (int i = 0; i < 200 && !b.getAsBoolean(); i++) { Thread.sleep(25); ShadowLooper.idleMainLooper(); } assertTrue(b.getAsBoolean()); }
+
+    @Test public void aFontsFolder() throws Exception {
+        File dir = Files.createTempDirectory("winfonts").toFile();
+        for (String f : new String[]{"selawk.ttf", "selawkb.ttf"}) try (java.io.InputStream in = app.getAssets().open("fonts/" + f)) { Files.write(new File(dir, f).toPath(), PackageTest.named(in.readAllBytes(), "BlinkMacSystemFont")); }
+        Desktop d = app.desktop();
+        assertEquals("Selawik", d.placed.get(0).skin.standIns().get("BlinkMacSystemFont"));
+        boolean[] done = {false};
+        d.setFontsDir(dir, () -> done[0] = true);
+        until(() -> done[0]);
+        assertTrue("the skins started again with it", d.placed.get(0).skin.standIns().isEmpty());
+        assertEquals(2, d.fontFolder().files());
+        // at the next start it's there at once
+        Desktop again = new Desktop(app);
+        assertTrue(again.placed.get(0).skin.standIns().isEmpty());
+        // a font that goes away is noticed
+        for (File f : dir.listFiles()) assertTrue(f.delete());
+        done[0] = false;
+        d.checkFonts(() -> done[0] = true);
+        until(() -> done[0]);
+        assertEquals("Selawik", d.placed.get(0).skin.standIns().get("BlinkMacSystemFont"));
+        SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
+        ((View) find(a.getWindow().getDecorView(), "Fonts folder").getParent().getParent()).performClick();
+        find(dialog().getWindow().getDecorView(), "Don't use one").performClick();
+        assertNull(d.fontsDir());
+        assertNull(d.fontFolder());
+    }
+
+    @Test public void whyItStopped() throws Exception {
+        assertNull(Crash.last(app));
+        Crash.write(app, new IllegalStateException("outside", new RuntimeException("inside")));
+        Desktop d = new Desktop(app);
+        Log.Entry e = null;
+        for (Log.Entry x : d.log.entries()) if (x.level == Log.Level.ERROR) e = x;
+        assertNotNull(e);
+        assertTrue(e.message, e.message.matches("(?s)Drizzle 1\\.0\\.\\d+ stopped on .*outside.*at app\\.drizzle.*because of .*inside.*"));
+        d.clearLog();
+        assertNull(Crash.last(app));
+    }
+
+    private static android.widget.EditText field(View v) {
+        if (v instanceof android.widget.EditText) return (android.widget.EditText) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { android.widget.EditText t = field(((ViewGroup) v).getChildAt(i)); if (t != null) return t; }
+        return null;
+    }
+
+    private static String where(Desktop d) {
+        StringBuilder b = new StringBuilder();
+        for (Desktop.Placed p : d.placed) b.append(p.config).append(' ').append(Math.round(p.x * d.width)).append(' ').append(Math.round(p.y * d.height)).append(' ').append(Math.round(p.zoom)).append('\n');
+        return b.toString();
+    }
+
+    private static void allFit(Desktop d) {
+        for (Desktop.Placed p : d.placed) {
+            float x = p.x * d.width, y = p.y * d.height;
+            assertTrue(where(d), x >= 0 && y >= 0 && x + p.shownWidth() <= d.width + 1 && y + p.shownHeight() <= d.height + 1);
+            for (Desktop.Placed o : d.placed) if (o != p) assertTrue(p.config + " covers " + o.config + "\n" + where(d), x + p.shownWidth() <= o.x * d.width + 1 || o.x * d.width + o.shownWidth() <= x + 1 || y + p.shownHeight() <= o.y * d.height + 1 || o.y * d.height + o.shownHeight() <= y + 1);
+        }
+    }
+
+    private static void move(Desktop d, String config, int x, int y) { Desktop.Placed p = d.find(config); p.x = x / (float) d.width; p.y = y / (float) d.height; d.save(); }
+
+    @Test public void turningTheScreen() throws Exception {
+        Desktop d = app.desktop();
+        d.size(1080, 2400);
+        d.adapt("HistogramW11", 200);
+        String upright = where(d);
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        save(draw(v, 1080, 2400), "turn-1");
+        assertEquals(upright, where(d));
+        save(draw(v, 2400, 1080), "turn-2");
+        assertEquals(2400, d.width);
+        allFit(d);
+        for (Desktop.Placed p : d.placed) assertEquals("the same size", 200, p.zoom, 0);
+        draw(v, 1080, 2400);
+        assertEquals("back as it was", upright, where(d));
+
+        // both keep what is set in them, also after a restart
+        d.size(2400, 1080);
+        move(d, "HistogramW11\\Time", 1300, 700);
+        d.setZoom(d.find("HistogramW11\\Time"), 120);
+        d.save();
+        String flat = where(d);
+        d.size(1080, 2400);
+        assertEquals(upright, where(d));
+        Desktop again = new Desktop(app);
+        again.size(2400, 1080);
+        assertEquals(flat, where(again));
+        again.size(1080, 2400);
+        assertEquals(upright, where(again));
+        // a bar more or less isn't another screen
+        again.size(1080, 2280);
+        assertEquals(upright, where(again));
+
+        // a skin loaded in one is in both
+        d.size(2400, 1080);
+        d.add("HistogramW11\\Storage", "");
+        d.size(1080, 2400);
+        assertNotNull(d.find("HistogramW11\\Storage"));
+        allFit(d);
+    }
+
+    @Test public void theOtherWaysToTurn() throws Exception {
+        Desktop d = app.desktop();
+        d.size(1080, 2400);
+        d.adapt("HistogramW11", 200);
+        String each = where(d);
+        d.turn(Places.Turn.SAME);
+        assertEquals(each, where(d));
+        d.size(2400, 1080);
+        assertEquals("nothing moves, not even what is off the screen", each, where(d));
+        assertTrue(d.find("HistogramW11\\Backlight").y > 1);
+        move(d, "HistogramW11\\Time", 1500, 300);
+        String same = where(d);
+        d.size(1080, 2400);
+        assertEquals(same, where(d));
+
+        d.turn(Places.Turn.SCALE);
+        float x = d.find("HistogramW11\\CPU").x, y = d.find("HistogramW11\\CPU").y;
+        d.size(2400, 1080);
+        assertEquals(x, d.find("HistogramW11\\CPU").x, 0.001f);
+        assertEquals(y, d.find("HistogramW11\\CPU").y, 0.001f);
+        assertEquals(200, d.find("HistogramW11\\CPU").zoom, 0);
+        d.size(1080, 2400);
+
+        d.turn(Places.Turn.EACH);
+        assertEquals("trying the others lost nothing", each, where(d));
+        d.turn(Places.Turn.SAME);
+        assertEquals(same, where(d));
+        assertEquals(Places.Turn.SAME, new Desktop(app).turn());
+    }
+
+    /** What 1.0.18 saved, opened with the phone on its side. */
+    @Test public void updateLyingDown() throws Exception {
+        app.getSharedPreferences("drizzle", 0).edit().putString("layout", "[{\"config\":\"HistogramW11\\\\CPU\",\"file\":\"skin.ini\",\"x\":0.05,\"y\":0.5,\"zoom\":200}]").apply();
+        Desktop d = new Desktop(app);
+        d.size(2400, 1080);
+        allFit(d);
+        d.size(1080, 2400);
+        assertEquals("HistogramW11\\CPU 54 1200 200\n", where(d));
+    }
+
+    @Test public void layoutsForBothShapes() throws Exception {
+        Desktop d = app.desktop();
+        d.size(1080, 2400);
+        d.adapt("HistogramW11", 200);
+        String upright = where(d);
+        d.size(2400, 1080);
+        move(d, "HistogramW11\\Time", 1300, 700);
+        String flat = where(d);
+        d.layouts.save("Both", false);
+        move(d, "HistogramW11\\Time", 0, 0);
+        d.size(1080, 2400);
+        move(d, "HistogramW11\\Time", 0, 0);
+        d.layouts.load("Both");
+        assertEquals(upright, where(d));
+        d.size(2400, 1080);
+        assertEquals(flat, where(d));
+    }
+
+    @Test public void backgrounds() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        // a picture with a corner of its own, so that turning and mirroring show
+        Bitmap b = Bitmap.createBitmap(1600, 1000, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setShader(new android.graphics.LinearGradient(0, 0, 1600, 1000, 0xFFE4793F, 0xFF3F51E4, android.graphics.Shader.TileMode.CLAMP));
+        c.drawPaint(p);
+        p.setShader(null);
+        for (int i = 0; i < 8; i++) { p.setColor(i % 2 == 0 ? 0xFFF2C865 : 0xFF9ABC76); c.drawCircle(150 + i * 190, 300 + i * 60, 90, p); }
+        File f = d.background.fresh();
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 90, o); }
+        assertTrue(Background.isPicture(f));
+        d.background.add(f);
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
+        View v = a.getWindow().getDecorView();
+        find(v, "Background").performClick();
+        d.background.dim = 35;
+        d.background.blur = 12;
+        save(draw(v, 1080, 2400), "background");
+        find(v, "Done").performClick();
+        assertNotNull(find(v, "Skins"));
+
+        Bitmap all = Bitmap.createBitmap(1080, 480, Bitmap.Config.ARGB_8888);
+        Canvas k = new Canvas(all);
+        Background g = d.background;
+        g.dim = g.blur = 0;
+        String[] fits = {"fill", "fit", "stretch", "center", "tile"};
+        for (int i = 0; i < 9; i++) {
+            g.fit = i < 5 ? fits[i] : "fit";
+            g.zoom = i == 3 || i == 4 ? 10 : 100;
+            g.turn = i == 5 ? 90 : 0;
+            g.mirror = i == 6;
+            g.saturation = i == 7 ? 0 : 100;
+            g.y = i == 8 ? 0 : 50;
+            Bitmap one = Bitmap.createBitmap(110, 440, Bitmap.Config.ARGB_8888);
+            g.draw(new Canvas(one), 110, 440);
+            k.drawBitmap(one, 10 + i * 119, 20, null);
+        }
+        save(all, "fits");
+        g.remove(0, java.util.Set.of());
+        assertTrue(!f.exists());
+    }
+
+    @Test public void theFolderTree() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        File x = new File(d.skinsDir(), "Example/Media/Player");
+        assertTrue(x.mkdirs());
+        Files.write(new File(x, "player.ini").toPath(), "[Metadata]\nName=Player\nAuthor=Test\n[A]\nMeasure=RecycleManager\n[B]\nMeasure=AudioLevel\n[M]\nMeter=String\nText=x".getBytes());
+        Files.write(new File(x, "small.ini").toPath(), "[M]\nMeter=String\nText=x".getBytes());
+        d.add("Example\\Media\\Player", "small.ini");
+        d.adapt("Example", 200);
+        SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
+        for (int i = 0; i < 100 && d.seen("Example\\Media\\Player", "small.ini") == null; i++) Thread.sleep(50);
+        ShadowLooper.idleMainLooper();
+        View v = a.getWindow().getDecorView();
+        find(v, "HistogramW11").getClass();
+        ((View) find(v, "Player").getParent()).performClick();
+        assertNotNull(find(v, "Not on Android: RecycleManager, AudioLevel"));
+        ((View) find(v, "NET").getParent()).performClick();
+        ((View) find(v, "Drive").getParent()).performClick();
+        save(draw(v, 1080, 2400), "tree");
+        assertNotNull(find(v, "ethernet.ini"));
+        a.details("Example\\Media\\Player", "player.ini");
+        assertTrue(dialog().isShowing());
+        dialog().dismiss();
+        d.look("HistogramW11\\Time", "skin.ini");
+        a.details("HistogramW11\\Time", "skin.ini");
+        save(draw(dialog().getWindow().getDecorView(), 960, 1000), "details");
+        dialog().dismiss();
+        View file = (View) find(v, "ethernet.ini").getParent().getParent();
+        file.performClick();
+        assertEquals("ethernet.ini", d.find("HistogramW11\\NET").file);
+    }
+
+    /** Several suites, for the README and the website. */
+    @Test public void picturesOfTheApp() throws Exception {
+        Desktop d = app.desktop();
+        d.setSuiteZoom("Samples", 280);
+        PackageTest.samples(d.skinsDir());
+        File x = new File(d.skinsDir(), "Old PC/Bin");
+        assertTrue(x.mkdirs());
+        Files.write(new File(x, "bin.ini").toPath(), "[A]\nMeasure=RecycleManager\n[M]\nMeter=String\nText=x".getBytes());
+        for (Desktop.Placed p : new java.util.ArrayList<>(d.placed)) d.remove(p);
+        for (String s : new String[]{"Clock", "Weather", "Music", "Note"}) assertNotNull(d.add("Samples\\" + s, s + ".ini").skin);
+        for (java.util.Map.Entry<String, java.util.List<String>> e : d.all().entrySet()) for (String f : e.getValue()) d.look(e.getKey(), f);
+        SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View v = a.getWindow().getDecorView();
+        for (String s : new String[]{"Old PC", "Bin", "Clock", "Music", "Weather"}) { find(v, s); v.findViewWithTag(s.equals("Bin") ? "Old PC\\Bin" : s.equals("Old PC") ? s : "Samples\\" + s).performClick(); ShadowLooper.idleMainLooper(); }
+        save(draw(v, 1080, 2000), "folders");
+        Intent i = new Intent();
+        d.run(null, "S:\\Skins\\Samples\\Weather\\Weather.ini", "");
+        i = Shadows.shadowOf(app).getNextStartedActivity();
+        View e = Robolectric.buildActivity(EditActivity.class, i).setup().get().getWindow().getDecorView();
+        draw(e, 1080, 2000);
+        save(draw(e, 1080, 2000), "editing");
+    }
+
+    @Test public void layouts() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        d.background.kind = "color";
+        d.layouts.save("Work", true);
+        d.remove(d.find("HistogramW11\\CPU"));
+        d.add("HistogramW11\\Time", "12.ini");
+        d.placed.get(0).x = 0.4f;
+        d.background.kind = "gradient";
+        d.layouts.load("work");
+        assertEquals(9, d.placed.size());
+        assertEquals("skin.ini", d.find("HistogramW11\\Time").file);
+        assertEquals(200, d.find("HistogramW11\\CPU").zoom, 0);
+        assertEquals("color", d.background.kind);
+        d.layouts.load(Layouts.BACKUP);
+        assertEquals(8, d.placed.size());
+        assertEquals("12.ini", d.find("HistogramW11\\Time").file);
+        assertEquals("[Work]", d.layouts.names().toString());
+        d.layouts.rename("Work", "Home");
+        d.layouts.delete("Home");
+        assertTrue(d.layouts.names().isEmpty());
+
+        // one from Windows: variants by number, places off a phone's screen
+        File w = new File(d.layoutsDir(), "Windows/Rainmeter.ini");
+        assertTrue(w.getParentFile().mkdirs());
+        Files.write(w.toPath(), "[Rainmeter]\nSkinPath=C:\\x\n[HistogramW11\\Time]\nActive=2\nWindowX=100%\nWindowY=2000@2\n[HistogramW11\\CPU]\nActive=0\n[Gone\\Skin]\nActive=1\n".getBytes());
+        d.layouts.load("Windows");
+        assertEquals(1, d.placed.size());
+        assertEquals("24.ini", d.placed.get(0).file);
+        assertTrue(d.placed.get(0).x * d.width + d.placed.get(0).shownWidth() <= d.width + 1);
+        assertEquals(0.9f, Layouts.position("10%R", 1000), 0.001f);
+        assertNotNull(Layouts.wrong("a/b"));
+    }
+
+    @Test public void packages() throws Exception {
+        Desktop d = app.desktop();
+        File f = PackageTest.pack(true, "RMSKIN.ini", "[rmskin]\nName=Two clocks\nAuthor=Test\nVersion=2\nLoadType=Skin\nLoad=Clocks\\Big\\a.ini",
+                "Skins/Clocks/Big/a.ini", "[T]\nMeasure=Time\n[M]\nMeter=String\nMeasureName=T\nFontSize=40", "Layouts/Clock/Rainmeter.ini", "[Clocks\\Big]\nActive=1", "Plugins/64bit/Sound.dll", "MZ");
+        SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class, new Intent(Intent.ACTION_VIEW, android.net.Uri.fromFile(f))).setup().get();
+        for (int i = 0; i < 100 && (dialog() == null || dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE) == null || dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().length() == 0); i++) { Thread.sleep(50); ShadowLooper.idleMainLooper(); }
+        save(draw(dialog().getWindow().getDecorView(), 960, 900), "install");
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        for (int i = 0; i < 100 && d.find("Clocks\\Big") == null; i++) { Thread.sleep(50); ShadowLooper.idleMainLooper(); }
+        assertNotNull(d.find("Clocks\\Big"));
+        assertEquals("Clocks", app.desktop().placed.get(d.placed.size() - 1).config.split("\\\\")[0]);
+        assertEquals("[Clock]", d.layouts.names().toString());
+    }
+
+    @Test public void anotherSkinsFolder() throws Exception {
+        Desktop d = app.desktop();
+        File dir = Files.createTempDirectory("mine").toFile();
+        Desktop.copy(d.skinsDir(), dir);
+        d.setSkinsDir(dir);
+        assertEquals(9, d.placed.size());
+        for (Desktop.Placed p : d.placed) assertNull(p.error);
+        assertEquals(dir, new Desktop(app).skinsDir());
+        d.setSkinsDir(new File(dir, "nowhere"));
+        assertNotNull(d.placed.get(0).error);
+        d.setSkinsDir(d.ownSkins());
+        assertNull(d.placed.get(0).error);
+    }
+
+    private static TextView find(View v, String text) {
+        if (v instanceof TextView && text.contentEquals(((TextView) v).getText())) return (TextView) v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { TextView t = find(((ViewGroup) v).getChildAt(i), text); if (t != null) return t; }
+        return null;
+    }
+
+    @Test public void skinsOpenThings() throws Exception {
+        Desktop d = app.desktop();
+        d.run(null, "S:\\Skins\\HistogramW11\\@Resources\\main.inc", "");
+        Intent i = Shadows.shadowOf(app).getNextStartedActivity();
+        assertEquals(EditActivity.class.getName(), i.getComponent().getClassName());
+        EditActivity e = Robolectric.buildActivity(EditActivity.class, i).setup().get();
+        assertTrue(!e.isFinishing());
+        View v = e.getWindow().getDecorView();
+        draw(v, 1080, 1800);
+        save(draw(v, 1080, 1800), "editor");
+        d.run(null, "taskmgr", "");
+        assertEquals(android.provider.Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, Shadows.shadowOf(app).getNextStartedActivity().getAction());
+        d.run(null, "C:", "");
+        assertNotNull(Shadows.shadowOf(app).getNextStartedActivity());
+    }
+
+    /** The skins that come with the app are the user's like any others. */
+    @Test public void theDefaultsCanGo() throws Exception {
+        Desktop d = app.desktop();
+        d.delete("HistogramW11\\RAM");
+        assertNull(d.find("HistogramW11\\RAM"));
+        assertEquals(8, d.placed.size());
+        assertEquals("an update doesn't bring it back", 8, new Desktop(app).placed.size());
+        d.delete("HistogramW11");
+        assertEquals(0, d.placed.size());
+        Desktop again = new Desktop(app);
+        assertEquals(0, again.placed.size() + again.all().size());
+        assertNull(again.newSuite());
+        File mine = new File(again.skinsDir(), "Mine/a.ini");
+        assertTrue(mine.getParentFile().mkdirs());
+        Files.write(mine.toPath(), "[M]\nMeter=String\nText=x".getBytes());
+        again.add("Mine", "a.ini");
+        again.startOver();
+        assertEquals(9, again.placed.size());
+        assertTrue("nothing else is touched", mine.isFile());
+        d.delete("");
+        d.delete("..\\..");
+        assertTrue(again.skinsDir().isDirectory() && app.getFilesDir().isDirectory());
+    }
+
+    @Test public void deletingInTheTree() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
+        ShadowLooper.idleMainLooper();
+        View v = a.getWindow().getDecorView();
+        v.findViewWithTag("HistogramW11/more").performClick();
+        ShadowLooper.idleMainLooper();
+        View sheet = dialog().getWindow().getDecorView();
+        save(draw(sheet, 960, 620), "folder");
+        assertNotNull(find(sheet, "Unload"));
+        find(sheet, "Delete").performClick();
+        ShadowLooper.idleMainLooper();
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertNotNull(find(v, "No skins in this folder"));
+        assertEquals(0, d.placed.size());
+    }
+
+    @Test public void typingIntoASkin() throws Exception {
+        Desktop d = app.desktop();
+        d.delete("HistogramW11");
+        File f = new File(d.skinsDir(), "Note/n.ini");
+        assertTrue(f.getParentFile().mkdirs());
+        Files.write(f.toPath(), "[E]\nMeter=TextEdit\nW=200\nH=30\nPlaceholderText=Type here\nMaxLength=20".getBytes());
+        Desktop.Placed p = d.add("Note", "n.ini");
+        d.tap(p.x * d.width + 5, p.y * d.height + 5);
+        Intent i = Shadows.shadowOf(app).getNextStartedActivity();
+        assertEquals(AskActivity.class.getName(), i.getComponent().getClassName());
+        AskActivity a = Robolectric.buildActivity(AskActivity.class, i).setup().get();
+        android.widget.EditText e = field(dialog().getWindow().getDecorView());
+        assertEquals("Type here", e.getHint().toString());
+        e.setText("milk and bread");
+        save(draw(dialog().getWindow().getDecorView(), 960, 700), "ask");
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("milk and bread", p.skin.shown("E"));
+        assertTrue(a.isFinishing());
+        assertEquals(0, d.questions.size());
+    }
+
+    @Test public void music() throws Exception {
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        File f = new File(d.skinsDir(), "Music/m.ini");
+        assertTrue(f.getParentFile().mkdirs());
+        Files.write(f.toPath(), "[P]\nMeasure=NowPlaying\nPlayerType=Title\n[M]\nMeter=String\nMeasureName=P".getBytes());
+        assertNull("nothing is asked for before a skin needs it", d.wantsMusic);
+        Desktop.Placed p = d.add("Music", "m.ini");
+        assertEquals("Music", d.wantsMusic);
+        assertEquals("–", p.skin.shown("M"));
+        d.setSuiteZoom("Music", 100);
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue(dialog().isShowing());
+        save(draw(dialog().getWindow().getDecorView(), 960, 900), "music");
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertTrue(Shadows.shadowOf(a).getNextStartedActivity().getAction().contains("NOTIFICATION_LISTENER"));
+        assertTrue("only once", d.prefs.getBoolean("musicAsked", false));
+    }
+
+    @Test public void releases() throws Exception {
+        String sha = "sha256:" + "ab".repeat(32), url = "https://api.github.com/repos/MikeLBN/drizzle/releases/assets/1";
+        Updater.Release r = Updater.parse("{\"tag_name\":\"v1.0.12\",\"assets\":[{\"name\":\"drizzle-1.0.12.apk\",\"url\":\"" + url + "\",\"digest\":\"" + sha + "\"}]}");
+        assertEquals(12, r.number);
+        assertEquals("1.0.12", r.version);
+        assertThrows(IOException.class, () -> Updater.parse("{\"tag_name\":\"v1.0.12\",\"assets\":[]}"));
+        assertThrows(IOException.class, () -> Updater.parse("{\"tag_name\":\"v1.0.12\",\"assets\":[{\"name\":\"a.apk\",\"url\":\"https://evil.example/a\",\"digest\":\"" + sha + "\"}]}"));
+    }
+}

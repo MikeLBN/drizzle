@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320 x 180 for the TV's home screen: the icon's bars and the name -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_back" />
+    <item android:drawable="@drawable/banner_front" />
+</layer-list>

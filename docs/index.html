@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drizzle: Rainmeter skins on Android</title>
+<meta name="description" content="Drizzle is a free, open source live wallpaper for Android that runs Rainmeter skins from their original files.">
+<meta name="theme-color" content="#0c1018">
+<meta property="og:title" content="Drizzle: Rainmeter skins on Android">
+<meta property="og:description" content="A free, open source live wallpaper that runs Rainmeter skins from their original files.">
+<meta property="og:image" content="https://mikelbn.github.io/drizzle/img/share.png">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root { --bg: #0c1018; --card: #141b28; --line: #263246; --text: #edf1f7; --soft: #a9b4c6; --sky: #a1c6ea; --violet: #9381ff; --orange: #e4793f; --sun: #f2c865; --leaf: #9abc76; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  a { color: var(--sky); }
+  img { display: block; max-width: 100%; height: auto; }
+  code { font: .9em "Cascadia Mono", Consolas, "Roboto Mono", monospace; color: var(--sun); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .top { background: linear-gradient(160deg, #263850 0%, #1c2440 45%, var(--bg) 100%); }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 18px 0; font-size: 15px; }
+  nav b { display: flex; align-items: center; gap: 10px; font-size: 18px; margin-right: auto; }
+  nav img { width: 30px; height: 30px; }
+  nav a { color: var(--soft); text-decoration: none; }
+  nav a:hover, nav a:focus { color: var(--text); }
+  .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 40px 60px; align-items: center; padding: 32px 0 72px; }
+  h1 { font-size: clamp(38px, 7vw, 62px); line-height: 1.08; font-weight: 600; letter-spacing: -.02em; margin: 0 0 18px; }
+  h2 { font-size: clamp(27px, 4.4vw, 36px); line-height: 1.2; font-weight: 600; margin: 0 0 10px; }
+  h3 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+  p { margin: 0 0 16px; }
+  .lead { font-size: 19px; color: var(--soft); max-width: 34em; }
+  .soft { color: var(--soft); }
+  .small { font-size: 14.5px; color: var(--soft); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 14px; }
+  .btn { padding: 12px 22px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; font-weight: 600; }
+  .btn:hover, .btn:focus { border-color: var(--sky); }
+  .btn.main { background: var(--sky); border-color: var(--sky); color: #0c1018; }
+  .btn.main:hover, .btn.main:focus { background: #c2dcf5; }
+  .phone { width: 330px; max-width: 88%; margin: 0 auto; border: 9px solid #05070b; border-radius: 42px; overflow: hidden; }
+  section { padding: 60px 0; border-top: 1px solid #1a2333; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; margin-top: 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+  .card p { margin: 0; color: var(--soft); font-size: 16px; }
+  .bar { width: 34px; height: 5px; border-radius: 3px; background: var(--sky); margin: 0 0 14px; }
+  .v { background: var(--violet); } .o { background: var(--orange); } .s { background: var(--sun); } .l { background: var(--leaf); }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 28px; margin-top: 30px; }
+  figure { margin: 0; }
+  figure img { border: 1px solid var(--line); border-radius: 18px; width: 100%; }
+  figcaption { margin-top: 10px; color: var(--soft); font-size: 15px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 48px; margin-top: 24px; }
+  ul, ol { margin: 0; padding-left: 1.2em; }
+  li { margin: 0 0 9px; }
+  li::marker { color: var(--sky); }
+  .no li::marker { color: var(--orange); }
+  footer { border-top: 1px solid #1a2333; padding: 34px 0 60px; }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <nav><b><img src="img/icon.png" width="30" height="30" alt="">Drizzle</b><a href="#works">What works</a><a href="#install">Install</a><a href="https://github.com/MikeLBN/drizzle">GitHub</a></nav>
+  <div class="hero">
+    <div>
+      <h1>Rainmeter skins on Android.</h1>
+      <p class="lead">Drizzle is a live wallpaper that reads Rainmeter's skin files as they are, with live data from your phone.</p>
+      <div class="buttons"><a class="btn main" href="https://github.com/MikeLBN/drizzle/releases/latest">Download the APK</a><a class="btn" href="https://github.com/MikeLBN/drizzle">Source code</a></div>
+      <p class="small">Free and open source. Android 9 or newer, about half a megabyte. No ads, no account, no tracking.</p>
+    </div>
+    <div><img class="phone" src="img/skins-tall.webp" width="1080" height="2526" alt="Example skins on a phone: a clock, the weather, a music player, system rings, the network and a note"></div>
+  </div>
+</div></div>
+
+<section><div class="wrap">
+  <h2>Your skins, not a remake of them</h2>
+  <p class="soft">Drizzle's engine is written after Rainmeter's own source code: the same options, formulas, fonts, positions and rounding.</p>
+  <div class="cards">
+    <div class="card"><div class="bar"></div><h3>Packages and folders</h3><p>Install <code>.rmskin</code> files, or point Drizzle at a folder of skins anywhere on the phone or a card.</p></div>
+    <div class="card"><div class="bar v"></div><h3>Live data</h3><p>Processor, memory, battery, network, storage, volume, brightness, what is playing, and web pages.</p></div>
+    <div class="card"><div class="bar o"></div><h3>Taps work</h3><p>Drag, pinch, tap and hold. Buttons, links, bangs and text fields do what the skin says.</p></div>
+    <div class="card"><div class="bar s"></div><h3>Layouts</h3><p>Save and load them in Rainmeter's own format. Horizontal and vertical can each have their own.</p></div>
+    <div class="card"><div class="bar l"></div><h3>Editor and log</h3><p>Change a skin on the phone, with syntax colors. Rainmeter's log and a debug mode say what went wrong.</p></div>
+    <div class="card"><div class="bar"></div><h3>Light</h3><p>Skins update only while they show. With the screen off nothing runs and nothing is fetched.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>In the app</h2>
+  <div class="shots">
+    <figure><img src="img/folders.webp" width="1080" height="2000" loading="lazy" alt="The skins in their folders"><figcaption>Rainmeter's folders. What Android can't do is amber, with the reason.</figcaption></figure>
+    <figure><img src="img/editor.webp" width="1080" height="2000" loading="lazy" alt="The editor with a skin file"><figcaption>The editor, with RainLexer's colors.</figcaption></figure>
+    <figure><img src="img/settings.webp" width="1080" height="2000" loading="lazy" alt="Settings"><figcaption>Permissions only where a skin needs one.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="works"><div class="wrap">
+  <h2>What works, and what doesn't</h2>
+  <div class="two">
+    <div><h3>Works</h3><ul>
+      <li>All the usual meters: String, Image, Bar, Line, Histogram, Shape, Roundline, Rotator, Bitmap, Button, TextEdit</li>
+      <li>Calc, Time, CPU, memory, network, drives, SysInfo, WebParser, NowPlaying, Loop and more</li>
+      <li>ActionTimer, InputText, FolderInfo, Ping, Quote, Power, WiFiStatus and volume, without their DLLs</li>
+      <li>Variables, styles, formulas, actions, groups, containers, bangs, fonts</li>
+      <li>Android TV, with a remote and as a screensaver</li></ul></div>
+    <div><h3>Doesn't</h3><ul class="no">
+      <li>Lua scripts: not planned</li>
+      <li>Other plugins: DLLs are Windows programs</li>
+      <li>AudioLevel: Android would want the microphone permission for it</li>
+      <li>What only Windows has: Registry, Recycle Bin, other programs' processes and windows</li>
+      <li>Drive read and write speeds: Android hides them, so skins show “–”. Drizzle never makes up a number</li></ul></div>
+  </div>
+  <p class="small" style="margin-top:18px">The whole list is in the <a href="https://github.com/MikeLBN/drizzle#what-works">README</a>.</p>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2>Install</h2>
+  <ol style="margin-top:18px">
+    <li>On the phone, open the <a href="https://github.com/MikeLBN/drizzle/releases/latest">newest release</a> and download <code>drizzle-1.0.N.apk</code>.</li>
+    <li>Open the file. Android asks once to allow installs from your browser.</li>
+    <li>Open Drizzle and tap <b>Set wallpaper</b>.</li>
+    <li>Tap <b>Skins</b>, then <b>Install</b> for a package or <b>Folder</b> for your own skins. A default suite is there to start with.</li>
+  </ol>
+  <p class="soft" style="margin-top:18px">New versions show up in the app. Nothing is installed until you tap Install.</p>
+</div></section>
+
+<footer><div class="wrap small">
+  <p><b>Drizzle is not an official Rainmeter project.</b> The Rainmeter Team didn't make it and doesn't support it. Its engine follows the source code of <a href="https://www.rainmeter.net">Rainmeter</a>, and its editor that of RainLexer. Like them it is under the <a href="https://github.com/MikeLBN/drizzle/blob/main/LICENSE">GNU GPL v2</a>.</p>
+  <p>Made by Claude, Anthropic's AI model, directed by MikeLBN. Provided as is, without warranty or liability of any kind. Not an official product of Anthropic.</p>
+  <p>The pictures show example skins with sample data. Names and trademarks belong to their owners. This page has no scripts, cookies or trackers.</p>
+</div></footer>
+</body>
+</html>

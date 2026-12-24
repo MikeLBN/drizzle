@@ -1,0 +1,119 @@
+name: build
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.3
+
+      # Android's own code for the tests, 150 MB: kept between runs, and fetched with retries
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.14.1-sdk34
+
+      - name: Get Android for the tests
+        run: |
+          v=14-robolectric-10818077-i7
+          d=~/.m2/repository/org/robolectric/android-all-instrumented/$v
+          [ -f "$d/android-all-instrumented-$v.jar" ] && exit 0
+          mkdir -p "$d" && cd "$d"
+          for e in pom jar jar.sha512; do
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 5 -o "/tmp/f.$e" "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.$e"
+          done
+          echo "$(cut -c1-128 /tmp/f.jar.sha512)  /tmp/f.jar" | sha512sum -c
+          for e in pom jar.sha512 jar; do mv "/tmp/f.$e" "android-all-instrumented-$v.$e"; done
+
+      # Rainmeter's own skins, only to test with: they aren't part of this repository or of the app
+      - name: Get illustro for the tests
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/rainmeter/rainmeter /tmp/rainmeter
+          git -C /tmp/rainmeter sparse-checkout set Build/Skins/illustro
+
+      # releases go on after 1.0.30
+      - name: Number this build
+        run: echo "DRIZZLE_NUMBER=$((GITHUB_RUN_NUMBER + 30))" >> "$GITHUB_ENV"
+
+      # only releases are signed with Drizzle's key, everything else with a test key
+      - name: Get the signing key
+        if: github.ref == 'refs/heads/main'
+        env:
+          KEY: ${{ secrets.SIGNING_KEY }}
+          PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::The secret SIGNING_KEY is missing"; exit 1; }
+          [ -n "$PASSWORD" ] || { echo "::error::The secret SIGNING_PASSWORD is missing"; exit 1; }
+          f="$RUNNER_TEMP/drizzle.jks"
+          printf %s "$KEY" | base64 -di > "$f" || { echo "::error::SIGNING_KEY isn't the key file as Base64 text"; exit 1; }
+          PASSWORD="$(printf %s "$PASSWORD" | tr -d '\r\n')"
+          keytool -list -keystore "$f" -storepass:env PASSWORD -alias drizzle > /dev/null 2>&1 || { echo "::error::SIGNING_KEY can't be opened with SIGNING_PASSWORD"; exit 1; }
+          echo "DRIZZLE_KEY_FILE=$f" >> "$GITHUB_ENV"
+
+      - name: Test and build the APK
+        id: build
+        env:
+          ILLUSTRO: /tmp/rainmeter/Build/Skins/illustro
+          DRIZZLE_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.SIGNING_PASSWORD || '' }}
+        run: |
+          set -o pipefail
+          export DRIZZLE_KEY_PASSWORD="$(printf %s "$DRIZZLE_KEY_PASSWORD" | tr -d '\r\n')"
+          gradle testReleaseUnitTest lintRelease assembleRelease --no-daemon --continue 2>&1 | tee build.log
+
+      # Android only takes an update that is signed like the installed app. This is the key's public fingerprint
+      - name: Check that it can update the installed app
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          s=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          "$s" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee certs.txt
+          grep -q "SHA-256 digest: 2ad71532d9d2cf04bd90361e7287a55079a8355b7e50def60c826e8c6e027b45" certs.txt || { echo "::error::Signed with another key"; exit 1; }
+
+      - name: Name the APK
+        if: success() && github.ref == 'refs/heads/main'
+        run: |
+          mkdir out
+          cp app/build/outputs/apk/release/app-release.apk "out/drizzle-1.0.${{ env.DRIZZLE_NUMBER }}.apk"
+          ls -la out
+
+      - name: Publish a release (download it on the phone from the Releases page)
+        if: success() && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ env.DRIZZLE_NUMBER }}
+          name: Drizzle 1.0.${{ env.DRIZZLE_NUMBER }}
+          body: |
+            Download **drizzle-1.0.${{ env.DRIZZLE_NUMBER }}.apk** on the phone and open it to install or update.
+            Built from ${{ github.sha }}.
+          files: out/*.apk
+          make_latest: true
+
+      # the result, the end of the build log and the test pictures, kept on the ci-log branch
+      - name: Keep the build log
+        if: always()
+        run: |
+          result="${{ steps.build.outcome }}"
+          mkdir -p /tmp/log && cd /tmp/log
+          git init -q && git checkout -q -b ci-log
+          { echo "run ${{ github.run_number }} · ${{ github.sha }} · $result"; echo; grep -E "^e: |error:|FAILURE|What went wrong|FAILED|BUILD (SUCCESSFUL|FAILED)|Error:" -A8 "$GITHUB_WORKSPACE/build.log" | head -500; echo; echo "---- last lines ----"; tail -20 "$GITHUB_WORKSPACE/build.log"; } > result.txt || true
+          cp "$GITHUB_WORKSPACE"/app/build/pictures/*.png "$GITHUB_WORKSPACE"/app/build/*.txt . 2>/dev/null || true
+          ls -la "$GITHUB_WORKSPACE"/app/build/outputs/apk/release/ >> result.txt 2>/dev/null || true
+          git add .
+          git -c user.name=ci -c user.email=ci@drizzle commit -q -m "run ${{ github.run_number }}: $result"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-log

@@ -1,0 +1,9 @@
+HistogramW11\Time|skin.ini
+HistogramW11\UpTime|username.ini
+HistogramW11\Battery|skin.ini
+HistogramW11\CPU|skin.ini
+HistogramW11\RAM|skin.ini
+HistogramW11\NET|WiFi.ini
+HistogramW11\Drive|skin.ini
+HistogramW11\Volume|skin.ini
+HistogramW11\Backlight|skin.ini
