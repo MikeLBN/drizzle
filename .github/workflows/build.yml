@@ -3,6 +3,8 @@ name: build
 on:
   push:
     branches: [main, dev]
+    # text and pictures alone make no new version
+    paths-ignore: ['wiki/**', 'docs/**', 'README.md']
   workflow_dispatch:
 
 permissions:
