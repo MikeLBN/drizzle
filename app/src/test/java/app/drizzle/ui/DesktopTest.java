@@ -474,7 +474,7 @@ public class DesktopTest {
         // the card is out: the picture stays, there is one line in the log, and it goes on when the card is back
         File gone = new File(app.getCacheDir(), "Gone");
         assertTrue(dir.renameTo(gone));
-        for (int i = 0; i < 3; i++) { g.next(); until(() -> g.due() > 0 && g.problem() != null); }
+        for (int i = 0; i < 3; i++) { g.next(); until(() -> !g.busy()); }
         assertEquals("This folder isn't there now", g.problem());
         assertEquals(0xFFFFFF00, middle(g));
         int lines = 0;

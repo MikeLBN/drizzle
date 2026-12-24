@@ -159,6 +159,7 @@ public final class Background {
 
     int count() { return slides == null ? 0 : slides.count(); }
     String problem() { return problem; }
+    boolean busy() { return busy; }
     boolean fading() { return before != null; }
 
     /** Milliseconds until there is something to do. */

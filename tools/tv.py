@@ -13,8 +13,10 @@ def go(text, tries=45):
     for i in range(tries):
         nodes = screen()
         to = find(text, nodes)
-        now = [n for n in nodes if n.get("focused") == "true" and "View" in n.get("class", "") and n.get("bounds") != "[0,0][1920,1080]" and "GridView" not in n["class"]]
-        at = now[-1] if now else next((n for n in nodes if n.get("selected") == "true"), None)
+        now = [n for n in nodes if n.get("focused") == "true" and n["bounds"] != "[0,0][1920,1080]"]
+        at = now[-1] if now else None
+        if at and re.search("GridView|ListView", at["class"]):
+            at = next((n for n in nodes if n.get("selected") == "true"), None)
         if to and at:
             (x, y), (tx, ty) = middle(at), middle(to)
             if at["bounds"] == to["bounds"] or named(at) == named(to):
