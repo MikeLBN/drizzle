@@ -64,7 +64,7 @@ public class DesktopTest {
             assertTrue("fits across", p.x * d.width + p.shownWidth() < d.width);
         }
         assertTrue("all fit on the screen", bottom < d.height);
-        assertEquals(16, d.all().size());
+        assertEquals(16 + 6, d.all().size());
     }
 
     @Test public void theLayoutStays() {
@@ -433,28 +433,27 @@ public class DesktopTest {
         assertEquals("ethernet.ini", d.find("HistogramW11\\NET").file);
     }
 
-    /** Several suites, for the README and the website. */
-    @Test public void picturesOfTheApp() throws Exception {
+    /** A suite that comes with an update waits in the list, and nothing on the screen changes. */
+    @Test public void aNewDefaultSuite() throws Exception {
         Desktop d = app.desktop();
-        d.setSuiteZoom("Samples", 280);
-        PackageTest.samples(d.skinsDir());
-        File x = new File(d.skinsDir(), "Old PC/Bin");
-        assertTrue(x.mkdirs());
-        Files.write(new File(x, "bin.ini").toPath(), "[A]\nMeasure=RecycleManager\n[M]\nMeter=String\nText=x".getBytes());
-        for (Desktop.Placed p : new java.util.ArrayList<>(d.placed)) d.remove(p);
-        for (String s : new String[]{"Clock", "Weather", "Music", "Note"}) assertNotNull(d.add("Samples\\" + s, s + ".ini").skin);
-        for (java.util.Map.Entry<String, java.util.List<String>> e : d.all().entrySet()) for (String f : e.getValue()) d.look(e.getKey(), f);
-        SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
-        ShadowLooper.idleMainLooper();
-        View v = a.getWindow().getDecorView();
-        for (String s : new String[]{"Old PC", "Bin", "Clock", "Music", "Weather"}) { find(v, s); v.findViewWithTag(s.equals("Bin") ? "Old PC\\Bin" : s.equals("Old PC") ? s : "Samples\\" + s).performClick(); ShadowLooper.idleMainLooper(); }
-        save(draw(v, 1080, 2000), "folders");
-        Intent i = new Intent();
-        d.run(null, "S:\\Skins\\Samples\\Weather\\Weather.ini", "");
-        i = Shadows.shadowOf(app).getNextStartedActivity();
-        View e = Robolectric.buildActivity(EditActivity.class, i).setup().get().getWindow().getDecorView();
-        draw(e, 1080, 2000);
-        save(draw(e, 1080, 2000), "editing");
+        assertEquals("only HistogramW11 is on the screen at first", 9, d.placed.size());
+        d.delete("Drizzle");
+        d.delete("HistogramW11\\RAM");
+        assertEquals("deleted is deleted", 0, new Desktop(app).all().keySet().stream().filter(s -> s.startsWith("Drizzle")).count());
+        app.getSharedPreferences("drizzle", 0).edit().remove("suites").apply();     // as an older version left it
+        Desktop again = new Desktop(app);
+        allShow(again, 8);
+        assertEquals(6, again.all().keySet().stream().filter(s -> s.startsWith("Drizzle")).count());
+        assertTrue(!again.all().containsKey("HistogramW11\\RAM"));
+        Desktop.Placed p = again.add("Drizzle\\Weather", "");
+        assertEquals("Tap to choose your city", p.skin.shown("Ask"));
+        for (String s : new String[]{"Clock", "Music", "System", "Network", "Note"}) assertNotNull(s, again.add("Drizzle\\" + s, "").skin);
+        again.placed.removeIf(o -> o.config.startsWith("HistogramW11"));
+        assertNotNull(again.newSuite());
+        again.adapt("Drizzle", again.fitZoom("Drizzle"));
+        Bitmap b = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888);
+        again.draw(new Canvas(b));
+        save(b, "drizzle-fits");
     }
 
     @Test public void layouts() throws Exception {
@@ -757,7 +756,7 @@ public class DesktopTest {
         d.delete("HistogramW11");
         assertEquals(0, d.placed.size());
         Desktop again = new Desktop(app);
-        assertEquals(0, again.placed.size() + again.all().size());
+        assertEquals(6, again.placed.size() + again.all().size());
         assertNull(again.newSuite());
         File mine = new File(again.skinsDir(), "Mine/a.ini");
         assertTrue(mine.getParentFile().mkdirs());
@@ -777,6 +776,7 @@ public class DesktopTest {
         SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
         View v = a.getWindow().getDecorView();
+        d.delete("Drizzle");
         v.findViewWithTag("HistogramW11/more").performClick();
         ShadowLooper.idleMainLooper();
         View sheet = dialog().getWindow().getDecorView();

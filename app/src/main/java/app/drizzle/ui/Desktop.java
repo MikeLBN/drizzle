@@ -111,10 +111,7 @@ public final class Desktop implements Host {
             if (folder != null) tellFonts();
             checkFonts(null);
         }
-        if (!ownSkins().isDirectory()) {
-            ownSkins().mkdirs();
-            defaults(ownSkins());
-        }
+        unpackDefaults();
         if (prefs.contains("layout")) { old = !prefs.contains("arranged"); fromOneSize(); load(); } else firstLayout();
     }
 
@@ -136,12 +133,35 @@ public final class Desktop implements Host {
 
     // ---- the skins that come with the app
 
-    /** Unpacks them. This happens once, so what the user changes or deletes stays that way after an update. */
-    private void defaults(File to) {
+    /** Each suite is unpacked once, so what the user changes or deletes stays that way. One that came with an update waits in the list. */
+    private void unpackDefaults() {
+        // up to 1.0.36 there was one, and nothing said that it had been unpacked
+        Set<String> had = new java.util.HashSet<>(prefs.getStringSet("suites", ownSkins().isDirectory() ? Set.of("HistogramW11") : Set.of())), has = new java.util.HashSet<>(had);
+        ownSkins().mkdirs();
         try {
-            String[] all = c.getAssets().list("Defaults");
-            if (all != null) for (String n : all) if (n.endsWith(".zip")) try (InputStream in = c.getAssets().open("Defaults/" + n); app.drizzle.engine.Package p = open(in)) { p.install(to, layouts.dir); }
+            for (String n : defaults()) if (has.add(suiteOf(n)) && !new File(ownSkins(), suiteOf(n)).exists()) unpack(n, ownSkins());
         } catch (IOException e) { log.error("", "Can't unpack the skins: " + e.getMessage()); }
+        if (!has.equals(had)) prefs.edit().putStringSet("suites", has).apply();
+    }
+
+    /** A suite is a .zip file or a folder. */
+    private List<String> defaults() throws IOException {
+        List<String> l = new ArrayList<>();
+        String[] all = c.getAssets().list("Defaults");
+        if (all != null) for (String n : all) if (!n.endsWith(".txt")) l.add(n);
+        return l;
+    }
+    private static String suiteOf(String name) { return name.endsWith(".zip") ? name.substring(0, name.length() - 4) : name; }
+
+    private void unpack(String name, File to) throws IOException {
+        if (name.endsWith(".zip")) try (InputStream in = c.getAssets().open("Defaults/" + name); app.drizzle.engine.Package p = open(in)) { p.install(to, layouts.dir); }
+        else unpackAsset("Defaults/" + name, new File(to, name));
+    }
+    private void unpackAsset(String from, File to) throws IOException {
+        String[] in = c.getAssets().list(from);
+        if (in == null || in.length == 0) { try (InputStream i = c.getAssets().open(from)) { Ini.save(to, Ini.bytes(i)); } return; }
+        if (!to.isDirectory() && !to.mkdirs()) throw new IOException("Can't create " + to.getName());
+        for (String n : in) unpackAsset(from + "/" + n, new File(to, n));
     }
 
     /** Which of them are on the screen at first, from top to bottom: config and file. */
@@ -158,7 +178,7 @@ public final class Desktop implements Host {
         File fresh = new File(c.getCacheDir(), "Defaults");
         empty(fresh);
         fresh.mkdirs();
-        try { defaults(fresh); copy(fresh, ownSkins()); } finally { empty(fresh); }
+        try { for (String n : defaults()) unpack(n, fresh); copy(fresh, ownSkins()); } finally { empty(fresh); }
         looks.clear();
         firstLayout();
     }

@@ -35,9 +35,6 @@ public class PackageTest {
     static final String INI = "[rmskin]\nName=My Suite\nAuthor=Me\nVersion=1.2\nLoadType=Skin\nLoad=My\\A\\a.ini\nVariableFiles=My\\@Resources\\v.inc | My\\none.inc\n";
     private String read(String p) throws IOException { return new String(Files.readAllBytes(new File(skins, p).toPath()), StandardCharsets.UTF_8); }
 
-    /** The skins written for the pictures. */
-    public static void samples(File to) throws Exception { File f = new File("src/test/skins"); SamplesTest.copy(f.exists() ? f : new File("app/src/test/skins"), to); }
-
     @Test public void installsAndUpdates() throws Exception {
         for (int i = 1; i < 3; i++) try (Package p = new Package(pack(true, "RMSKIN.ini", INI, "RMSKIN.bmp", "x", "Skins/My/A/a.ini", "version " + i, "Skins\\My\\@Resources\\v.inc", "[Variables]\nX=1\nNew=" + i,
                 "Layouts/L/Rainmeter.ini", "[My\\A]\nActive=1", "Plugins/64bit/Foo.dll", "MZ", "Addons/a.exe", "MZ", "Skins/@Vault/x.dll/y", "MZ"))) {
