@@ -46,6 +46,7 @@ public class TvTest {
     private static void key(DeskView v, int code) { v.onKeyDown(code, new KeyEvent(KeyEvent.ACTION_DOWN, code)); ShadowLooper.idleMainLooper(); }
 
     @Test public void remote() throws Exception {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         Desktop d = app.desktop();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         View v = a.getWindow().getDecorView();

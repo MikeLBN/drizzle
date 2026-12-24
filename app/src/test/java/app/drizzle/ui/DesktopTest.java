@@ -505,7 +505,7 @@ public class DesktopTest {
         ShadowLooper.idleMainLooper();
         android.app.Dialog b = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         View w = b.getWindow().getDecorView();
-        until(() -> find(w, "4 pictures") != null);
+        until(() -> find(w, "5 pictures") != null);
         for (int i = 0; i < 15; i++) { draw(w, 1080, 2400); Thread.sleep(20); ShadowLooper.idleMainLooper(); }
         save(draw(w, 1080, 2400), "browser");
         find(w, "Use this folder").performClick();
