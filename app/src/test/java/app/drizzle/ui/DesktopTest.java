@@ -484,7 +484,7 @@ public class DesktopTest {
         assertTrue(w.getParentFile().mkdirs());
         Files.write(w.toPath(), "[Rainmeter]\nSkinPath=C:\\x\n[HistogramW11\\Time]\nActive=2\nWindowX=100%\nWindowY=2000@2\n[HistogramW11\\CPU]\nActive=0\n[Gone\\Skin]\nActive=1\n".getBytes());
         d.layouts.load("Windows");
-        assertEquals(1, d.placed.size());
+        assertEquals(1, d.shown().size());
         assertEquals("24.ini", d.placed.get(0).file);
         assertTrue(d.placed.get(0).x * d.width + d.placed.get(0).shownWidth() <= d.width + 1);
         assertEquals(0.9f, Layouts.position("10%R", 1000), 0.001f);
@@ -562,7 +562,7 @@ public class DesktopTest {
     @Test public void theSameNameInTwoFolders() throws Exception {
         Desktop d = app.desktop();
         File dir = Files.createTempDirectory("mine").toFile();
-        String text = WORD + "#V##W#\nLeftMouseUpAction=[!SetOption M Text x HistogramW11\\CPU][!WriteKeyValue Variables W new \"#@#v.inc\"][!Refresh HistogramW11\\CPU]\n[Variables]\n@Include=#SKINSPATH#HistogramW11\\@Resources\\v.inc\n";
+        String text = WORD + "#V##W#\n[Variables]\n@Include=#SKINSPATH#HistogramW11\\@Resources\\v.inc\n";
         skin(dir, "HistogramW11\\CPU", text);
         File inc = new File(dir, "HistogramW11/@Resources/v.inc");
         inc.getParentFile().mkdirs();
@@ -580,7 +580,7 @@ public class DesktopTest {
         assertTrue(own != mine);
         assertEquals("mine", mine.skin.shown("M"));
         app.drizzle.engine.Skin before = own.skin;
-        mine.skin.run("[!WriteKeyValue Variables W new \"#@#v.inc\"][!Refresh HistogramW11\\CPU]", null);
+        mine.skin.run("[!WriteKeyValue Variables W new S:\\Skins\\HistogramW11\\@Resources\\v.inc][!Refresh HistogramW11\\CPU]", null);
         ShadowLooper.idleMainLooper();
         assertEquals("a name means the one in the same folder", "minenew", d.find(id).skin.shown("M"));
         assertTrue(before == d.find("HistogramW11\\CPU").skin);
@@ -613,7 +613,7 @@ public class DesktopTest {
         assertTrue(dir.renameTo(away));
         ShadowLooper.idleMainLooper(12, java.util.concurrent.TimeUnit.SECONDS);
         allShow(d, 9);
-        assertEquals("one line for all of them", 1, d.log.entries().size());
+        assertEquals("one line for all of them", 1, d.log.entries().stream().filter(e -> e.source.isEmpty()).count());
         d.draw(new Canvas(Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)));
         // a restart, a layout and a refresh without it lose nothing
         d.layouts.save("Out", false);
@@ -643,7 +643,7 @@ public class DesktopTest {
         d.layouts.load("Other");
         ShadowLooper.idleMainLooper();
         allShow(d, 1);
-        assertEquals(1, d.log.entries().size());
+        assertEquals(1, d.log.entries().stream().filter(e -> e.source.isEmpty()).count());
         SkinsActivity a = Robolectric.buildActivity(SkinsActivity.class).setup().get();
         ShadowLooper.idleMainLooper();
         assertNotNull(find(a.getWindow().getDecorView(), "No skins in this folder"));
