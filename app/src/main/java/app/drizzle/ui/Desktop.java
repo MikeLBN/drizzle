@@ -150,7 +150,8 @@ public final class Desktop implements Host {
         List<String> l = new ArrayList<>();
         try {
             String[] all = c.getAssets().list("Defaults");
-            if (all != null) for (String n : all) if (!n.endsWith(".txt")) l.add(n);
+            // the tests' Android lists the files below too
+            if (all != null) for (String n : all) { n = n.replaceFirst("/.*", ""); if (!n.endsWith(".txt") && !l.contains(n)) l.add(n); }
         } catch (IOException e) { log.error("", "Can't list the default skins: " + e.getMessage()); }
         return l;
     }
@@ -162,10 +163,9 @@ public final class Desktop implements Host {
     }
     private void unpackAsset(String from, File to) throws IOException {
         // a folder can't be opened
-        try (InputStream i = c.getAssets().open(from)) { Ini.save(to, Ini.bytes(i)); return; } catch (java.io.FileNotFoundException e) { /* so it is one */ }
+        try (InputStream i = c.getAssets().open(from)) { to.getParentFile().mkdirs(); Ini.save(to, Ini.bytes(i)); return; } catch (java.io.FileNotFoundException e) { /* so it is one */ }
         String[] in = c.getAssets().list(from);
         if (in == null || in.length == 0) throw new IOException("Can't read " + from);
-        if (!to.isDirectory() && !to.mkdirs()) throw new IOException("Can't create " + to.getName());
         for (String n : in) unpackAsset(from + "/" + n, new File(to, n));
     }
 
