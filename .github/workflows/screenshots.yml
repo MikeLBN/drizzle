@@ -1,0 +1,55 @@
+name: screenshots
+
+# The pictures in the README and on the website: the released APK, installed on Android's emulator and used by hand, so to say.
+# Nothing in them is drawn by anything else. They end up on the branch "screenshots"
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths: ['tools/screenshots.py', '.github/workflows/screenshots.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Get the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download --pattern '*.apk' --dir apk && ls -la apk
+
+      - name: Start a phone
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-34;google_apis;x86_64"
+          (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n phone -k "$image" -d pixel_6 --force
+          printf 'hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nhw.ramSize=4096\n' >> "$HOME/.android/avd/phone.avd/config.ini"
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 300 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+
+      - name: Take the pictures
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p shots
+          python3 tools/screenshots.py apk/*.apk shots
+
+      - name: Keep them
+        if: always()
+        run: |
+          cp emulator.log shots/ || true
+          cd shots
+          git init -q && git checkout -q -b screenshots && git add .
+          git -c user.name=ci -c user.email=ci@drizzle commit -q -m "Screenshots, run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screenshots
