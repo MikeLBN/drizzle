@@ -278,4 +278,56 @@ public class CompatTest {
         assertNull(s.measure("Z"));
         assertEquals(3, s.messages().size());
     }
+
+    /** Buttons as media skins on Windows have them. */
+    @Test public void buttonsOfMediaSkins() throws Exception {
+        String key = "[K]\nMeasure=Plugin\nPlugin=MediaKey\n[T]\nMeasure=Plugin\nPlugin=NowPlaying\nPlayerName=Spotify\nPlayerType=Title\n";
+        String box = "Meter=Image\nW=40\nH=40\nSolidColor=255,255,255\n";
+        // another picture under the mouse, by showing another meter
+        Skin s = d.write(key + "[Play]\n" + box + "MouseOverAction=[!HideMeter Play][!ShowMeter Play2][!Redraw]\nLeftMouseUpAction=[!CommandMeasure K PlayPause]\n"
+                + "[Play2]\n" + box + "Hidden=1\nMouseLeaveAction=[!ShowMeter Play][!HideMeter Play2][!Redraw]\nLeftMouseUpAction=[!CommandMeasure K PlayPause]\n"
+                // a glow behind it, which does nothing itself
+                + "[Glow]\n" + box + "X=100\nHidden=1\n[Next]\n" + box + "X=100\nMouseOverAction=[!ShowMeter Glow][!Redraw]\nMouseLeaveAction=[!HideMeter Glow]\nLeftMouseDownAction=!RainmeterPluginBang \"K NextTrack\"\n"
+                + "[Back]\n" + box + "X=200\nLeftMouseUpAction=[!PluginBang K PrevTrack]\n");
+        s.update();
+        assertTrue(s.tap(20, 20));
+        assertTrue(s.tap(20, 20));
+        assertTrue(s.tap(120, 20));
+        assertTrue(s.tap(220, 20));
+        assertEquals("[key playpause, key playpause, key nexttrack, key prevtrack]", d.phone.player.done.toString());
+        assertTrue(said(), said().contains("PlayPause: done"));
+        d.settle(3000);
+        assertTrue(said(), said().contains("NextTrack: nothing changed after it"));
+        // a cover that brings the buttons to light: that tap wasn't for the player
+        d.phone.player.done.clear();
+        s = d.write(key + "[Cover]\nMeter=Image\nW=200\nH=200\nSolidColor=9,9,9\nMouseOverAction=[!ShowMeter Play]\nLeftMouseUpAction=[!CommandMeasure K Stop]\n[Play]\n" + box + "X=80\nY=80\nHidden=1\nLeftMouseUpAction=[!CommandMeasure K PlayPause]\n");
+        s.update();
+        assertTrue(s.tap(100, 100));
+        assertEquals("[]", d.phone.player.done.toString());
+        assertTrue(s.tap(100, 100));
+        assertEquals("[key playpause]", d.phone.player.done.toString());
+    }
+
+    @Test public void drizzleIgnore() throws Exception {
+        d.put("more.inc", "[FromFile]\nMeter=String\nText=no\n".getBytes());
+        String rest = "[Variables]\nOnly=Second\n[Metadata]\nName=x\n[Second]\nMeasure=Plugin\nPlugin=SomeWindows.dll\n[Look]\nX=30\n@Include=more.inc\n"
+                + "[A]\nMeter=String\nMeterStyle=Look\nText=a\nLeftMouseUpAction=[!UpdateMeasure Second][!HideMeter B][!SetOption B Text y][!ToggleMeter Nowhere]\n"
+                + "[B]\nMeter=String\nMeasureName=Second\nX=5r\n[C]\nMeter=String\nText=c\nX=0r\n[Sum]\nMeasure=Calc\nFormula=Second + 1\n";
+        d.put("list.inc", "[Rainmeter]\nDrizzleIgnore=#Only#|[Look] | b | Variables | Typo\n".getBytes());
+        Skin s = d.write("[Rainmeter]\nUpdate=1000\nDrizzleIgnore=#Only#|[Look] | b | Variables | Typo\n" + rest);
+        s.update();
+        assertEquals("[Rainmeter, Variables, Metadata, A, C, Sum]", s.parser.sections.toString());
+        assertEquals("Second", s.parser.variable("Only"));
+        assertEquals(0, s.meter("A").x(false));
+        assertEquals("[]", s.messages().toString());
+        s.run(s.meter("A").mouse.get(Mouse.Touch.CLICK), s.meter("A"));
+        assertEquals("only what isn't left out is a problem: " + s.messages(), 1, s.messages().size());
+        assertTrue(said(), said().contains("left out Second, Look, b") && said().contains("there is no section Typo") && said().contains("a skin needs Variables"));
+        assertEquals("nothing left that Android can't do", "[]", Skin.look(d, d.files, "Test", "t.ini").missing.toString());
+        // the list in a file of its own, and with commas
+        s = d.write("[Rainmeter]\nUpdate=1000\n@Include=list.inc\n" + rest);
+        assertEquals("[Rainmeter, Variables, Metadata, A, C, Sum]", s.parser.sections.toString());
+        s = d.write("[Rainmeter]\nDrizzleIgnore=Second, Look, B,Sum\n" + rest);
+        assertEquals("[Rainmeter, Variables, Metadata, A, C]", s.parser.sections.toString());
+    }
 }

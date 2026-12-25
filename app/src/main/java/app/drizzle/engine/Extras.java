@@ -263,13 +263,14 @@ final class Extras {
     }
 
     /** The keys of a keyboard for music and volume, by the names of MediaKey and of !SendKey. False when there is no such key. */
-    static boolean key(Phone p, String name) {
+    static boolean key(Skin s, String at, String name) {
+        Phone p = s.phone();
         String k = Text.low(name.trim());
         switch (k.startsWith("media") ? k.substring(5) : k) {
-            case "nexttrack": p.music().key("nexttrack"); return true;
-            case "prevtrack": p.music().key("prevtrack"); return true;
-            case "stop": p.music().key("stop"); return true;
-            case "playpause": p.music().key("playpause"); return true;
+            case "nexttrack": said(s, at, name.trim(), () -> p.music().key("nexttrack")); return true;
+            case "prevtrack": said(s, at, name.trim(), () -> p.music().key("prevtrack")); return true;
+            case "stop": said(s, at, name.trim(), () -> p.music().key("stop")); return true;
+            case "playpause": said(s, at, name.trim(), () -> p.music().key("playpause")); return true;
             case "volumemute": p.setMuted(!p.muted()); return true;
             case "volumeup": p.setVolume(Math.min(100, p.volume() + 7)); return true;
             case "volumedown": p.setVolume(Math.max(0, p.volume() - 7)); return true;
@@ -277,10 +278,26 @@ final class Extras {
         return false;
     }
 
+    /** Runs a command for the player, and writes into the log where it went and whether anything came of it. */
+    private static void said(Skin s, String at, String command, Runnable run) {
+        Music m = s.phone().music();
+        boolean on = m.allowed(), sounds = m.sounding();
+        int state = m.state(), tracks = m.tracks(), position = m.position();
+        run.run();
+        String to = m.to();
+        s.notice(at, command + ": " + to);
+        s.host.later(() -> {
+            if (!s.alive()) return;
+            boolean same = on ? m.state() == state && m.tracks() == tracks && Math.abs(m.position() - position - (state == 1 ? 2 : 0)) <= 2 : m.sounding() == sounds;
+            // without access only play and pause can be told apart
+            if (same && (on || Text.low(command).matches(".*(play|pause|stop).*"))) s.notice(at, command + ": nothing changed after it");
+        }, 2500);
+    }
+
     static final class MediaKey extends Measure {
         MediaKey(Skin s, String n) { super(s, n); }
         @Override void measure() {}
-        @Override void command(String c) { if (!key(skin.phone(), c)) skin.error(name, "Unknown command: " + c); }
+        @Override void command(String c) { if (!key(skin, name, c)) skin.error(name, "Unknown command: " + c); }
     }
 
     /**
@@ -386,15 +403,15 @@ final class Extras {
             // without access the keys of a headset still work
             if (!m.allowed()) {
                 String key = what.equals("play") || what.equals("pause") ? what : what.equals("playpause") || what.equals("toggleplay") ? "playpause" : what.equals("next") ? "nexttrack" : what.equals("previous") ? "prevtrack" : what.equals("stop") ? "stop" : null;
-                if (key != null) { m.key(key); return; }
+                if (key != null) { String k = key; said(skin, name, c.trim(), () -> m.key(k)); return; }
             }
             switch (what) {
-                case "play": m.play(); return;
-                case "pause": m.pause(); return;
-                case "playpause": case "toggleplay": if (m.state() == 1) m.pause(); else if (m.active()) m.play(); else m.key("playpause"); return;
-                case "next": m.next(); return;
-                case "previous": m.previous(); return;
-                case "stop": m.stop(); return;
+                case "play": said(skin, name, c.trim(), m::play); return;
+                case "pause": said(skin, name, c.trim(), m::pause); return;
+                case "playpause": case "toggleplay": said(skin, name, c.trim(), () -> { if (m.state() == 1) m.pause(); else if (m.active()) m.play(); else m.key("playpause"); }); return;
+                case "next": said(skin, name, c.trim(), m::next); return;
+                case "previous": said(skin, name, c.trim(), m::previous); return;
+                case "stop": said(skin, name, c.trim(), m::stop); return;
                 case "openplayer": case "toggleplayer": m.open(); return;
                 case "closeplayer": m.stop(); return;
                 case "setposition": m.seek((int) Math.max(0, Math.min(m.duration(), (more ? m.position() : 0) + n * m.duration() / 100))); return;

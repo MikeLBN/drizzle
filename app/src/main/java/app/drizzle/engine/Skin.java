@@ -142,6 +142,7 @@ public final class Skin {
 
     private void problem(Log.Level l, String section, String m) {
         if (looking) return;
+        if (!parser.ignored.isEmpty() && parser.aboutIgnored(m)) { debug(section, m + " (DrizzleIgnore)"); return; }
         if (logged.size() < 100) logged.add(section == null ? m : "[" + section + "] " + m);
         host.log().add(l, source(section), m, false);
     }
@@ -412,9 +413,24 @@ public final class Skin {
             Mouse.Touch t = px < left + wide / 3 ? Mouse.Touch.SCROLL_DOWN : px >= left + wide - wide / 3 ? Mouse.Touch.SCROLL_UP : null;
             if (t != null && (all ? mouse : wheel.mouse).has(t)) return act(t, px, py);
         }
-        if (hover(px, py)) return true;
+        Set<Meter> before = new HashSet<>();
+        for (Meter m : meters) if (!m.hidden) before.add(m);
+        if (hover(px, py) && !swapped(before, click, px, py)) return true;
         boolean pressed = has(Mouse.Touch.PRESS) && act(Mouse.Touch.PRESS, px, py);
         return act(Mouse.Touch.CLICK, px, py) || pressed;
+    }
+
+    /**
+     * Buttons often only change their looks under the mouse, some by showing another meter in their place. That tap was for the button.
+     * It wasn't when it brought more buttons to light, or when there was nothing to click.
+     */
+    private boolean swapped(Set<Meter> before, Meter click, int px, int py) {
+        if (click == null) return false;
+        boolean more = false;
+        for (Meter m : meters) if (!m.hidden && !before.contains(m) && taps(m)) more = true;
+        if (!more || click.hidden) return true;
+        Meter now = at(px, py, Mouse::clicks);
+        return now != click && now != null && Math.abs(now.w - click.w) * 3 <= click.w && Math.abs(now.h - click.h) * 3 <= click.h;
     }
 
     /** A place that does something when it's tapped, and a point in it to tap. */
@@ -632,7 +648,7 @@ public final class Skin {
         switch (b) {
             case "writekeyvalue": write(a); return;
             case "log": say(a); return;
-            case "sendkey": if (!Extras.key(phone(), first)) error(null, "!SendKey: There is no key " + first); return;
+            case "sendkey": if (!Extras.key(this, null, first)) error(null, "!SendKey: There is no key " + first); return;
             case "about": host.about(first, null); return;
             case "debug": aboutSkin(a); return;
             case "activateconfig": if (!a.isEmpty()) host.show(this, first, second); return;
@@ -664,6 +680,8 @@ public final class Skin {
         if (count == null) { error(null, "Invalid bang: !" + name); return; }
         int n = count;
         if (b.equals("setoption") && a.size() == 2 && at != null) a.add(0, at.name);
+        // without the quotes around both
+        if (b.equals("pluginbang") && a.size() == 2 && first.indexOf(' ') < 0) a = new ArrayList<>(List.of(first + " " + second));
         if (b.equals("commandmeasure") && a.size() == 1 && first.indexOf(' ') > 0) {
             a.clear();
             a.add(first.substring(0, first.indexOf(' ')));

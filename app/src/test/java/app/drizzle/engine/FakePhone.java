@@ -91,5 +91,6 @@ class FakePhone implements Phone {
         @Override public void repeat(boolean on) { over = on; }
         @Override public void open() { done.add("open"); }
         @Override public void key(String n) { done.add("key " + n); }
+        @Override public String to() { return "done"; }
     }
 }

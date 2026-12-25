@@ -31,6 +31,48 @@ public final class Parser {
         insertAt = 0;
         readFile(file, 0);
         readVariables();
+        leaveOut();
+    }
+
+    // ---- DrizzleIgnore
+
+    /** Sections that aren't for Drizzle, by the option DrizzleIgnore in [Rainmeter]: the skin runs as if they weren't there. */
+    final Set<String> ignored = new HashSet<>();
+    private static final Set<String> VITAL = Set.of("rainmeter", "variables", "metadata");
+
+    /** "One | Two", as in Group and MeterStyle. Commas do as well, and brackets around a name. */
+    private List<String> wanted() {
+        List<String> l = new ArrayList<>();
+        String s = get("Rainmeter", "DrizzleIgnore");
+        if (s == null) return l;
+        s = replaceVariables(s, null, true);
+        for (String n : s.split(s.indexOf('|') >= 0 ? "\\|" : ",")) {
+            n = n.trim();
+            if (n.startsWith("[") && n.endsWith("]")) n = n.substring(1, n.length() - 1).trim();
+            if (!n.isEmpty()) l.add(n);
+        }
+        return l;
+    }
+
+    private void leaveOut() {
+        List<String> out = new ArrayList<>(), no = new ArrayList<>(), vital = new ArrayList<>();
+        for (String n : wanted()) {
+            if (VITAL.contains(Text.low(n))) { vital.add(n); continue; }
+            ignored.add(Text.low(n));
+            values.remove(Text.low(n));
+            (sections.removeIf(n::equalsIgnoreCase) ? out : no).add(n);
+        }
+        if (!out.isEmpty()) skin.notice(null, "DrizzleIgnore: left out " + String.join(", ", out));
+        if (!no.isEmpty()) skin.notice(null, "DrizzleIgnore: there is no section " + String.join(", ", no));
+        if (!vital.isEmpty()) skin.notice(null, "DrizzleIgnore: a skin needs " + String.join(", ", vital));
+    }
+
+    /** Whether a message is only about something that was left out on purpose. */
+    boolean aboutIgnored(String message) {
+        String m = Text.low(message);
+        for (String n : ignored) for (int i = m.indexOf(n); i >= 0; i = m.indexOf(n, i + 1))
+            if ((i == 0 || !Character.isLetterOrDigit(m.charAt(i - 1))) && (i + n.length() == m.length() || !Character.isLetterOrDigit(m.charAt(i + n.length())))) return true;
+        return false;
     }
 
     private void readVariables() {
@@ -84,6 +126,7 @@ public final class Parser {
                 if (Text.starts(key, 0, "@include")) {
                     if (value.isEmpty()) return;
                     readVariables();
+                    if (!VITAL.contains(Text.low(now[0])) && wanted().stream().anyMatch(now[0]::equalsIgnoreCase)) return;
                     String inc = replaceVariables(value, null, true);
                     if (!Files.absolute(inc)) inc = Files.folder(path) + inc;
                     if (move[0]) {

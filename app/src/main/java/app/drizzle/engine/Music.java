@@ -49,4 +49,6 @@ public interface Music {
     void open();
     /** Works without being allowed anything: "playpause", "nexttrack", "prevtrack", "stop", "play", "pause". */
     void key(String name);
+    /** Where the last of these went, for the log. */
+    String to();
 }

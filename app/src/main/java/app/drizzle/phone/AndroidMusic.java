@@ -227,7 +227,12 @@ public final class AndroidMusic implements Music {
     // ---- commands
 
     private interface Use { void it(MediaController.TransportControls t); }
-    private void tell(Use u) { if (now != null) u.it(now.getTransportControls()); }
+    private String to = "";
+    @Override public String to() { return to; }
+    private void tell(Use u) {
+        to = now == null ? "there is no player" : "sent to " + player();
+        if (now != null) u.it(now.getTransportControls());
+    }
 
     @Override public void play() { tell(MediaController.TransportControls::play); }
     @Override public void pause() { tell(MediaController.TransportControls::pause); }
@@ -264,9 +269,28 @@ public final class AndroidMusic implements Music {
     }
 
     /** Many players on Android don't know Stop. They get Pause then. */
-    private void silence() { main.postDelayed(() -> { if (sounding()) key("pause"); }, 700); }
+    private void silence() { main.postDelayed(() -> { if (sounding()) press("pause"); }, 700); }
 
+    /** What of these the player says it can do now. Some say nothing at all. */
+    private boolean does(long what) { return state != null && (state.getActions() & what) != 0; }
+
+    /** The keys of a headset, which any app may press. Android gives them to the player it thinks is right, and some phones to none. So a player that Drizzle sees is told itself. */
     @Override public void key(String name) {
+        if (allowed() && now != null) {
+            boolean plays = plays(now);
+            String what = name.equals("playpause") ? plays ? "pause" : "play" : name;
+            long both = PlaybackState.ACTION_PLAY_PAUSE;
+            if (what.equals("play") && does(PlaybackState.ACTION_PLAY | both)) { play(); return; }
+            if (what.equals("pause") && does(PlaybackState.ACTION_PAUSE | both)) { pause(); return; }
+            if (what.equals("nexttrack") && does(PlaybackState.ACTION_SKIP_TO_NEXT)) { next(); return; }
+            if (what.equals("prevtrack") && does(PlaybackState.ACTION_SKIP_TO_PREVIOUS)) { previous(); return; }
+            if (what.equals("stop")) { stop(); return; }
+        }
+        press(name);
+        to = "sent as a media key" + (!allowed() ? ", because Music info is off in Settings" : now == null ? ", because no player is there" : ", because " + player() + " doesn't say it can do that");
+    }
+
+    private void press(String name) {
         int k = name.equals("play") ? KeyEvent.KEYCODE_MEDIA_PLAY : name.equals("pause") ? KeyEvent.KEYCODE_MEDIA_PAUSE : name.equals("nexttrack") ? KeyEvent.KEYCODE_MEDIA_NEXT : name.equals("prevtrack") ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : name.equals("stop") ? KeyEvent.KEYCODE_MEDIA_STOP : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
         AudioManager a = c.getSystemService(AudioManager.class);
         long t = SystemClock.uptimeMillis();
