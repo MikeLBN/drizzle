@@ -150,7 +150,7 @@ NowPlaying shows whichever app is playing, whatever `PlayerName` says: title, ar
 | **Wi-Fi name, brightness** | Need a permission, asked for in Settings |
 | **User name** | Android doesn't tell it. Set it in Settings |
 
-`–` always means that the phone doesn't tell. Drizzle never makes up a number. Skins can read and write only in the skins folder they are in.
+`–` always means that the phone doesn't tell. Drizzle never makes up a number. Skins can write only in the skins folder they are in, and read the phone's own files only when you allow **Files** in Settings.
 
 ## What doesn't work
 

@@ -83,13 +83,13 @@ public final class SettingsActivity extends Activity {
             int live = 0;
             for (Widget w : all) if (w.live) live++;
             int slow = all.size() - live;
-            row("Update all of them", all.isEmpty() ? "None on the home screen" : slow == 0 ? "Live, once a second" : live == 0 ? "Once a minute" : live + " live, " + slow + " once a minute", () -> {
+            row("All widgets", all.isEmpty() ? "None on the home screen" : slow == 0 ? "Live, once a second" : live == 0 ? "Once a minute" : live + " live, " + slow + " once a minute", () -> {
                 if (all.isEmpty()) Ui.say(this, "There are no widgets on the home screen"); else Ui.choose(this, "Update all widgets", Widget.PACES, -1, i -> { for (Widget w : all) w.live(i == 0); show(); });
             });
             row("New widgets", desk.widgets.newLive() ? "Start live" : "Start with once a minute", () -> Ui.choose(this, "New widgets", Widget.PACES, desk.widgets.newLive() ? 0 : 1, i -> { desk.prefs.edit().putBoolean("newLive", i == 0).apply(); show(); }));
         }
 
-        head("Skins everywhere");
+        head("All skins");
         row("User name", desk.phone.userName(), () -> Ui.ask(this, "User name", desk.phone.userName(), s -> { desk.prefs.edit().putString("user", s.isEmpty() ? "User" : s).apply(); desk.refreshAll(); show(); }));
         row("Drives", driveNames(), this::drives);
         row("Fonts folder", fontsText(), this::fonts);

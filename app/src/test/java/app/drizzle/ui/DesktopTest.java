@@ -193,7 +193,7 @@ public class DesktopTest {
         // fonts, one by one or a .zip of them, for all skins
         assertEquals("Selawik", d.placed.get(0).skin.standIns().get("BlinkMacSystemFont"));
         byte[][] fonts = new byte[2][];
-        for (int k = 0; k < 2; k++) try (java.io.InputStream in = app.getAssets().open("fonts/" + (k == 0 ? "selawk.ttf" : "selawkb.ttf"))) { fonts[k] = PackageTest.named(in.readAllBytes(), "BlinkMacSystemFont"); }
+        for (int k = 0; k < 2; k++) try (java.io.InputStream in = app.getAssets().open("fonts/" + (k == 0 ? "selawk.ttf" : "selawkb.ttf"))) { fonts[k] = PackageTest.named(in.readAllBytes(), k == 0 ? "BlinkMacSystemFont" : "Another Font"); }
         File one1 = File.createTempFile("font", ".ttf"), zip = File.createTempFile("font", ".zip"), text = File.createTempFile("font", ".ttf");
         Files.write(one1.toPath(), fonts[0]);
         Files.write(text.toPath(), "not a font".getBytes());
@@ -242,7 +242,7 @@ public class DesktopTest {
             dialog().dismiss();
         }
         // what is for the wallpaper, what is for the widgets, and what is for both
-        for (String s : new String[]{"Live wallpaper", "Widgets", "Skins everywhere"}) assertNotNull(s, find(v, s));
+        for (String s : new String[]{"Live wallpaper", "Widgets", "All skins"}) assertNotNull(s, find(v, s));
         press(find(v, "New widgets"));
         press(find(dialog().getWindow().getDecorView(), "Once a minute"));
         assertTrue(!d.widgets.newLive());

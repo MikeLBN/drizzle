@@ -68,7 +68,7 @@ public final class MainActivity extends Activity {
         List<View> cells = new ArrayList<>();
         String names = names(desk);
         boolean set = !wallpapers || WallpaperActivity.isSet(this);
-        cells.add(cell("wallpaper", new DeskPicture(this, desk, picture()), wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? "Live wallpaper" : "Screensaver", names, !set ? "Not set yet" : desk.draft() ? "Not saved yet" : "On", !set || desk.draft(),
+        cells.add(cell("wallpaper", new DeskPicture(this, desk, picture()), wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? "Live wallpaper" : "Screensaver", names, !set ? "Not set yet" : desk.draft() ? "Not saved yet" : wallpapers ? "On" : "", !set || desk.draft(),
                 () -> startActivity(desk.page(WallpaperActivity.class))));
         if (widgets) {
             desk.widgets.start();
@@ -89,7 +89,7 @@ public final class MainActivity extends Activity {
         int more = folder == null ? 0 : folder.files();
         List<View> two = new ArrayList<>();
         two.add(stat("skins", skins < 0 ? " " : Integer.toString(skins), skins == 1 ? "skin" : "skins", skins < 0 ? " " : "in " + suites + (suites == 1 ? " suite" : " suites"), this::load, () -> startActivity(new Intent(this, SkinsActivity.class).putExtra("install", true))));
-        two.add(stat("fonts", Integer.toString(fonts + more), fonts + more == 1 ? "font" : "fonts", more > 0 ? more + " in the fonts folder" : "besides the skins' own", this::fonts, this::pickFonts));
+        two.add(stat("fonts", Integer.toString(fonts + more), fonts + more == 1 ? "font" : "fonts", more > 0 ? more + " in the fonts folder" : "of your own", this::fonts, this::pickFonts));
         grid(two, 2);
         if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); } else if (Ui.tv(this)) list.requestFocus();
         for (DeskPicture p : pictures) p.desk.show(p);

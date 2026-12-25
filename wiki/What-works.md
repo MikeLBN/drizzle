@@ -1,4 +1,4 @@
-Compared with Rainmeter's own source, for Drizzle 1.0.111. In **Skins**, a yellow triangle marks what doesn't work, and the details of a skin say why.
+Compared with Rainmeter's own source, for Drizzle 1.0.113. In **Skins**, a yellow triangle marks what doesn't work, and the details of a skin say why.
 
 ## Skin files
 
