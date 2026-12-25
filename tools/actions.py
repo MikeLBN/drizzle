@@ -20,6 +20,12 @@ there = f"/data/data/{APP}/files/Skins/Do"
 shell(f"mkdir -p {there}/It")
 open("/tmp/it.ini", "w").write(ini)
 adb("push", "/tmp/it.ini", there + "/It/It.ini")
+# a few of them for the home screen, where Android is stricter
+few = [("VolumeMedia 20", volume), ("VolumeMedia 80", volume), ("Flashlight Toggle", torch), ("Vibrate 150", does[9][1]), ('Message "Tea is ready"', front), ("Settings Battery", front), ("App Chrome", front), ("Timer 300 Tea", front)]
+ini = ini[:ini.index("[B0]")] + "".join(f"[B{i}]\nMeter=String\nMeterStyle=S\nText={n}\nX={90 + 180 * (i % 2)}\nY={24 + 44 * (i // 2)}\nLeftMouseUpAction=[!Android {n}]\n" for i, (n, _) in enumerate(few))
+shell(f"mkdir -p {there}/Few")
+open("/tmp/few.ini", "w").write(ini)
+adb("push", "/tmp/few.ini", there + "/Few/Few.ini")
 owner = shell(f"stat -c %u:%g /data/data/{APP}").strip()
 shell(f"chown -R {owner} /data/data/{APP}/files; restorecon -R /data/data/{APP}/files")
 start()
@@ -65,4 +71,84 @@ print("brightness:", prefs("screen_brightness")())
 start(".ui.LogActivity")
 shot("do-log")
 print("log:", [n["text"] for n in screen() if n.get("text")])
+
+
+def round_(where, at):
+    for k, (n, look) in enumerate(few):
+        x, y, z = at()
+        tap(int(x + (90 + 180 * (k % 2)) * z), int(y + (24 + 44 * (k // 2)) * z))
+        time.sleep(1)
+        shot(f"few-{where}-{k}")
+        print(f"{where}: {n} ->", look())
+
+
+# behind the home screen, without and with what lets a wallpaper open apps
+start()
+press("Layouts")
+press("New empty layout")
+shell("input text Few")
+time.sleep(1)
+press("OK")
+press("Skins")
+time.sleep(3)
+tick("Do", "Few")
+shell("input keyevent BACK")
+time.sleep(2)
+press("Fit this screen.*", wait=4, must=False)
+time.sleep(1)
+p = json.loads(kept()["layout"])[0]
+z = p["zoom"] / 100
+drag(in_app(p["x"] * size[0] + 180 * z, p["y"] * size[1] + 3 * z, view), (*in_app(p["x"] * size[0] + 180 * z, 0.35 * size[1], view), 0.3), hold=0.1)
+shot("few-page")
+press("Set wallpaper")
+time.sleep(5)
+press("(?i)Set wallpaper|Set as wallpaper|Apply")
+time.sleep(2)
+press("(?i)(Set )?home screen", wait=5, must=False)
+time.sleep(4)
+start()
+press("Save", wait=2, must=False)
+p = json.loads(kept()["layout"])[0]
+
+
+def wall():
+    home()
+    return p["x"] * size[0], p["y"] * size[1], p["zoom"] / 100
+
+
+round_("wallpaper", wall)
+shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
+round_("wallpaper-allowed", wall)
+shell(f"appops set {APP} SYSTEM_ALERT_WINDOW default")
+start()
+press("Widgets")
+before = ids()
+press("Add")
+time.sleep(2)
+pin()
+if not find("Layouts"):
+    on_home("Tap to add skins")
+    press("Tap to add skins")
+    time.sleep(3)
+press("Skins")
+time.sleep(3)
+tick("Do", "Few")
+shell("input keyevent BACK")
+time.sleep(2)
+press("Fit this widget.*", wait=2, must=False)
+press("Save")
+time.sleep(2)
+i = [i for i in ids() if i not in before][0]
+sx, sy, sz = list(places(i)["skins"].values())[0]
+
+
+def widget():
+    a = on_home("Few")
+    return a[0] + sx, a[1] + sy, sz / 100
+
+
+round_("widget", widget)
+start(".ui.LogActivity")
+shot("few-log")
+print("log:", [n["text"] for n in screen() if n["text"]][:60])
 crashes()
