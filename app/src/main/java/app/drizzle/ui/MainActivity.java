@@ -41,6 +41,8 @@ public class MainActivity extends Activity implements DeskView.Menu {
     private TextView save, set, update;
     /** Below the header, only when there is something in it: setting the wallpaper, and an update. */
     private LinearLayout todo;
+    /** What a widget says about itself, between it and the buttons. */
+    View below;
     private BackgroundPanel panel;
     private boolean tv, asking, resting;
     private final Runnable rest = this::rest;
@@ -82,9 +84,11 @@ public class MainActivity extends Activity implements DeskView.Menu {
             both.addView(stage, new LinearLayout.LayoutParams(0, -1, 1));
             both.addView(tools, new LinearLayout.LayoutParams(-2, -1));
             tiles.getLayoutParams().width = dp(140);
+            if (below != null) page.addView(below, new LinearLayout.LayoutParams(-1, -2));
             page.addView(both, new LinearLayout.LayoutParams(-1, 0, 1));
         } else {
             page.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
+            if (below != null) page.addView(below, new LinearLayout.LayoutParams(-1, -2));
             page.addView(tools, new LinearLayout.LayoutParams(-1, -2));
         }
         show(page);

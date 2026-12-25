@@ -56,7 +56,28 @@ public final class WidgetActivity extends MainActivity {
     @Override LinearLayout header() {
         pace = Ui.withIcon(Ui.button(this, "", this::updates), R.drawable.i_clock);
         name();
+        LinearLayout l = Ui.row(this);
+        l.setPadding(dp(20), dp(9), dp(20), dp(3));
+        l.setBackgroundColor(Ui.BACK);
+        l.addView(size = Ui.medium(Ui.text(this, "", 14, Ui.TEXT)));
+        about = Ui.text(this, "", 13, Ui.FAINT);
+        about.setSingleLine();
+        about.setEllipsize(android.text.TextUtils.TruncateAt.START);
+        about.setGravity(android.view.Gravity.END);
+        about.setPadding(dp(16), 0, 0, 0);
+        l.addView(about, new LinearLayout.LayoutParams(0, -2, 1));
+        below = l;
         return Ui.bar(this, "Widget", "", true, pace, saves());
+    }
+
+    /** The widget's size, and the skin that was touched last: its own size, where it is and how much bigger it shows. All in the pixels that skins have. */
+    private TextView size, about;
+    @Override public void changed() {
+        super.changed();
+        if (size == null || !desk.isWidget()) return;
+        size.setText(desk.width + " × " + desk.height);
+        Desktop.Placed p = view.chosen();
+        about.setText(p == null ? "" : p.config.substring(p.config.lastIndexOf('\\') + 1) + "  " + p.width() + " × " + p.height() + "  at " + Math.round(p.x * desk.width) + ", " + Math.round(p.y * desk.height) + "  " + Math.round(p.zoom) + "%");
     }
 
     /** Then the home screen shows it. */

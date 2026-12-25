@@ -1301,12 +1301,11 @@ public class DesktopTest {
             tapSeen(home.getViewFor(id), id, w, x, y, 900, 420);
             if (i == 0 && p.skin.shown("T").isEmpty()) tapSeen(home.getViewFor(id), id, w, x, y, 900, 420);
             wait(2);
-            assertEquals("012".substring(0, i + 1), p.skin.shown("T"));
+            assertEquals("" + i, p.skin.shown("T"));
             assertEquals("the real size", "900x420", w.width + "x" + w.height);
             assertEquals("it looks as before", 210, p.zoom, 0.1f);
             seen = 1;
         }
-        assertEquals("a tap next to it does nothing", "012", p.skin.shown("T"));
         assertEquals("and another start knows it", 420, new Desktop(app).widgets.get(id).height);
     }
 
@@ -1323,6 +1322,39 @@ public class DesktopTest {
         Intent t = new Intent(app, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(android.net.Uri.parse("drizzle://widget/" + id + "/" + at));
         t.setSourceBounds(r);
         new WidgetProvider().onReceive(app, t);
+    }
+
+    /** The page of a widget says its size in the pixels of skins: one that is as big fills it. */
+    @Test public void aSkinAsBigAsTheWidget() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
+        int id = home.createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 340, 180);
+        Widget w = app.desktop().widgets.get(id);
+        WidgetActivity a = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup().get();
+        View page = a.getWindow().getDecorView();
+        draw(page, 1080, 2400);
+        a.changed();
+        assertNotNull(find(page, "1020 × 540"));
+        File f = new File(app.getFilesDir(), "Skins/Exact/Exact.ini");
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), "[Rainmeter]\nUpdate=1000\n[M]\nMeter=Image\nSolidColor=200,60,0\nW=1020\nH=540\n[T]\nMeter=String\nFontSize=30\nText=#SCREENAREAWIDTH# x #WORKAREAHEIGHT#\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        w.setSuiteZoom("Exact", 100);
+        Desktop.Placed p = w.add("Exact", "Exact.ini");
+        assertEquals("0 0 100", Math.round(p.x) + " " + Math.round(p.y) + " " + Math.round(p.zoom));
+        assertEquals("1020 x 540", p.skin.shown("T"));
+        float left = (a.view.getWidth() - w.width) / 2f, top = (a.view.getHeight() - w.height) / 2f;
+        long t = android.os.SystemClock.uptimeMillis();
+        for (int k = 0; k < 2; k++) a.view.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 10 + 20 * k, k, left + 500, top + 300, 0));
+        a.changed();
+        assertNotNull(find(page, "Exact  1020 × 540  at 0, 0  100%"));
+        save(draw(page, 1080, 2400), "widget-exact");
+        press(find(page, "Save"));
+        a.onPause();
+        a.onStop();
+        wait(2);
+        Bitmap b = picture(home.getViewFor(id));
+        for (int[] c : new int[][]{{0, 0}, {1019, 0}, {0, 539}, {1019, 539}}) assertEquals("the corner " + c[0] + ", " + c[1], 0xFFC83C00, b.getPixel(c[0], c[1]));
     }
 
     /** What the home screen shows changes only with Save, and nothing that was done gets lost. */

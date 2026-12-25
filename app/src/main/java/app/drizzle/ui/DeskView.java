@@ -195,6 +195,7 @@ final class DeskView extends View implements Desktop.Screen {
 
     /** The one that was touched last. The dot at its corner changes its size. */
     private Desktop.Placed chosen;
+    Desktop.Placed chosen() { return chosen != null && desk.shown().contains(chosen) ? chosen : null; }
     private boolean sizing;
 
     /** Where the dot is: at the lower right corner, but always on the screen. */
