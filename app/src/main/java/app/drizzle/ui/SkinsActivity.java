@@ -28,7 +28,6 @@ import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import app.drizzle.App;
 import app.drizzle.engine.Files;
 import app.drizzle.engine.Ini;
 import app.drizzle.engine.Package;
@@ -60,12 +59,12 @@ public final class SkinsActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        desk = ((App) getApplication()).desktop();
+        desk = Desktop.of(this);
         LinearLayout all = Ui.column(this), bar = Ui.row(this);
         all.setBackgroundColor(Ui.PANEL);
         bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 4));
         LinearLayout title = Ui.column(this);
-        title.addView(Ui.text(this, "Skins", 20, Ui.TEXT));
+        title.addView(Ui.text(this, desk.isWidget() ? "Skins in the widget" : "Skins", 20, Ui.TEXT));
         path = Ui.text(this, "", 12, Ui.FAINT);
         title.addView(path);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
@@ -85,7 +84,8 @@ public final class SkinsActivity extends Activity {
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); opened(i); }
-    @Override protected void onResume() { super.onResume(); show(); }
+    @Override protected void onResume() { super.onResume(); if (desk.isWidget()) ((Widget) desk).front = this; show(); }
+    @Override protected void onPause() { if (desk.isWidget()) ((Widget) desk).front = null; super.onPause(); }
     @Override protected void onDestroy() { work.shutdownNow(); super.onDestroy(); }
 
     // ---- the tree
@@ -281,7 +281,7 @@ public final class SkinsActivity extends Activity {
         int loaded = 0;
         for (Desktop.Placed p : desk.shown()) if (Desktop.folder(p.id()).equals(in.id)) loaded++;
         Runnable go = () -> { desk.removeFolder(in.id); read(); };
-        if (loaded == 0) go.run(); else Ui.sure(this, (loaded == 1 ? "One skin" : loaded + " skins") + " on the screen will be unloaded. The files stay.", "Remove", go);
+        if (loaded == 0) go.run(); else Ui.sure(this, (loaded == 1 ? "One skin" : loaded + " skins") + " in the " + desk.place() + " will be unloaded. The files stay.", "Remove", go);
     }
 
     private void choose() {
@@ -320,7 +320,7 @@ public final class SkinsActivity extends Activity {
     /** A package opened from another app. */
     private void opened(Intent i) {
         Uri u = i == null ? null : Intent.ACTION_SEND.equals(i.getAction()) ? i.getParcelableExtra(Intent.EXTRA_STREAM) : i.getData();
-        if (u != null) took(PACKAGE, u);
+        if (u != null && !"drizzle".equals(u.getScheme())) took(PACKAGE, u);
     }
 
     private InputStream stream(Uri u) throws IOException {

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- the skin as a picture, and over it areas that can be tapped, each moved into place by its padding -->
+<!-- the skins as a picture, and over it areas that can be tapped, each moved into place by its padding -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToOutline="true">
-    <!-- the id and the outline above tell Android 12 and up not to round the skin's corners -->
-    <ImageView android:id="@+id/picture" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:visibility="gone" />
+    <!-- the id and the outline above tell Android 12 and up not to round its corners -->
+    <ImageView android:id="@+id/picture" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitStart" android:visibility="gone" />
     <TextView android:id="@+id/text" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_back" android:gravity="center" android:padding="12dp" android:text="@string/widget_empty" android:textColor="#FFFFFF" android:textSize="15sp" />
     <FrameLayout android:id="@+id/a0" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t0" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
     <FrameLayout android:id="@+id/a1" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t1" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
@@ -40,4 +40,20 @@
     <FrameLayout android:id="@+id/a29" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t29" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
     <FrameLayout android:id="@+id/a30" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t30" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
     <FrameLayout android:id="@+id/a31" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t31" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a32" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t32" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a33" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t33" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a34" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t34" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a35" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t35" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a36" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t36" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a37" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t37" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a38" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t38" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a39" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t39" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a40" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t40" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a41" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t41" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a42" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t42" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a43" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t43" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a44" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t44" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a45" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t45" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a46" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t46" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
+    <FrameLayout android:id="@+id/a47" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><FrameLayout android:id="@+id/t47" android:layout_width="match_parent" android:layout_height="match_parent" /></FrameLayout>
 </FrameLayout>

@@ -69,7 +69,7 @@ public final class LogActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        desk = ((App) getApplication()).desktop();
+        desk = Desktop.of(this);
         LinearLayout all = Ui.column(this);
         all.setBackgroundColor(Ui.PANEL);
         tabs = Ui.row(this);

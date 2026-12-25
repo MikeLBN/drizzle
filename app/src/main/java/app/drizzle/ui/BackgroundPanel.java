@@ -78,7 +78,7 @@ final class BackgroundPanel {
         b.adjusting(false);
         b.read = () -> { };
         b.save();
-        if (coming == 0) b.tidy(desk.layouts.pictures());
+        if (coming == 0) b.tidy(desk.pictures());
         close.run();
     }
 
@@ -119,11 +119,13 @@ final class BackgroundPanel {
 
     private void rows() {
         rows.removeAllViews();
+        if (b.clear) buttons(mark("None", "none"), (Runnable) () -> set(() -> b.kind = "none"));
         buttons(mark("Gradient", "gradient"), (Runnable) () -> set(() -> b.kind = "gradient"), mark("Color", "color"), (Runnable) () -> set(() -> b.kind = "color"),
                 mark("Landscapes", "landscape"), (Runnable) () -> set(() -> b.kind = "landscape"));
         buttons(mark("Pictures", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); },
                 mark("Slideshow", "folder"), (Runnable) () -> { if (b.folder.isEmpty()) folder(); else set(() -> b.kind = "folder"); });
         about = null;
+        if (b.kind.equals("none")) return;
         if (b.kind.equals("gradient")) {
             buttons("From", (Runnable) () -> color("From", b.color1, c -> b.color1 = c), "To", (Runnable) () -> color("To", b.color2, c -> b.color2 = c));
             slider("Direction", 0, 355, 5, b.angle, "°", v -> b.angle = v);
@@ -144,7 +146,7 @@ final class BackgroundPanel {
             else {
                 strip(b.pictures.size(), Math.min(b.at, b.pictures.size() - 1));
                 l.add("Add"); l.add((Runnable) this::pick);
-                l.add("Remove"); l.add((Runnable) () -> set(() -> { b.remove(Math.min(b.at, b.pictures.size() - 1)); if (b.pictures.isEmpty()) b.kind = "gradient"; }));
+                l.add("Remove"); l.add((Runnable) () -> set(() -> { b.remove(Math.min(b.at, b.pictures.size() - 1)); if (b.pictures.isEmpty()) b.kind = b.clear ? "none" : "gradient"; }));
             }
             if (folder || own || b.pictures.size() > 1) { l.add("Change: " + every().toLowerCase(java.util.Locale.ROOT)); l.add((Runnable) () -> Ui.choose(a, "Next picture every", Arrays.asList(EVERY_NAMES), Arrays.asList(EVERY_NAMES).indexOf(every()), i -> set(() -> b.every = EVERY[i]))); }
             buttons(l.toArray());

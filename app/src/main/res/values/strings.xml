@@ -2,7 +2,7 @@
     <string name="app_name">Drizzle</string>
     <string name="music_info">Drizzle: what is playing</string>
     <string name="wallpaper_about">Rainmeter skins on your home screen</string>
-    <string name="widget_about">Any Rainmeter skin, as big as you like</string>
-    <string name="widget_empty">Tap to choose a skin</string>
+    <string name="widget_about">An area for any Rainmeter skins</string>
+    <string name="widget_empty">Tap to add skins</string>
     <string name="widget_live">Live widgets</string>
 </resources>

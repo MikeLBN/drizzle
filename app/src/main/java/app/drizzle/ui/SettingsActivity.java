@@ -71,8 +71,8 @@ public final class SettingsActivity extends Activity {
 
         if (desk.widgets.manager != null) {
             head("Widgets");
-            for (Widget w : desk.widgets.all()) row(w.name(), w.live ? "Live" : "Once a minute", () -> startActivity(WidgetActivity.of(this, w.id)));
-            if (desk.widgets.manager.isRequestPinAppWidgetSupported()) row("Add a widget", "Any skin, on the home screen", () -> WidgetActivity.add(this));
+            for (Widget w : desk.widgets.all()) row(w.name(), w.live ? "Live" : "Once a minute", () -> startActivity(w.page(WidgetActivity.class)));
+            if (desk.widgets.manager.isRequestPinAppWidgetSupported()) row("Add a widget", "An area on the home screen for any skins", () -> WidgetActivity.add(this));
         }
 
         head("Permissions");

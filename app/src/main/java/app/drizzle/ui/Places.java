@@ -24,6 +24,8 @@ final class Places {
     /** x, y and zoom of each skin on a screen of one size. */
     static final class Arrangement {
         int w, h;
+        /** For widgets, whose shape says nothing about it: 1 when the phone was held sideways, else 0. -1 for screens. */
+        int held = -1;
         final Map<String, float[]> skins = new LinkedHashMap<>();
         Arrangement(int w, int h) { this.w = w; this.h = h; }
         float[] get(String config) { return skins.get(config.toLowerCase(Locale.ROOT)); }
@@ -35,11 +37,13 @@ final class Places {
         JSONObject json() throws JSONException {
             JSONObject s = new JSONObject();
             for (Map.Entry<String, float[]> e : skins.entrySet()) s.put(e.getKey(), new JSONArray().put(e.getValue()[0]).put(e.getValue()[1]).put(e.getValue()[2]));
-            return new JSONObject().put("w", w).put("h", h).put("skins", s);
+            JSONObject o = new JSONObject().put("w", w).put("h", h).put("skins", s);
+            return held < 0 ? o : o.put("held", held);
         }
 
         static Arrangement of(JSONObject o) throws JSONException {
             Arrangement a = new Arrangement(o.getInt("w"), o.getInt("h"));
+            a.held = o.optInt("held", -1);
             if (a.w <= 0 || a.h <= 0) throw new JSONException("no size");
             JSONObject s = o.getJSONObject("skins");
             for (Iterator<String> i = s.keys(); i.hasNext(); ) { String k = i.next(); JSONArray v = s.getJSONArray(k); a.put(k, (float) v.getDouble(0), (float) v.getDouble(1), Desktop.limit((float) v.getDouble(2))); }
@@ -48,15 +52,18 @@ final class Places {
     }
 
     private static final int MOST = 8;
+    /** How the phone is held, for a widget. -1 for a screen. */
+    int held = -1;
     /** For SAME and SCALE. */
     Arrangement one;
     /** For EACH, the last one changed first. */
     final List<Arrangement> each = new ArrayList<>();
 
-    Arrangement near(int w, int h) { for (Arrangement a : each) if (a.near(w, h)) return a; return null; }
+    private boolean same(Arrangement a, int w, int h) { return held >= 0 ? a.held == held : a.near(w, h); }
+    Arrangement near(int w, int h) { for (Arrangement a : each) if (same(a, w, h)) return a; return null; }
 
     void put(Arrangement a) {
-        each.removeIf(o -> o.near(a.w, a.h));
+        each.removeIf(o -> held >= 0 ? o.held == a.held : o.near(a.w, a.h));
         each.add(0, a);
         while (each.size() > MOST) each.remove(each.size() - 1);
     }

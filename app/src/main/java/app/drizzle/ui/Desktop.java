@@ -36,8 +36,11 @@ import app.drizzle.engine.Phone;
 import app.drizzle.engine.Skin;
 import app.drizzle.phone.AndroidPhone;
 
-/** The skins on the screen: where they are, when they update, and what a tap does. The wallpaper and the app show the same one. */
-public final class Desktop implements Host {
+/**
+ * The skins on the screen: where they are, when they update, and what a tap does. The wallpaper and the app show the same one.
+ * Each widget is a small one of its own, with its own skins, places and background, and shares everything else with it.
+ */
+public class Desktop implements Host {
     /** A place that shows the skins. Updates run only while there is one. */
     public interface Screen { void redraw(); }
 
@@ -59,6 +62,8 @@ public final class Desktop implements Host {
         public Skin skin;
         public String error;
         long due;
+        /** When it last updated. */
+        long updated;
         Placed(String config, String file, String folder, float x, float y) { this.config = config; this.file = file; this.folder = folder; this.x = x; this.y = y; }
         /** Tells skins with the same name in two folders apart. */
         public String id() { return Desktop.id(config, folder); }
@@ -71,11 +76,14 @@ public final class Desktop implements Host {
 
     public static final float GAP = 14;
 
+    /** The one of the wallpaper, which has all that a widget shares with it. */
+    public final Desktop root;
     public final Context c;
+    /** A widget has its own for its skins, places, sizes and background. */
     public final SharedPreferences prefs;
     public final AndroidPhone phone;
     /** The skins folders: the one in the app first, then those the user added. */
-    private final List<Files> folders = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final List<Files> folders;
     private Fonts fonts;
     public final Background background;
     public final Layouts layouts;
@@ -84,7 +92,7 @@ public final class Desktop implements Host {
     /** Runs after each round of updates; only while the log shows a skin's values. */
     Runnable ticked;
     private final Set<Screen> screens = new LinkedHashSet<>();
-    private final Handler main = new Handler(Looper.getMainLooper());
+    final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick, drawNow = this::drawNow;
     private boolean drawPlanned;
     public int width = 1080, height = 2400;
@@ -96,7 +104,9 @@ public final class Desktop implements Host {
 
     /** load: whether the skins on the screen are loaded right away. Widgets alone don't need them. */
     public Desktop(Context c, boolean load) {
+        root = this;
         this.c = c;
+        folders = new java.util.concurrent.CopyOnWriteArrayList<>();
         prefs = c.getSharedPreferences("drizzle", Context.MODE_PRIVATE);
         phone = new AndroidPhone(c, prefs);
         log = new Log(new File(c.getFilesDir(), "Drizzle.log"));
@@ -105,10 +115,8 @@ public final class Desktop implements Host {
         empty(AndroidPhone.cache(c));
         readFolders();
         background = new Background(prefs, c.getFilesDir());
-        background.changed = () -> { planDraw(); wake(); };
-        background.scan = f -> android.media.MediaScannerConnection.scanFile(c, new String[]{f.getPath()}, null, null);
-        background.note = s -> log.notice("Background", s);
-        layouts = new Layouts(this, new File(c.getFilesDir(), "Layouts"));
+        listen();
+        layouts = new Layouts(this, new File(c.getFilesDir(), "Layouts"), Layouts.BACKUP);
         android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
         width = m.widthPixels;
         height = m.heightPixels;
@@ -124,6 +132,44 @@ public final class Desktop implements Host {
         widgets = new Widgets(this);
         if (load) ready();
     }
+
+    /** A widget's. */
+    Desktop(Desktop root, SharedPreferences own, String backup) {
+        this.root = root;
+        c = root.c;
+        prefs = own;
+        phone = root.phone;
+        log = root.log;
+        folders = root.folders;
+        fonts = root.fonts;
+        background = new Background(own, c.getFilesDir(), true);
+        listen();
+        layouts = new Layouts(this, root.layouts.dir, backup);
+        widgets = root.widgets;
+        ready = true;
+        places.held = 0;
+    }
+
+    private void listen() {
+        background.changed = () -> { planDraw(); wake(); };
+        background.scan = f -> android.media.MediaScannerConnection.scanFile(c, new String[]{f.getPath()}, null, null);
+        background.note = s -> log.notice("Background", s);
+    }
+
+    /** The page of the app for the skins here: the wallpaper's or this widget's. */
+    Intent page(Class<?> what) { return new Intent(c, what); }
+    /** The skins a page is for. */
+    static Desktop of(android.app.Activity a) {
+        Desktop d = ((app.drizzle.App) a.getApplication()).desktop();
+        int id = a.getIntent() == null ? 0 : a.getIntent().getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
+        Widget w = id == 0 ? null : d.widgets.get(id);
+        return w == null ? d : w;
+    }
+    boolean isWidget() { return root != this; }
+    /** What sizes are for, in the app's words. */
+    String place() { return isWidget() ? "widget" : "screen"; }
+    /** The wallpaper's and all widgets'. */
+    private List<Desktop> everywhere() { List<Desktop> l = new ArrayList<>(root.widgets.all()); l.add(0, root); return l; }
 
     private boolean ready;
     /** Loads the skins on the screen, if they aren't yet. */
@@ -220,10 +266,10 @@ public final class Desktop implements Host {
         Files files = files(folder(id));
         File f = files == null ? null : files.find(Files.ROOT + config);
         if (config.isEmpty() || f == null || f.equals(files.dir) || !f.exists()) return;
-        for (Placed p : below(id)) remove(p);
+        for (Desktop d : everywhere()) for (Placed p : d.below(id)) d.remove(p);
         empty(f);
         looks.clear();
-        if (config.indexOf('\\') < 0) { JSONObject o = zooms(); o.remove(id.toLowerCase(java.util.Locale.ROOT)); prefs.edit().putString("zooms", o.toString()).apply(); }
+        if (config.indexOf('\\') < 0) { JSONObject o = root.zooms(); o.remove(id.toLowerCase(java.util.Locale.ROOT)); root.prefs.edit().putString("zooms", o.toString()).apply(); }
         if (f.exists()) throw new IOException("Some files in " + f.getName() + " can't be deleted");
         log.notice("", "Deleted " + config);
     }
@@ -239,6 +285,7 @@ public final class Desktop implements Host {
     }
 
     List<String> facts() {
+        if (isWidget()) return root.facts();
         android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
         return List.of("Drizzle " + app.drizzle.BuildConfig.VERSION_NAME, "OS: Android " + android.os.Build.VERSION.RELEASE + " (" + android.os.Build.VERSION.SDK_INT + "), " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL,
                 "Screen: " + m.widthPixels + "x" + m.heightPixels + ", " + m.densityDpi + " dpi", "SkinPath: " + folders.stream().map(f -> f.dir.getPath()).collect(java.util.stream.Collectors.joining(", ")), "Fonts folder: " + (fontsDir() == null ? "none" : fontsDir().getPath()));
@@ -255,16 +302,21 @@ public final class Desktop implements Host {
     private static String yes(boolean b) { return b ? "yes" : "no"; }
 
     void setDebug(boolean on) {
+        if (isWidget()) { root.setDebug(on); return; }
         prefs.edit().putBoolean("debug", on).apply();
         log.debug = on;
         if (on) { debugFacts(); refreshAll(); }      // skins say most while they load
     }
 
     void setLogFile(boolean on) {
+        if (isWidget()) { root.setLogFile(on); return; }
         prefs.edit().putBoolean("logFile", on).apply();
         log.toFile(on);
         if (on) for (String s : facts()) log.notice("", s);
     }
+
+    /** Pictures that a background or a layout still needs. */
+    Set<String> pictures() { Set<String> l = layouts.pictures(); for (Desktop d : everywhere()) l.addAll(d.background.pictures); return l; }
 
     void clearLog() { log.clear(); Crash.forget(c); }
 
@@ -302,11 +354,11 @@ public final class Desktop implements Host {
         } catch (JSONException e) { /* only the built-in one */ }
     }
 
-    private void keepFolders() {
+    private void keepFolders() {      // the wallpaper's settings hold them
         JSONArray a = new JSONArray();
         try { for (Files f : folders) if (!f.id.isEmpty()) a.put(f.only == null ? f.id : new JSONObject().put("suite", f.id)); } catch (JSONException e) { return; }
-        prefs.edit().putString("folders", a.toString()).apply();
-        looks.clear();
+        root.prefs.edit().putString("folders", a.toString()).apply();
+        root.looks.clear();
     }
 
     /** One more folder with skins, anywhere the app may read. False when it is there already. */
@@ -314,14 +366,14 @@ public final class Desktop implements Host {
         if (dir.equals(ownSkins()) || files(dir.getPath()) != null) return false;
         folders.add(Files.isSuite(dir) ? Files.suite(dir, AndroidPhone.cache(c)) : new Files(dir, AndroidPhone.cache(c), dir.getPath()));
         keepFolders();
-        look();
+        for (Desktop d : everywhere()) d.look();
         return true;
     }
 
     /** Its skins leave the screen, its files stay. The built-in folder can't go. */
     public void removeFolder(String folder) {
         if (folder.isEmpty() || files(folder) == null) return;
-        for (Placed p : new ArrayList<>(placed)) if (folder.equals(p.folder)) remove(p);
+        for (Desktop d : everywhere()) for (Placed p : new ArrayList<>(d.placed)) if (folder.equals(p.folder)) d.remove(p);
         folders.removeIf(f -> f.id.equals(folder));
         keepFolders();
     }
@@ -374,7 +426,7 @@ public final class Desktop implements Host {
 
     private long looked;
     /** Takes skins off the screen whose folder is gone, and puts them back when it is there again. */
-    private void look() {
+    void look() {
         looked = SystemClock.uptimeMillis();
         boolean other = false;
         for (Placed p : new ArrayList<>(placed)) {
@@ -390,7 +442,7 @@ public final class Desktop implements Host {
     /** One line in the log for all skins that went at the same time. */
     private final List<String> lost = new ArrayList<>();
     private void lost(Placed p) {
-        if (lost.isEmpty()) main.post(() -> { log.notice("", "Not there now, back on the screen with their files: " + String.join(", ", lost)); lost.clear(); });
+        if (lost.isEmpty()) main.post(() -> { log.notice("", "Not there now, back " + (isWidget() ? "in the widget" : "on the screen") + " with their files: " + String.join(", ", lost)); lost.clear(); });
         lost.add(p.config);
     }
 
@@ -414,7 +466,8 @@ public final class Desktop implements Host {
     public float suiteZoom(String id) {
         String s = suite(id).toLowerCase(java.util.Locale.ROOT);
         JSONObject o = zooms();
-        return (float) o.optDouble(s, o.optDouble(config(s), 0));
+        float own = (float) o.optDouble(s, o.optDouble(config(s), 0));
+        return own == 0 && isWidget() ? root.suiteZoom(id) : own;       // as big as on the wallpaper
     }
 
     public void setSuiteZoom(String id, float zoom) {
@@ -430,7 +483,7 @@ public final class Desktop implements Host {
     public String newSuite() { for (Placed p : placed) if (p.skin != null && suiteZoom(p.id()) == 0) return suite(p.id()); return null; }
 
     /** The size at which a suite is as big as other things on this screen, or as big as fits when that would be too much. */
-    public float fitZoom(String suite) {
+    public float fitZoom(String suite) {      // see Widget
         float wide = 1;
         for (Placed p : placed) if (p.skin != null && suite(p.id()).equalsIgnoreCase(suite)) wide = Math.max(wide, p.skin.width);
         float density = c.getResources().getDisplayMetrics().densityDpi / 160f;
@@ -439,10 +492,10 @@ public final class Desktop implements Host {
         return limit(zoom);
     }
 
-    private float top() { return Flow.top(width, height); }
+    float top() { return Flow.top(width, height); }
 
     /** Whether a suite's skins have room in columns, the way room() places them. */
-    private boolean fits(String suite, float scale) {
+    boolean fits(String suite, float scale) {
         float left = 0.05f * width, x = left, y = top(), wide = 0;
         for (Placed p : placed) {
             if (p.skin == null || !suite(p.id()).equalsIgnoreCase(suite)) continue;
@@ -487,12 +540,16 @@ public final class Desktop implements Host {
     public void firstLayout() {
         for (Placed p : new ArrayList<>(placed)) remove(p);
         places.read("{}");
+        if (isWidget()) { save(); return; }
         for (String[] s : firstSkins()) if (folders.get(0).find(Files.ROOT + s[0] + "\\" + s[1]).isFile()) add(s[0], s[1]);
         save();
     }
 
+    /** Finds a place for one that was just added. */
+    void enter(Placed p) { room(p); }
+
     /** Below the lowest skin, or at the top of a new column when there is no room. */
-    private void room(Placed p) {
+    void room(Placed p) {
         float left = 0.05f * width, top = top(), x = left, y = top, right = left;
         for (Placed o : shown()) {
             float ox = o.x * width, oy = o.y * height;
@@ -515,7 +572,7 @@ public final class Desktop implements Host {
         p.zoom = suiteZoom(id) == 0 ? 100 : suiteZoom(id);
         if (old != null) { p.x = old.x; p.y = old.y; p.zoom = old.zoom; remove(old); }
         start(p);
-        if (old == null) room(p);
+        if (old == null) enter(p);
         place(p);
         placed.add(p);
         record(false);
@@ -558,25 +615,25 @@ public final class Desktop implements Host {
         try { p.skin = new Skin(this, p.in, p.config, p.file); }
         catch (IOException | RuntimeException e) { p.skin = null; p.error = e.getMessage() == null ? e.toString() : e.getMessage(); log.error(p.config + "\\" + p.file, p.error + (e instanceof RuntimeException ? "\n" + Crash.trace(e, 8) : "")); }
         starting = null;
+        p.updated = millis();
         p.due = SystemClock.uptimeMillis() + (p.skin == null ? Long.MAX_VALUE / 2 : Math.max(16, p.skin.updateEvery));
         place(p);
     }
 
     // ---- where they are on screens of different shapes
 
-    private final Places places = new Places();
+    final Places places = new Places();
     /** Whether the screen's real size is known yet. */
-    private boolean sized;
+    boolean sized;
     /** Whether the skins were placed by a version that didn't know shapes yet. */
     private boolean old;
 
-    Places.Turn turn() { try { return Places.Turn.valueOf(prefs.getString("turn", "EACH")); } catch (IllegalArgumentException e) { return Places.Turn.EACH; } }
+    Places.Turn turn() { try { return Places.Turn.valueOf(root.prefs.getString("turn", "EACH")); } catch (IllegalArgumentException e) { return Places.Turn.EACH; } }
 
     /** Every way keeps the places that were set in it, so trying another one loses nothing. */
     void turn(Places.Turn t) {
         prefs.edit().putString("turn", t.name()).apply();
-        if (sized) { arrange(); store(); }
-        planDraw();
+        for (Desktop d : everywhere()) { if (d.sized) { d.arrange(); d.store(); } d.planDraw(); }
     }
 
     public void size(int w, int h) {
@@ -599,12 +656,13 @@ public final class Desktop implements Host {
 
     private Places.Arrangement now() {
         Places.Arrangement a = new Places.Arrangement(width, height);
+        a.held = places.held;
         for (Placed p : placed) a.put(p.id(), p.x * width, p.y * height, p.zoom);
         return a;
     }
 
     /** Keeps the places as they are now. Those Drizzle worked out itself for a new shape are kept only once the user changes something there. */
-    private void record(boolean byUser) {
+    void record(boolean byUser) {
         if (!sized) return;
         if (turn() != Places.Turn.EACH) places.one = now();
         else if (byUser || places.each.isEmpty() || places.near(width, height) != null) places.put(now());
@@ -612,7 +670,7 @@ public final class Desktop implements Host {
     }
 
     /** Puts the skins where they belong on a screen of this size. */
-    private void arrange() {
+    void arrange() {
         Places.Turn t = turn();
         Places.Arrangement a = t == Places.Turn.EACH ? places.near(width, height) : places.one;
         if (a == null) {
@@ -625,8 +683,10 @@ public final class Desktop implements Host {
             float[] s = in(a, p);
             if (s == null) { lost.add(p); continue; }
             p.zoom = s[2];
-            p.x = s[0] / (t == Places.Turn.SCALE ? a.w : width);
-            p.y = s[1] / (t == Places.Turn.SCALE ? a.h : height);
+            // a widget that only got another size keeps its skins where they are
+            boolean spread = t == Places.Turn.SCALE && (places.held < 0 || places.held != a.held);
+            p.x = s[0] / (spread ? a.w : width);
+            p.y = s[1] / (spread ? a.h : height);
         }
         // loaded while the screen had another shape
         List<Placed> all = new ArrayList<>(placed);
@@ -669,12 +729,19 @@ public final class Desktop implements Host {
         }
     }
 
-    String places() { return turn() == Places.Turn.EACH ? places.json(false) : ""; }
+    String places() { return !isWidget() && turn() == Places.Turn.EACH ? places.json(false) : ""; }
 
     /** After a layout is loaded: its places on a screen of the size it was saved on, and those for other shapes when it has them. */
     void loaded(int w, int h, String others) {
         Places.Arrangement a = new Places.Arrangement(w, h);
+        a.held = places.held;
         for (Placed p : placed) a.put(p.id(), p.x * w, p.y * h, p.zoom);
+        if (isWidget()) {
+            places.read("{}");
+            if (w == width && h == height) { places.each.add(a); places.one = a; arrange(); } else flow(a);
+            save();
+            return;
+        }
         places.read(others.isEmpty() ? "{}" : others);
         if (places.each.isEmpty()) places.each.add(a);
         places.one = a;
@@ -688,14 +755,14 @@ public final class Desktop implements Host {
     /** After the user moved or sized something. */
     public void save() { record(true); store(); }
 
-    private void store() {
+    void store() {
         JSONArray a = new JSONArray();
         try { for (Placed p : placed) a.put(new JSONObject().put("config", p.config).put("file", p.file).put("folder", p.folder).put("variant", p.variant).put("x", p.x).put("y", p.y).put("zoom", p.zoom)); } catch (JSONException e) { return; }
         prefs.edit().putString("layout", a.toString()).apply();
         for (Placed p : placed) place(p);
     }
 
-    private void load() {
+    void load() {
         places.read(prefs.getString("arranged", "{}"));
         try {
             JSONArray a = new JSONArray(prefs.getString("layout", "[]"));
@@ -711,7 +778,13 @@ public final class Desktop implements Host {
         } catch (JSONException e) { firstLayout(); }
     }
 
-    @Override public void refreshAll() { fonts.forget(); looks.clear(); for (Placed p : placed) restart(p); planDraw(); widgets.refreshAll(); }
+    @Override public void refreshAll() {
+        if (isWidget()) { root.refreshAll(); return; }
+        fonts.forget();
+        looks.clear();
+        for (Desktop d : everywhere()) d.reload();
+    }
+    private void reload() { for (Placed p : placed) restart(p); planDraw(); wake(); }
 
     void restart(Placed p) { if (p.skin != null) p.skin.close(); start(p); }
 
@@ -844,11 +917,15 @@ public final class Desktop implements Host {
     public void show(Screen s) {
         if (screens.isEmpty() && fontsDir() != null && SystemClock.uptimeMillis() - fontsChecked > 30000) checkFonts(null);
         screens.add(s);
+        go();
+        wake();
+        widgets.wake();
+    }
+    /** What skins planned while they rested. */
+    void go() {
         List<Runnable> now = new ArrayList<>(waiting);
         waiting.clear();
         for (Runnable r : now) main.post(r);
-        wake();
-        widgets.wake();
     }
     public void gone(Screen s) { screens.remove(s); if (screens.isEmpty()) { main.removeCallbacks(tick); widgets.wake(); } }
 
@@ -863,6 +940,7 @@ public final class Desktop implements Host {
             int every = Math.max(16, p.skin.updateEvery);
             if (p.due <= now) {
                 if (!sampled) { phone.sample(); sampled = true; }
+                p.updated = millis();
                 try { p.skin.update(); } catch (RuntimeException e) { fail(p, e); continue; }
                 // once a second means just after the clock's second changes, so a clock never skips one
                 p.due = every == 1000 ? now + 1005 - System.currentTimeMillis() % 1000 : Math.max(now + 16, p.due + every);
@@ -882,7 +960,7 @@ public final class Desktop implements Host {
         main.postAtTime(tick, next);
     }
 
-    private void fail(Placed p, RuntimeException e) {
+    void fail(Placed p, RuntimeException e) {
         p.error = String.valueOf(e);
         log.error(p.config + "\\" + p.file, Crash.trace(e, 8));
         p.skin = null;
@@ -897,6 +975,11 @@ public final class Desktop implements Host {
     public void draw(Canvas k) {
         background.draw(k, width, height);
         if (background.fading()) main.postDelayed(this::planDraw, 25);
+        skins(k);
+    }
+
+    /** Only the skins, without what is behind them. */
+    void skins(Canvas k) {
         for (Placed p : shown()) {
             int save = k.save();
             k.translate(Math.round(p.x * width), Math.round(p.y * height));
@@ -929,7 +1012,7 @@ public final class Desktop implements Host {
         for (Placed p : new ArrayList<>(placed)) if (p != hit && p.skin != null) p.skin.leave();
         if (hit == null || hit.skin == null) return;
         Skin s = hit.skin;
-        s.tap((int) ((px - hit.x * width) / hit.scale()), (int) ((py - hit.y * height) / hit.scale()));
+        try { s.tap((int) ((px - hit.x * width) / hit.scale()), (int) ((py - hit.y * height) / hit.scale())); } catch (RuntimeException e) { fail(hit, e); return; }
         if (s.over) { main.removeCallbacksAndMessages(s); main.postAtTime(s::leave, s, SystemClock.uptimeMillis() + 6000); }
     }
 
@@ -940,10 +1023,11 @@ public final class Desktop implements Host {
     /** What each skin file has that doesn't work here; filled as the Skins list asks. */
     private final java.util.concurrent.ConcurrentHashMap<String, Skin.Look> looks = new java.util.concurrent.ConcurrentHashMap<>();
     public Skin.Look look(String id, String file) {
+        if (isWidget()) return root.look(id, file);
         Files in = files(folder(id));
         return looks.computeIfAbsent(id + "\\" + file, k -> Skin.look(this, in == null ? folders.get(0) : in, config(id), file));
     }
-    public Skin.Look seen(String id, String file) { return looks.get(id + "\\" + file); }
+    public Skin.Look seen(String id, String file) { return root.looks.get(id + "\\" + file); }
 
     private float scaleOf(Skin s) {
         if (Looper.myLooper() != Looper.getMainLooper()) return 1;        // only looking through skins
@@ -955,6 +1039,7 @@ public final class Desktop implements Host {
     @Override public void zoom(Skin s, double percent) { Placed p = of(s); if (p != null) { setZoom(p, (float) percent); save(); } }
     @Override public void loadLayout(String name) { main.post(() -> { try { layouts.load(name); } catch (IOException e) { log.error("", "!LoadLayout: " + e.getMessage()); } }); }
     @Override public void wallpaper(File picture, String position) {
+        if (isWidget()) { root.wallpaper(picture, position); return; }
         File to = background.fresh();
         try { Ini.save(to, Ini.bytes(picture)); } catch (IOException e) { log.error("", "!SetWallpaper: " + e.getMessage()); return; }
         if (!Background.isPicture(to)) { to.delete(); log.error("", "!SetWallpaper: Not a picture: " + picture.getName()); return; }
@@ -963,22 +1048,25 @@ public final class Desktop implements Host {
         planDraw();
     }
     @Override public Log log() { return log; }
-    @Override public void about(String page, Skin s) { open(new Intent(c, LogActivity.class).putExtra("page", page).putExtra("skin", s == null ? null : id(s.config, s.files.id))); }
+    @Override public void about(String page, Skin s) { open(page(LogActivity.class).putExtra("page", page).putExtra("skin", s == null ? null : id(s.config, s.files.id))); }
     @Override public void redraw(Skin s) { planDraw(); }
     /** What skins planned while nobody sees them; it goes on when they show again. */
     private final List<Runnable> waiting = new ArrayList<>();
-    @Override public void later(Runnable r, long ms) { main.postDelayed(() -> { if (screens.isEmpty() && waiting.size() < 1000) waiting.add(r); else r.run(); }, ms); }
+    @Override public void later(Runnable r, long ms) { main.postDelayed(() -> { if (!goes() && waiting.size() < 1000) waiting.add(r); else r.run(); }, ms); }
+    /** Whether skins may do things by themselves now. */
+    boolean goes() { return seen(); }
     @Override public long millis() { return SystemClock.elapsedRealtime(); }
 
     private final java.util.concurrent.ThreadPoolExecutor helpers = new java.util.concurrent.ThreadPoolExecutor(3, 3, 20, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(),
             r -> { Thread t = new Thread(null, r, "skins", 1 << 20); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
     { helpers.allowCoreThreadTimeOut(true); }
-    @Override public void work(Runnable r) { helpers.execute(r); }
+    @Override public void work(Runnable r) { root.helpers.execute(r); }
 
     /** Questions that wait for AskActivity, by number. */
     final android.util.SparseArray<Object[]> questions = new android.util.SparseArray<>();
     private int question;
     @Override public void ask(Skin s, Question q, java.util.function.Consumer<String> answer) {
+        if (isWidget()) { root.ask(s, q, answer); return; }
         questions.put(++question, new Object[]{q, answer, s.config});
         open(new Intent(c, AskActivity.class).putExtra("question", question).addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
         if (!Settings.canDrawOverlays(c)) log.notice(s.config + "\\" + s.file, "If no window opens from the wallpaper, allow it in Settings: Open apps from the wallpaper");
@@ -1024,10 +1112,11 @@ public final class Desktop implements Host {
         if (p == null || p.skin == null) for (Placed o : placed) if (o.skin != null && o.config.equalsIgnoreCase(config)) return o;
         return p;
     }
-    @Override public void manage() { open(new Intent(c, MainActivity.class)); }
+    @Override public void manage() { open(page(isWidget() ? WidgetActivity.class : MainActivity.class)); }
 
     private android.media.MediaPlayer sound;
     @Override public void play(File f, boolean loop) {
+        if (isWidget()) { root.play(f, loop); return; }
         if (sound != null) { sound.release(); sound = null; }
         if (f == null) return;
         android.media.MediaPlayer m = sound = new android.media.MediaPlayer();

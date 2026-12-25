@@ -20,6 +20,7 @@ import android.view.WindowManager;
 /**
  * The same skins as on the wallpaper, which can be moved here: drag one, pinch one to change its size, hold one for its menu.
  * With a remote, the arrows go from skin to skin and OK opens the menu.
+ * A widget shows in its real size on the home screen's wallpaper, with what is outside of it faint.
  */
 final class DeskView extends View implements Desktop.Screen {
     interface Menu { void open(Desktop.Placed p); void moving(boolean on); /** Down from the lowest skin, to the buttons. */ default void below() {} }
@@ -66,6 +67,7 @@ final class DeskView extends View implements Desktop.Screen {
     void size() {
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
+        if (desk.isWidget()) { widget(w, h); return; }
         Point all = new Point(w, h);
         if (getContext() instanceof Activity && ((Activity) getContext()).isInMultiWindowMode()) {
             WindowManager m = getContext().getSystemService(WindowManager.class);
@@ -78,9 +80,48 @@ final class DeskView extends View implements Desktop.Screen {
         desk.size(all.x, all.y);
     }
 
+    /** Above and below the widget: the status bar with some room, and the buttons. */
+    int above, below;
+
+    private void widget(int w, int h) {
+        int side = Ui.dp(this, 12);
+        float s = Math.min(1, Math.min((w - 2 * side) / (float) desk.width, Math.max(1, h - above - below) / (float) desk.height));
+        // as wide as the screen is fine, only not wider
+        if (desk.width <= w && desk.height <= h - above - below) s = 1;
+        shown.setScale(s, s);
+        shown.postTranslate(Math.round((w - desk.width * s) / 2), above);
+        shown.invert(back);
+        invalidate();
+    }
+
+    private void drawWidget(Canvas c) {
+        boolean out = false;
+        for (Desktop.Placed p : desk.shown()) { float x = p.x * desk.width, y = p.y * desk.height; out |= x < 0 || y < 0 || x + p.shownWidth() > desk.width + 1 || y + p.shownHeight() > desk.height + 1; }
+        c.save();
+        c.clipOutRect(0, 0, desk.width, desk.height);
+        c.drawColor(0xB0000000);
+        if (out) { int k = c.saveLayerAlpha(null, 90); desk.skins(c); c.restoreToCount(k); }
+        c.restore();
+        c.save();
+        c.clipRect(0, 0, desk.width, desk.height);
+        desk.draw(c);
+        c.restore();
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0xB0FFFFFF);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Ui.dp(this, 1));
+        c.drawRect(0, 0, desk.width, desk.height, p);
+        if (!desk.placed.isEmpty()) return;
+        p.setStyle(Paint.Style.FILL);
+        p.setTextSize(Ui.dp(this, 15));
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setShadowLayer(Ui.dp(this, 3), 0, 0, 0xFF000000);
+        c.drawText("No skins yet", desk.width / 2f, desk.height / 2f, p);
+    }
+
     @Override protected void onDraw(Canvas c) {
         c.concat(shown);
-        desk.draw(c);
+        if (desk.isWidget()) drawWidget(c); else desk.draw(c);
         if (marked != null && !desk.shown().contains(marked)) marked = null;
         if (marked != null) frame(c, marked, moving ? 0xFFF2B84B : Ui.ACCENT);
         if (held == null || !moved) return;
@@ -216,6 +257,11 @@ final class DeskView extends View implements Desktop.Screen {
         lineX = lineY = null;
         float mid = desk.width / 2f;
         if (Math.abs(x + w / 2 - mid) < bestX) { bestX = Math.abs(x + w / 2 - mid); toX = mid - w / 2; lineX = mid; }
+        if (desk.isWidget()) {
+            float midY = desk.height / 2f;
+            for (float[] k : new float[][]{{0, 0}, {desk.width - w, desk.width}}) if (Math.abs(x - k[0]) < bestX) { bestX = Math.abs(x - k[0]); toX = k[0]; lineX = k[1]; }
+            for (float[] k : new float[][]{{0, 0}, {midY - h / 2, midY}, {desk.height - h, desk.height}}) if (Math.abs(y - k[0]) < bestY) { bestY = Math.abs(y - k[0]); toY = k[0]; lineY = k[1]; }
+        }
         for (Desktop.Placed p : desk.shown()) {
             if (p == held) continue;
             float px = p.x * desk.width, py = p.y * desk.height, pw = p.shownWidth(), ph = p.shownHeight(), gap = Desktop.GAP * p.scale();

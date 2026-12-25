@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 
 /** What is behind the skins: a gradient, a color, pictures, or a folder of them, with the ways Windows can place them and some more. */
 public final class Background {
-    /** "gradient", "color", "landscape", "picture" or "folder". */
+    /** "gradient", "color", "landscape", "picture" or "folder". In a widget also "none". */
     public String kind = "gradient";
     public int color1 = 0xFF1B2735, color2 = 0xFF090A0F, color = 0xFF000000;
     /** Clockwise from "top to bottom", in degrees. */
@@ -82,12 +82,19 @@ public final class Background {
     Consumer<File> scan = f -> { };
     private long scanned;
 
-    public Background(SharedPreferences prefs, File files) {
+    /** Whether there may be none, so that the wallpaper shows. */
+    final boolean clear;
+
+    public Background(SharedPreferences prefs, File files) { this(prefs, files, false); }
+
+    Background(SharedPreferences prefs, File files, boolean clear) {
         this.prefs = prefs;
+        this.clear = clear;
         dir = new File(files, "Pictures");
         dir.mkdirs();
         String now = prefs.getString("back", null);
         if (now != null) { read(now); return; }
+        if (clear) { kind = "none"; return; }
         // how 1.0.6 kept it
         String old = prefs.getString("background", "gradient");
         if (old.startsWith("#")) { kind = "color"; color = (int) Long.parseLong(old.substring(1), 16) | 0xFF000000; }
@@ -107,6 +114,7 @@ public final class Background {
         try {
             JSONObject o = new JSONObject(s);
             kind = o.optString("kind", "gradient");
+            if (kind.equals("none") && !clear) kind = "gradient";
             color1 = o.optInt("color1", color1); color2 = o.optInt("color2", color2); color = o.optInt("color", color); angle = o.optInt("angle", angle);
             fit = o.optString("fit", "fill");
             x = o.optInt("x", 50); y = o.optInt("y", 50); zoom = Math.max(10, o.optInt("zoom", 100)); turn = o.optInt("turn", 0) / 90 * 90; blur = o.optInt("blur", 0); dim = o.optInt("dim", 0);
@@ -264,6 +272,7 @@ public final class Background {
     public void draw(Canvas c, int w, int h) {
         width = w;
         height = h;
+        if (kind.equals("none")) return;
         if (kind.equals("color")) { c.drawColor(color | 0xFF000000); return; }
         File f = file();
         if (f != null) {

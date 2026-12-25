@@ -22,21 +22,23 @@ import app.drizzle.engine.Text;
  * so the layouts in .rmskin packages work too. Loading one keeps what was there before as @Backup.
  */
 public final class Layouts {
-    public static final String BACKUP = "@Backup";
+    public static final String BACKUP = "@Backup", WIDGET = "@Widget ";
     public final File dir;
+    /** What was there before the last one, which each widget keeps for itself. */
+    final String backup;
     private final Desktop desk;
 
-    Layouts(Desktop desk, File dir) { this.desk = desk; this.dir = dir; dir.mkdirs(); }
+    Layouts(Desktop desk, File dir, String backup) { this.desk = desk; this.dir = dir; this.backup = backup; dir.mkdirs(); }
 
     public List<String> names() {
         List<String> l = new ArrayList<>();
         String[] all = dir.list();
-        if (all != null) for (String n : all) if (file(n).isFile() && !n.equalsIgnoreCase(BACKUP)) l.add(n);
+        if (all != null) for (String n : all) if (file(n).isFile() && !n.equalsIgnoreCase(BACKUP) && !n.startsWith(WIDGET)) l.add(n);
         l.sort(String.CASE_INSENSITIVE_ORDER);
         return l;
     }
 
-    public boolean hasBackup() { return file(BACKUP).isFile(); }
+    public boolean hasBackup() { return file(backup).isFile(); }
 
     private File file(String name) { return new File(new File(dir, name), "Rainmeter.ini"); }
 
@@ -80,7 +82,7 @@ public final class Layouts {
         if (all != null) for (String n : all) if (n.equalsIgnoreCase(name)) f = file(n);
         if (f == null || !f.isFile()) throw new IOException("There is no layout named " + name);
         String text = Ini.decode(Ini.bytes(f)).text;
-        if (!name.equalsIgnoreCase(BACKUP)) save(BACKUP, true);
+        if (!name.equalsIgnoreCase(backup)) save(backup, true);
         read(text);
     }
 
