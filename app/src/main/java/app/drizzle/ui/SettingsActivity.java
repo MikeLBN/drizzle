@@ -66,6 +66,7 @@ public final class SettingsActivity extends Activity {
         row("User name", desk.phone.userName(), () -> Ui.ask(this, "User name", desk.phone.userName(), s -> { desk.prefs.edit().putString("user", s.isEmpty() ? "User" : s).apply(); desk.refreshAll(); show(); }));
         row("Drives", driveNames(), this::drives);
         row("Fonts folder", fontsText(), this::fonts);
+        row("Edit on a PC", PcServer.on == null ? "In the browser of a PC in the same network" : "On, at " + PcServer.on.address, () -> startActivity(new Intent(this, PcActivity.class)));
         row("Start over", "Only the default skins on the wallpaper", () -> Ui.sure(this, "Unload all skins on the wallpaper and load the default ones? Default files that are missing come back.", "Start over", () -> {
             try { desk.layouts.save(Layouts.BACKUP, true); desk.startOver(); Ui.say(this, "Done"); } catch (java.io.IOException e) { Ui.say(this, Ui.why(e)); }
         }));

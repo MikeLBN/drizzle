@@ -1,0 +1,23 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;background:#0d1015;color:#e9edf3;font:15px/1.45 system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit;background:#262d38;border:0;border-radius:18px;padding:7px 15px}
+button{cursor:pointer}button:hover{background:#303947}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #a1c6ea;outline-offset:2px}
+.main{background:#a1c6ea;color:#0e1a28}.main:hover{background:#b7d5f2}.main:disabled{background:#262d38;color:#98a2b0;cursor:default}
+#login{width:320px;margin:18vh auto;display:grid;gap:12px}#login h1{margin:0;font-weight:600}#login input{font-size:26px;letter-spacing:5px;text-align:center;border-radius:14px}#wrong{color:#f08a7e;margin:0;min-height:1.5em}
+#app{height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #ffffff14}#name{color:#98a2b0;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#state{margin-left:auto;color:#98a2b0;white-space:nowrap}
+main{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) minmax(260px,30%)}
+nav{overflow:auto;padding:8px;border-right:1px solid #ffffff14}nav details{margin-left:10px}nav>details{margin-left:0}summary{padding:3px 6px;border-radius:7px;cursor:pointer}summary:hover{background:#171b22}
+nav h2{font-size:12px;font-weight:600;color:#98a2b0;margin:12px 6px 4px;overflow-wrap:anywhere}
+nav button{display:block;width:100%;text-align:left;background:none;border-radius:7px;padding:3px 6px 3px 24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav button:hover{background:#171b22}nav button.now{background:#262d38}
+#edit{display:flex;min-width:0;min-height:0;background:#3f3f3f}
+#lines,#paint,#text{font:14px/20px Consolas,"DejaVu Sans Mono",Menlo,monospace;tab-size:4;margin:0;padding:10px 0;white-space:pre}
+#lines{color:#8a8a8a;text-align:right;padding:10px 10px 10px 14px;overflow:hidden;user-select:none}
+#code-box{position:relative;flex:1;min-width:0;overflow:hidden}
+#paint{position:absolute;left:0;top:0;padding-left:8px;padding-right:60px;pointer-events:none;will-change:transform}#paint div{height:20px}
+#text{position:absolute;inset:0;width:100%;height:100%;padding-left:8px;border:0;border-radius:0;outline:0;resize:none;background:none;color:transparent;caret-color:#fff;overflow:auto}
+#text::selection{background:#7fa8d055}
+aside{overflow:auto;padding:14px;border-left:1px solid #ffffff14}aside h2{font-size:14px;margin:18px 0 6px}
+#stage{min-height:160px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(155deg,#2a3b52,#131a26);padding:14px}#picture{max-width:100%;display:block}#none,#size{color:#98a2b0;margin:8px 0 0}
+#log{list-style:none;margin:0;padding:0;font-size:13px}#log li{padding:6px 0;border-top:1px solid #ffffff14;overflow-wrap:anywhere}#log li.Error b{color:#f08a7e}#log li.Warning b{color:#f2c865}#log b{color:#a1c6ea;font-weight:600}#log li[tabindex]{cursor:pointer}
+@media(max-width:900px){main{grid-template-columns:180px minmax(0,1fr);grid-template-rows:1fr 38%}aside{grid-column:1/3;border-left:0;border-top:1px solid #ffffff14}}

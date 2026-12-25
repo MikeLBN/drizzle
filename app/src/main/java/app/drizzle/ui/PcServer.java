@@ -1,0 +1,389 @@
+// Drizzle, GPL v2.
+package app.drizzle.ui;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.Inet4Address;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+
+import app.drizzle.engine.Files;
+import app.drizzle.engine.Ini;
+import app.drizzle.engine.Lexer;
+import app.drizzle.engine.Log;
+import app.drizzle.engine.Skin;
+
+/**
+ * The page on which a PC in the same network edits skins. It runs only while the user has it on, wants a code that stands on the phone, and
+ * gives nothing but the files in the skins folders. What goes over the network isn't encrypted, and the phone's page says so.
+ */
+final class PcServer {
+    /** The one that is on, or null. */
+    static PcServer on;
+    static final int PORT = 8480, TRIES = 5, MOST = 30_000_000;
+    private static final long IDLE = 30 * 60_000;
+
+    /** What the user types on the PC. */
+    final String code, address;
+    /** Why it went off by itself, for the phone's page. */
+    static String ended = "";
+    private final String token;
+    private final Desktop desk;
+    private final Context c;
+    private final ServerSocket socket;
+    private final ExecutorService work = Executors.newFixedThreadPool(4, r -> { Thread t = new Thread(r, "pc"); t.setDaemon(true); return t; });
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Lexer lexer;
+    private int wrong;
+    private volatile long used = SystemClock.elapsedRealtime(), entered;
+    Runnable changed = () -> { };
+
+    PcServer(Desktop desk, InetAddress at, int port) throws IOException {
+        this.desk = desk;
+        c = desk.c;
+        SecureRandom r = new SecureRandom();
+        code = String.format(Locale.ROOT, "%06d", r.nextInt(1_000_000));
+        byte[] b = new byte[32];
+        r.nextBytes(b);
+        token = Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+        lexer = new Lexer(asset("Languages.xml"));
+        ServerSocket s = new ServerSocket();
+        s.setReuseAddress(true);
+        try { s.bind(new InetSocketAddress(at, port), 16); } catch (IOException e) { s.bind(new InetSocketAddress(at, 0), 16); }
+        socket = s;
+        address = at.getHostAddress() + ":" + s.getLocalPort();
+        Thread t = new Thread(this::listen, "pc listens");
+        t.setDaemon(true);
+        t.start();
+        main.postDelayed(this::rest, 60_000);
+    }
+
+    /** The phone's address in the network at home, or null without one. Never the one a mobile network gives. */
+    static InetAddress here() {
+        InetAddress found = null;
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                String name = n.getName().toLowerCase(Locale.ROOT);
+                if (!n.isUp() || !name.matches("(wlan|eth|swlan|ap|softap|rndis|ncm|bt-pan)\\d*")) continue;
+                for (InetAddress a : Collections.list(n.getInetAddresses())) if (a instanceof Inet4Address && a.isSiteLocalAddress() && (found == null || name.startsWith("wlan"))) found = a;
+            }
+        } catch (SocketException | NullPointerException e) { return null; }
+        return found;
+    }
+
+    /** Whether a PC used it in the last seconds. */
+    boolean connected() { return entered > 0 && SystemClock.elapsedRealtime() - used < 8000; }
+
+    void stop(String why) {
+        if (on == this) { on = null; ended = why; }
+        try { socket.close(); } catch (IOException e) { /* it is gone */ }
+        work.shutdown();
+        main.post(() -> { drop(); c.stopService(new android.content.Intent(c, PcService.class)); changed.run(); });
+    }
+    private void rest() {
+        if (on != this) return;
+        if (SystemClock.elapsedRealtime() - used > IDLE) stop("It was off your PC for 30 minutes, so it's off now."); else main.postDelayed(this::rest, 60_000);
+    }
+
+    private String asset(String n) throws IOException { return new String(assetBytes(n), StandardCharsets.UTF_8); }
+    private byte[] assetBytes(String n) throws IOException { try (InputStream in = c.getAssets().open("editor/" + n)) { return Ini.bytes(in); } }
+
+    // ---- the network
+
+    private void listen() {
+        while (!socket.isClosed()) try {
+            Socket s = socket.accept();
+            work.execute(() -> { try (Socket k = s) { k.setSoTimeout(15_000); serve(k); } catch (IOException | RuntimeException e) { /* the PC asks again */ } });
+        } catch (IOException | RuntimeException e) { if (socket.isClosed()) return; }
+    }
+
+    private static final class Refused extends Exception {
+        final int status;
+        Refused(int status, String why) { super(why); this.status = status; }
+    }
+
+    /** The first line and the headers, which end with an empty line. */
+    private static String head(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        for (int ch, ends = 0; ends < 2 && (ch = in.read()) >= 0; ) {
+            if (b.size() > 16_000) throw new IOException("too long");
+            b.write(ch);
+            if (ch == '\n') ends++; else if (ch != '\r') ends = 0;
+        }
+        return b.toString("ISO-8859-1");
+    }
+
+    private void serve(Socket s) throws IOException {
+        InputStream in = new java.io.BufferedInputStream(s.getInputStream());
+        String[] lines = head(in).split("\r?\n"), first = lines[0].split(" ");
+        if (first.length < 3) return;
+        Map<String, String> h = new HashMap<>();
+        for (int i = 1; i < lines.length; i++) { int k = lines[i].indexOf(':'); if (k > 0) h.putIfAbsent(lines[i].substring(0, k).trim().toLowerCase(Locale.ROOT), lines[i].substring(k + 1).trim()); }
+        OutputStream out = s.getOutputStream();
+        String more = "";
+        byte[] body;
+        int status = 200;
+        String type = "application/json; charset=utf-8";
+        try {
+            // another site's name that points here, or another page that calls this one, gets nothing
+            if (!address.equals(h.get("host"))) throw new Refused(403, "Open the address that stands on the phone");
+            String from = h.get("origin");
+            if (from != null && !from.equals("http://" + address)) throw new Refused(403, "Not from another page");
+            int cut = first[1].indexOf('?');
+            String path = cut < 0 ? first[1] : first[1].substring(0, cut);
+            Map<String, String> q = query(cut < 0 ? "" : first[1].substring(cut + 1));
+            boolean post = first[0].equals("POST");
+            if (!post && !first[0].equals("GET")) throw new Refused(405, "Only GET and POST");
+            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/pc.css"))) {
+                body = assetBytes(path.equals("/") ? "pc.html" : path.substring(1));
+                type = path.equals("/") ? "text/html; charset=utf-8" : path.endsWith("js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
+            } else {
+                if (!"1".equals(h.get("x-drizzle"))) throw new Refused(403, "Only from Drizzle's own page");
+                if (!path.equals("/login") && !entered(h.get("cookie"))) throw new Refused(401, "The code first");
+                byte[] got = post ? body(in, h, path.equals("/login") ? 200 : MOST) : new byte[0];
+                if (path.equals("/login")) {
+                    login(new JSONObject(new String(got, StandardCharsets.UTF_8)).optString("code"));
+                    more = "Set-Cookie: drizzle=" + token + "; Path=/; HttpOnly; SameSite=Strict\r\n";
+                    body = "{}".getBytes();
+                } else {
+                    used = SystemClock.elapsedRealtime();
+                    body = answer(path, post, q, got).toString().getBytes(StandardCharsets.UTF_8);
+                }
+            }
+        } catch (Refused | JSONException | IOException | RuntimeException e) {
+            status = e instanceof Refused ? ((Refused) e).status : 400;
+            body = JSONObject.wrap(Map.of("error", e instanceof Refused || e instanceof IOException ? String.valueOf(e.getMessage()) : "That didn't work")).toString().getBytes(StandardCharsets.UTF_8);
+        }
+        out.write(("HTTP/1.1 " + status + (status == 200 ? " OK" : " No") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length + "\r\n" + more
+                + "Cache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\n"
+                + "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
+        out.write(body);
+        out.flush();
+    }
+
+    private static byte[] body(InputStream in, Map<String, String> h, int most) throws IOException, Refused {
+        long size = app.drizzle.engine.Text.whole(h.getOrDefault("content-length", "-1"), -1);
+        if (size < 0) throw new Refused(411, "How long is it?");
+        if (size > most) throw new Refused(413, "This is too big");
+        byte[] b = new byte[(int) size];
+        for (int at = 0, n; at < b.length; at += n) if ((n = in.read(b, at, b.length - at)) < 0) throw new IOException("It broke off");
+        return b;
+    }
+
+    private static Map<String, String> query(String s) {
+        Map<String, String> q = new HashMap<>();
+        for (String p : s.split("&")) { int i = p.indexOf('='); if (i > 0) q.put(p.substring(0, i), android.net.Uri.decode(p.substring(i + 1))); }
+        return q;
+    }
+
+    private static boolean same(String a, String b) { return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8)); }
+
+    private boolean entered(String cookies) {
+        if (cookies != null) for (String k : cookies.split(";")) if (k.trim().startsWith("drizzle=") && same(k.trim().substring(8), token)) return true;
+        return false;
+    }
+
+    private synchronized void login(String tried) throws Refused {
+        if (on != this) throw new Refused(403, "It's off");
+        if (same(tried, code)) { wrong = 0; entered = used = SystemClock.elapsedRealtime(); main.post(changed); return; }
+        SystemClock.sleep(700);
+        if (++wrong < TRIES) throw new Refused(403, "That isn't the code. " + (TRIES - wrong) + (TRIES - wrong == 1 ? " try left" : " tries left"));
+        stop("Someone typed five wrong codes, so it's off now.");
+        throw new Refused(403, "Too many wrong codes. Turn it on again on the phone");
+    }
+
+    // ---- what the page asks for
+
+    private JSONObject answer(String path, boolean post, Map<String, String> q, byte[] body) throws IOException, JSONException, Refused {
+        if (!post) switch (path) {
+            case "/list": return list();
+            case "/file": { File f = file(q.get("d"), q.get("p"), true); return new JSONObject().put("text", Ini.decode(Ini.bytes(f)).text.replace("\r\n", "\n")).put("stamp", f.lastModified()); }
+            case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"));
+        } else switch (path) {
+            case "/colors": return colors(new JSONObject(new String(body, StandardCharsets.UTF_8)).getJSONArray("lines"));
+            case "/save": return save(new JSONObject(new String(body, StandardCharsets.UTF_8)));
+            case "/new": {
+                JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                File f = file(o.optString("d"), o.optString("p"), true);
+                if (f.exists()) throw new Refused(409, "There is such a file already.");
+                String start = !f.getName().toLowerCase(Locale.ROOT).endsWith(".ini") ? "" : "[Rainmeter]\r\nUpdate=1000\r\n\r\n[Text]\r\nMeter=String\r\nFontSize=20\r\nFontColor=255,255,255\r\nAntiAlias=1\r\nText=Hello\r\n";
+                put(f, ("\uFEFF" + start).getBytes(StandardCharsets.UTF_16LE));
+                return new JSONObject();
+            }
+            case "/add": {
+                File f = file(q.get("d"), q.get("p"), false);
+                if (f.exists() && !"1".equals(q.get("force"))) throw new Refused(409, f.getName() + " is there already.");
+                put(f, body);
+                return new JSONObject();
+            }
+        }
+        throw new Refused(404, "There is nothing here");
+    }
+
+    private void put(File f, byte[] b) throws IOException {
+        File dir = f.getParentFile();
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Can't create " + dir.getName());
+        Ini.save(f, b);
+        refresh();
+    }
+    private void refresh() throws IOException { onMain(() -> { desk.refreshAll(); return null; }); }
+
+    private static final String TEXTS = "ini inc txt cfg", MEDIA = TEXTS + " png jpg jpeg bmp gif webp ico tif tiff ttf otf ttc wav mp3 ogg flac";
+    private static boolean kind(String name, String kinds) { return (" " + kinds + " ").contains(" " + name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) + " "); }
+
+    private Files files(String d) throws Refused {
+        List<Files> all = desk.folders();
+        int i = app.drizzle.engine.Text.whole(d == null ? "" : d, -1);
+        if (i < 0 || i >= all.size()) throw new Refused(404, "This folder isn't there");
+        return all.get(i);
+    }
+
+    /** A file in a skins folder, by its path there. Nothing leads out of it: no "..", no link, and no other kind of file. */
+    private File file(String d, String p, boolean text) throws IOException, Refused {
+        Files in = files(d);
+        if (p == null || p.isEmpty() || p.length() > 400) throw new Refused(400, "Which file?");
+        String[] parts = p.split("/", -1);
+        for (String s : parts) if (s.isEmpty() || s.startsWith(".") || s.endsWith(".") || s.endsWith(" ") || s.matches(".*[\\\\:*?\"<>|\\p{Cntrl}].*")) throw new Refused(400, "This name can't be used");
+        if (parts.length < 2) throw new Refused(400, "It needs a folder of its own, like Mine/" + p);
+        if (!kind(parts[parts.length - 1], text ? TEXTS : MEDIA)) throw new Refused(400, "Only files that skins use");
+        if (in.only != null && !in.only.equalsIgnoreCase(parts[0])) throw new Refused(400, "Only in " + in.only);
+        File f = in.find(Files.ROOT + p.replace('/', '\\'));
+        if (f == null || !f.getCanonicalPath().startsWith(in.dir.getCanonicalPath() + File.separator)) throw new Refused(403, "Only in the skins folders");
+        return f;
+    }
+
+    private JSONObject list() throws IOException, JSONException {
+        JSONArray folders = new JSONArray(), schemes = new JSONArray();
+        for (Files f : desk.folders()) {
+            List<String> l = new ArrayList<>();
+            File top = f.only == null ? f.dir : f.find(Files.ROOT + f.only);
+            if (top != null) walk(top, f.only == null ? "" : top.getName() + "/", l, 0);
+            folders.put(new JSONObject().put("name", f.id.isEmpty() ? "Drizzle's own folder" : f.id).put("files", new JSONArray(l)));
+        }
+        String now = desk.prefs.getString("scheme", "Zenburn");
+        for (String n : new String[]{"Zenburn", "Default"}) {
+            Lexer.Scheme s = new Lexer.Scheme(asset("LexerStyles-" + n + ".xml"));
+            JSONArray color = new JSONArray(), bold = new JSONArray(), italic = new JSONArray();
+            for (int i = 0; i < s.color.length; i++) { color.put(hex(s.color[i])); bold.put(s.bold[i]); italic.put(s.italic[i]); }
+            schemes.put(new JSONObject().put("back", hex(s.back)).put("color", color).put("bold", bold).put("italic", italic));
+        }
+        return new JSONObject().put("folders", folders).put("schemes", schemes).put("scheme", now.equals("Default") ? 1 : 0);
+    }
+    private static String hex(int c) { return String.format(Locale.ROOT, "#%06x", c & 0xFFFFFF); }
+
+    private static void walk(File dir, String at, List<String> to, int depth) {
+        File[] all = dir.listFiles();
+        if (all == null || depth > 12) return;
+        java.util.Arrays.sort(all, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        for (File f : all) if (f.isDirectory() && !f.getName().equals("@Backup") && !f.getName().startsWith(".") && !java.nio.file.Files.isSymbolicLink(f.toPath())) walk(f, at + f.getName() + "/", to, depth + 1);
+        for (File f : all) if (f.isFile() && depth > 0 && kind(f.getName(), TEXTS) && to.size() < 5000) to.add(at + f.getName());
+    }
+
+    private JSONObject colors(JSONArray lines) throws JSONException {
+        JSONArray out = new JSONArray();
+        synchronized (lexer) {
+            for (int i = 0; i < lines.length() && i < 5000; i++) {
+                byte[] b = lexer.line(lines.getString(i));
+                char[] s = new char[b.length];
+                for (int k = 0; k < s.length; k++) s[k] = (char) ('a' + b[k]);
+                out.put(new String(s));
+            }
+        }
+        return new JSONObject().put("styles", out);
+    }
+
+    private synchronized JSONObject save(JSONObject o) throws IOException, JSONException, Refused {
+        File f = file(o.optString("d"), o.optString("p"), true);
+        if (!o.optBoolean("force") && f.lastModified() != o.optLong("stamp")) throw new Refused(409, "The file was changed on the phone.");
+        Ini.Doc d = Ini.decode(f.isFile() ? Ini.bytes(f) : "\uFEFF\r\n".getBytes(StandardCharsets.UTF_16LE));
+        String s = o.getString("text").replace("\r\n", "\n");
+        // the file keeps its encoding and line ends
+        d.text = d.text.contains("\r\n") || !d.text.contains("\n") ? s.replace("\n", "\r\n") : s;
+        put(f, Ini.encode(d));
+        return new JSONObject().put("stamp", f.lastModified());
+    }
+
+    // ---- how the skin looks: one of its own for the PC, so that it needn't be on the phone's screen
+
+    private Skin shown;
+    private String shownFor = "";
+    private long lastUpdate;
+    void drop() { if (shown != null) shown.close(); shown = null; shownFor = ""; }
+
+    private <T> T onMain(Callable<T> r) throws IOException {
+        FutureTask<T> t = new FutureTask<>(r);
+        if (Looper.myLooper() == Looper.getMainLooper()) t.run(); else main.post(t);
+        try { return t.get(15, TimeUnit.SECONDS); }
+        catch (java.util.concurrent.ExecutionException e) { throw e.getCause() instanceof IOException ? (IOException) e.getCause() : new IOException(String.valueOf(e.getCause().getMessage())); }
+        catch (InterruptedException | java.util.concurrent.TimeoutException e) { throw new IOException("The phone is busy"); }
+    }
+
+    private JSONObject look(Files in, File f, String p) throws IOException, JSONException {
+        int cut = p.lastIndexOf('/');
+        String config = p.substring(0, cut).replace('/', '\\'), name = p.substring(cut + 1);
+        JSONObject o = new JSONObject();
+        JSONArray told = new JSONArray(), log = told;
+        Bitmap b = null;
+        try {
+            b = onMain(() -> {
+                if (on != this) throw new IOException("It's off");
+                String now = f.getPath() + f.lastModified();
+                if (!now.equals(shownFor)) { drop(); shown = Skin.preview(new Still(desk, true), in, config, name); shownFor = now; }
+                // as many updates as were due since the last look
+                if (shown.updateEvery > 0) for (long t = Math.min(20, Math.max(1, 1000 / shown.updateEvery)), i = 0; i < t && SystemClock.elapsedRealtime() - lastUpdate >= shown.updateEvery; i++) shown.update();
+                lastUpdate = SystemClock.elapsedRealtime();
+                List<String> where = new ArrayList<>();
+                for (Desktop d : desk.everywhere()) for (Desktop.Placed k : d.placed) if (k.config.equalsIgnoreCase(config) && !k.waiting) { String n = d.isWidget() ? "a widget" : "the " + d.place(); if (!where.contains(n)) where.add(n); }
+                if (!where.isEmpty()) o.put("on", String.join(" and ", where));
+                for (String[] s : shown.told()) told.put(new JSONObject().put("level", s[0]).put("section", s[1]).put("message", s[2]));
+                if (shown.width <= 0 || shown.height <= 0) return null;
+                float k = Math.min(1, 2000f / Math.max(shown.width, shown.height));
+                Bitmap x = Bitmap.createBitmap(Math.max(1, Math.round(shown.width * k)), Math.max(1, Math.round(shown.height * k)), Bitmap.Config.ARGB_8888);
+                Canvas v = new Canvas(x);
+                v.scale(k, k);
+                shown.draw(v);
+                o.put("w", shown.width).put("h", shown.height);
+                return x;
+            });
+        } catch (IOException e) { o.put("error", e.getMessage()); log = new JSONArray().put(new JSONObject().put("level", Log.Level.ERROR.shown).put("message", e.getMessage())); }
+        if (b != null) {
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, png);
+            o.put("png", Base64.getEncoder().encodeToString(png.toByteArray()));
+        }
+        return o.put("log", log);
+    }
+}

@@ -169,7 +169,7 @@ public class Desktop implements Host {
     /** What sizes are for, in the app's words. */
     String place() { return isWidget() ? "widget" : "screen"; }
     /** The wallpaper's and all widgets'. */
-    private List<Desktop> everywhere() { List<Desktop> l = new ArrayList<>(root.widgets.all()); l.add(0, root); return l; }
+    List<Desktop> everywhere() { List<Desktop> l = new ArrayList<>(root.widgets.all()); l.add(0, root); return l; }
 
     private boolean ready;
     /** Loads the skins on the screen, if they aren't yet. */
@@ -933,6 +933,7 @@ public class Desktop implements Host {
         if (isWidget()) { root.refreshAll(); return; }
         fonts.forget();
         looks.clear();
+        if (PcServer.on != null) PcServer.on.drop();
         for (Desktop d : everywhere()) d.reload();
     }
     private void reload() { for (Placed p : placed) restart(p); planDraw(); wake(); }

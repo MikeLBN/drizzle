@@ -63,6 +63,8 @@ public final class Skin {
     private final Map<String, String> standIns = new LinkedHashMap<>();
     private final Set<String> seenFonts = new HashSet<>();
     private final boolean looking;
+    /** For a skin on the PC's page, what the log would say of it, as level, section and message. Null for the others. */
+    private Map<String, String[]> told;
 
     public Skin(Host host, Files files, String config, String file) throws IOException { this(host, files, config, file, false); load(); }
 
@@ -92,6 +94,17 @@ public final class Skin {
         return s;
     }
 
+    /** One that runs for the PC's page only: like still, but it goes on, may load what it shows from the web, and remembers what went wrong. */
+    public static Skin preview(Host host, Files files, String config, String file) throws IOException {
+        Skin s = new Skin(host, files, config, file, true);
+        s.told = Collections.synchronizedMap(new LinkedHashMap<>());
+        s.load();
+        s.update();
+        return s;
+    }
+    public List<String[]> told() { synchronized (told) { return new ArrayList<>(told.values()); } }
+    private void tell(Log.Level l, String section, String m) { if (told != null && told.size() < 100) told.put(section + "\n" + m, new String[]{l.shown, section == null ? "" : section, m}); }
+
     public static Look look(Host host, Files files, String config, String file) {
         Look l = new Look();
         Skin s = new Skin(host, files, config, file, true);
@@ -119,7 +132,7 @@ public final class Skin {
 
     /** Remembers when a font isn't there. */
     void font(String face, boolean inline) {
-        if (looking || !seenFonts.add(Text.low(face) + inline)) return;
+        if (looking && told == null || !seenFonts.add(Text.low(face) + inline)) return;
         String s = fonts.standIn(face, inline), from = fonts.source(face, inline);
         if (s == null) { debug(null, "Font " + face + ": " + from); return; }
         standIns.put(face, s);
@@ -135,14 +148,15 @@ public final class Skin {
 
     void error(String section, String m) { problem(Log.Level.ERROR, section, m); }
     void warning(String section, String m) { problem(Log.Level.WARNING, section, m); }
-    void notice(String section, String m) { if (!looking) host.log().notice(source(section), m); }
+    void notice(String section, String m) { if (looking) tell(Log.Level.NOTICE, section, m); else host.log().notice(source(section), m); }
     void debug(String section, String m) { if (!looking) host.log().debug(source(section), m); }
 
     private String source(String section) { return config + "\\" + file + (section == null ? "" : " - [" + section + "]"); }
 
     private void problem(Log.Level l, String section, String m) {
-        if (looking) return;
+        if (looking && told == null) return;
         if (!parser.ignored.isEmpty() && parser.aboutIgnored(m)) { debug(section, m + " (DrizzleIgnore)"); return; }
+        if (looking) { tell(l, section, m); return; }
         if (logged.size() < 100) logged.add(section == null ? m : "[" + section + "] " + m);
         host.log().add(l, source(section), m, false);
     }
@@ -214,7 +228,7 @@ public final class Skin {
                 Measure m = Measures.create(type, plugin, this, s);
                 measures.add(m);
                 String no = m instanceof Measures.Missing ? null : Measures.missing(type, plugin, new Reader(parser, s, null, true), phone());
-                if (no != null && !looking) host.log().warning(source(s), "Android doesn't give " + no);       // the skin's details say it too
+                if (no != null) { if (looking) tell(Log.Level.WARNING, s, "Android doesn't give " + no); else host.log().warning(source(s), "Android doesn't give " + no); }       // the skin's details say it too
                 continue;
             }
             type = own.text("Meter", "", false);

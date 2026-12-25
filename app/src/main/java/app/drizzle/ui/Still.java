@@ -14,7 +14,10 @@ import app.drizzle.engine.Skin;
 /** What is around a skin that is only shown to choose it: it reads the phone, and nothing it does goes anywhere. */
 final class Still implements Host {
     final Desktop desk;
-    Still(Desktop desk) { this.desk = desk; }
+    /** Whether it goes on, for the PC's page: then it may load what it shows. */
+    private final boolean live;
+    Still(Desktop desk) { this(desk, false); }
+    Still(Desktop desk, boolean live) { this.desk = desk; this.live = live; }
 
     @Override public Phone phone() { return desk.phone(); }
     @Override public Fonts fonts() { return desk.fonts(); }
@@ -27,8 +30,8 @@ final class Still implements Host {
 
     @Override public void about(String page, Skin s) {}
     @Override public void redraw(Skin s) {}
-    @Override public void later(Runnable r, long millis) {}
-    @Override public void work(Runnable r) {}
+    @Override public void later(Runnable r, long millis) { if (live) desk.main.postDelayed(r, millis); }
+    @Override public void work(Runnable r) { if (live) desk.work(r); }
     @Override public void refresh(Skin s) {}
     @Override public void refreshAll() {}
     @Override public void run(Skin s, String command, String args) {}

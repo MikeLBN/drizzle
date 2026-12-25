@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest. Empty for all'
+        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest pc. Empty for all'
         default: ''
 
 permissions:
@@ -31,6 +31,7 @@ jobs:
           - { name: media-newest, image: newest, device: pixel_6, script: mediawidget.py, branch: screenshots-media-newest }
           - { name: data, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: phonedata.py, branch: screenshots-data }
           - { name: data-newest, image: newest, device: pixel_6, script: phonedata.py, branch: screenshots-data-newest }
+          - { name: pc, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: pc.py, branch: screenshots-pc }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 60

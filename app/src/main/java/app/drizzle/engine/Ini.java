@@ -51,6 +51,8 @@ public final class Ini {
     }
 
     public static byte[] encode(Doc d) {
+        // letters that the old codepage doesn't have: Rainmeter's own encoding then
+        if (!d.charset.newEncoder().canEncode(d.text)) { d.charset = StandardCharsets.UTF_16LE; d.bom = BOM16; }
         byte[] body = d.text.getBytes(d.charset), all = new byte[d.bom.length + body.length];
         System.arraycopy(d.bom, 0, all, 0, d.bom.length);
         System.arraycopy(body, 0, all, d.bom.length, body.length);
