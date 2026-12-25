@@ -143,6 +143,8 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     /** The home button doesn't ask, so this says it while Android still shows what the app says. */
     private boolean going;
+    /** Something of Android's comes to the front for a moment, and this page stays. */
+    void going() { going = true; }
     @Override public void startActivityForResult(Intent i, int what, Bundle b) { going = true; super.startActivityForResult(i, what, b); }
     @Override protected void onUserLeaveHint() { if (!going && !isFinishing() && desk.edited()) Ui.say(this, "Not saved yet. Your changes wait in Drizzle."); super.onUserLeaveHint(); }
 
@@ -263,7 +265,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
             boolean steps = what.equals("steps");
             Ui.box(this, steps ? "Count your steps?" : "Show Bluetooth devices?")
                     .setView(Ui.pad(this, Ui.words(this, e.getValue().substring(e.getValue().lastIndexOf('\\') + 1) + (steps ? " shows the steps that the phone counts. Android calls it physical activity." : " shows what is connected, like headphones. Android calls it nearby devices."))))
-                    .setPositiveButton("Allow", (d, w) -> requestPermissions(new String[]{Desktop.permission(what)}, 7)).setNegativeButton("Not now", null)
+                    .setPositiveButton("Allow", (d, w) -> { going(); requestPermissions(new String[]{Desktop.permission(what)}, 7); }).setNegativeButton("Not now", null)
                     .setOnDismissListener(d -> { asking = false; view.post(this::askSize); }).show();
             return true;
         }

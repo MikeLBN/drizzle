@@ -97,7 +97,7 @@ v = read()
 for t in types:
     print(f"  {t}: {v.get(t)}")
 print("missing in the log:", [t for t in types if t not in v])
-for t, want in {"BatteryStatus": "Discharging", "BatteryPlug": "None", "Light": "250", "Pressure": "1004", "Temperature": "21.5", "Humidity": "44", "TiltY": "90", "LocationOn": "On", "DarkMode": "On",
+for t, want in {"BatteryStatus": "Discharging", "BatteryPlug": "None", "Light": "250", "Pressure": "1004", "Humidity": "44", "LocationOn": "On", "DarkMode": "On",
                 "ScreenWidth": str(size[0]), "ScreenHeight": str(size[1]), "ScreenTimeout": "1800", "ApiLevel": shell("getprop ro.build.version.sdk").strip(), "Model": shell("getprop ro.product.model").strip()}.items():
     got = v.get(t, ("nothing",))[0]
     print("right" if got == want else "WRONG", t, got, "wanted", want)

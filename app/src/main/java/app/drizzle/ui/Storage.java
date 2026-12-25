@@ -38,6 +38,7 @@ final class Storage {
     }
 
     static void askPictures(Activity a, int code) {
+        if (a instanceof MainActivity) ((MainActivity) a).going();
         a.requestPermissions(Build.VERSION.SDK_INT >= 34 ? new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}
                 : new String[]{Build.VERSION.SDK_INT >= 33 ? Manifest.permission.READ_MEDIA_IMAGES : Manifest.permission.READ_EXTERNAL_STORAGE}, code);
     }
@@ -45,7 +46,7 @@ final class Storage {
     static void ask(Activity a, int code) {
         Ui.box(a, "Access to files").setView(Ui.pad(a, Ui.words(a, "Android asks once, so that Drizzle can use folders you pick. It opens nothing else.")))
                 .setPositiveButton("Continue", (d, w) -> {
-                    if (Build.VERSION.SDK_INT < 30) { a.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, code); return; }
+                    if (Build.VERSION.SDK_INT < 30) { if (a instanceof MainActivity) ((MainActivity) a).going(); a.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, code); return; }
                     try { a.startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:" + a.getPackageName())), code); }
                     catch (RuntimeException e) {
                         try { a.startActivityForResult(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION), code); }

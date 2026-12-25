@@ -136,7 +136,7 @@ final class Facts {
             case "timetoempty": {
                 if (plug != 0) return of(0, "");
                 java.time.Duration d = Build.VERSION.SDK_INT < 31 ? null : p.getBatteryDischargePrediction();
-                return d == null ? null : span(d.getSeconds());
+                return d == null || d.getSeconds() <= 0 ? null : span(d.getSeconds());
             }
         }
         return null;
@@ -257,7 +257,7 @@ final class Facts {
                 if (Build.VERSION.SDK_INT < 30) return null;
                 long now = SystemClock.elapsedRealtime();
                 if (heatAt == 0 || now - heatAt > 11000) { heatAt = now; heat = p.getThermalHeadroom(0); }        // Android answers every 10 seconds at most
-                return of(heat);
+                return Double.isNaN(heat) ? null : of(Math.round(heat * 100) / 100.0);
             }
 
             case "screenwidth": case "screenheight": case "refreshrate": {
@@ -349,7 +349,7 @@ final class Facts {
         if (!wanted("sensor " + type, () -> sensors().unregisterListener(l))) sensors().registerListener(l, s, type == Sensor.TYPE_STEP_COUNTER ? SensorManager.SENSOR_DELAY_NORMAL : 100_000, main);
         return last.get(type);
     }
-    private Fact sensor(int type, int at) { float[] v = values(type); return v == null ? null : of(Math.round(10 * v[at]) / 10.0); }
+    private Fact sensor(int type, int at) { float[] v = values(type); return v == null || !(Math.abs(v[at]) < 1e6) ? null : of(Math.round(10.0 * v[at]) / 10.0); }
 
     private boolean may(String permission) { return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
     boolean allowed(String what) {
@@ -381,7 +381,12 @@ final class Facts {
     private Fact devices() {
         BluetoothAdapter a = bluetooth();
         if (a == null || !allowed("nearby")) return null;
-        if (!wanted("bluetooth", () -> { profiles.forEach((k, p) -> a.closeProfileProxy(k, p)); profiles.clear(); }))
+        if (!wanted("bluetooth", () -> {
+            // Android 14 says at once that each is gone
+            Map<Integer, BluetoothProfile> all = new HashMap<>(profiles);
+            profiles.clear();
+            all.forEach(a::closeProfileProxy);
+        }))
             for (int k : new int[]{BluetoothProfile.A2DP, BluetoothProfile.HEADSET, 21, 22}) try {        // hearing aids and Bluetooth LE
                 a.getProfileProxy(c, new BluetoothProfile.ServiceListener() {
                     @Override public void onServiceConnected(int w, BluetoothProfile p) { profiles.put(w, p); }
