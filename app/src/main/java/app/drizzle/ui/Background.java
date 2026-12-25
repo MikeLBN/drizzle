@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 
 /** What is behind the skins: a gradient, a color, pictures, or a folder of them, with the ways Windows can place them and some more. */
 public final class Background {
-    /** "gradient", "color", "picture" or "folder". */
+    /** "gradient", "color", "landscape", "picture" or "folder". */
     public String kind = "gradient";
     public int color1 = 0xFF1B2735, color2 = 0xFF090A0F, color = 0xFF000000;
     /** Clockwise from "top to bottom", in degrees. */
@@ -48,6 +48,8 @@ public final class Background {
     public boolean mixed;
     public final List<String> pictures = new ArrayList<>();
     public int at;
+    /** Which of the app's landscapes. */
+    public int scene;
     private long since;
 
     private final SharedPreferences prefs;
@@ -97,7 +99,7 @@ public final class Background {
     public JSONObject json() {
         try {
             return new JSONObject().put("kind", kind).put("color1", color1).put("color2", color2).put("color", color).put("angle", angle).put("fit", fit).put("x", x).put("y", y).put("zoom", zoom)
-                    .put("turn", turn).put("blur", blur).put("dim", dim).put("saturation", saturation).put("mirror", mirror).put("seconds", every).put("folder", folder).put("slide", slide).put("mixed", mixed).put("pictures", new JSONArray(pictures)).put("at", at);
+                    .put("turn", turn).put("blur", blur).put("dim", dim).put("saturation", saturation).put("mirror", mirror).put("seconds", every).put("folder", folder).put("slide", slide).put("mixed", mixed).put("pictures", new JSONArray(pictures)).put("at", at).put("scene", scene);
         } catch (JSONException e) { return new JSONObject(); }
     }
 
@@ -108,7 +110,7 @@ public final class Background {
             color1 = o.optInt("color1", color1); color2 = o.optInt("color2", color2); color = o.optInt("color", color); angle = o.optInt("angle", angle);
             fit = o.optString("fit", "fill");
             x = o.optInt("x", 50); y = o.optInt("y", 50); zoom = Math.max(10, o.optInt("zoom", 100)); turn = o.optInt("turn", 0) / 90 * 90; blur = o.optInt("blur", 0); dim = o.optInt("dim", 0);
-            saturation = o.optInt("saturation", 100); mirror = o.optBoolean("mirror"); every = Math.max(0, o.optInt("seconds", o.optInt("every", 0) * 60)); at = o.optInt("at", 0);
+            saturation = o.optInt("saturation", 100); mirror = o.optBoolean("mirror"); every = Math.max(0, o.optInt("seconds", o.optInt("every", 0) * 60)); at = o.optInt("at", 0); scene = Math.max(0, Math.min(Landscape.NAMES.length - 1, o.optInt("scene", 0)));
             folder = o.optString("folder", ""); slide = o.optString("slide", ""); mixed = o.optBoolean("mixed");
             pictures.clear();
             JSONArray a = o.optJSONArray("pictures");
@@ -133,7 +135,7 @@ public final class Background {
 
     public void add(File f) { pictures.add(f.getName()); at = pictures.size() - 1; kind = "picture"; since = System.currentTimeMillis(); save(); }
 
-    public void show(int i) { at = i; since = System.currentTimeMillis(); }
+    public void show(int i) { if (kind.equals("landscape")) scene = i; else at = i; since = System.currentTimeMillis(); }
 
     /** Its file stays until tidy(). */
     public void remove(int i) {
@@ -169,7 +171,7 @@ public final class Background {
     long due() {
         if (busy) return 60_000;
         if (kind.equals("folder") && !folder.isEmpty() && (slides == null || problem != null)) return Math.max(100, looked + (slides == null ? 0 : 10_000) - SystemClock.elapsedRealtime());
-        if (every <= 0 || !(kind.equals("folder") && !folder.isEmpty() || kind.equals("picture") && pictures.size() > 1)) return 60_000;
+        if (every <= 0 || !(kind.equals("folder") && !folder.isEmpty() || kind.equals("picture") && pictures.size() > 1 || kind.equals("landscape"))) return 60_000;
         long now = System.currentTimeMillis();
         if (since == 0 || since > now) since = now;
         return Math.max(0, since + every * 1000L - now);
@@ -187,16 +189,16 @@ public final class Background {
 
     /** Makes the next picture ready. turn: false only looks at the folder. */
     private void go(boolean turn) {
-        boolean fromFolder = kind.equals("folder");
-        if (fromFolder ? folder.isEmpty() : !kind.equals("picture") || pictures.size() < 2) return;
+        boolean fromFolder = kind.equals("folder"), own = kind.equals("landscape");
+        if (fromFolder ? folder.isEmpty() : !own && (!kind.equals("picture") || pictures.size() < 2)) return;
         busy = true;
         looked = SystemClock.elapsedRealtime();
         if (fromFolder && (slides == null || !slides.dir.getPath().equals(folder))) { slides = new Slides(new File(folder)); problem = null; }
         if (fromFolder && (scanned == 0 || looked - scanned > 300_000)) { scanned = looked; scan.accept(slides.dir); }
         Slides s = slides;
         Look look = look();
-        int w = width, h = height, to = pictures.isEmpty() ? 0 : (at + 1) % pictures.size();
-        String was = slide, name = pictures.isEmpty() ? "" : pictures.get(to);
+        int w = width, h = height, to = own ? (scene + 1) % Landscape.NAMES.length : pictures.isEmpty() ? 0 : (at + 1) % pictures.size();
+        String was = slide, name = own || pictures.isEmpty() ? "" : pictures.get(to);
         boolean any = mixed;
         WORK.execute(() -> {
             File f = null;
@@ -208,7 +210,7 @@ public final class Background {
                     if (s.count() == 0) wrong = s.dir.isDirectory() ? "No pictures in this folder" : "This folder isn't there now";
                     f = was.isEmpty() ? null : new File(was);
                     for (int i = 0; turn && b == null && i < 50 && (f = s.next(f, any)) != null; i++) if ((b = look.picture(f, w, h)) == null) s.bad(f);
-                } else b = look.picture(f = new File(dir, name), w, h);
+                } else b = look.picture(f = own ? Landscape.file(to) : new File(dir, name), w, h);
             } catch (RuntimeException e) { wrong = "This folder can't be read"; }
             File got = f;
             Bitmap ready = b;
@@ -221,8 +223,8 @@ public final class Background {
                     read.run();
                 }
                 since = System.currentTimeMillis();
-                boolean still = fromFolder ? kind.equals("folder") && s == slides && folder.equals(s.dir.getPath()) : kind.equals("picture") && to < pictures.size() && pictures.get(to).equals(name);
-                if (still && !fromFolder) at = to;
+                boolean still = fromFolder ? kind.equals("folder") && s == slides && folder.equals(s.dir.getPath()) : own ? kind.equals("landscape") : kind.equals("picture") && to < pictures.size() && pictures.get(to).equals(name);
+                if (still && own) scene = to; else if (still && !fromFolder) at = to;
                 if (still && ready != null) {
                     if (fromFolder) slide = got.getPath();
                     if (drawn != null && drawn != ready && android.animation.ValueAnimator.areAnimatorsEnabled()) { before = drawn; fadeFrom = SystemClock.uptimeMillis(); }
@@ -254,6 +256,7 @@ public final class Background {
 
     /** The file that shows, or null. */
     private File file() {
+        if (kind.equals("landscape")) return Landscape.file(scene);
         if (kind.equals("folder")) return slide.isEmpty() ? null : new File(slide);
         return kind.equals("picture") && !pictures.isEmpty() ? new File(dir, pictures.get(Math.min(at, pictures.size() - 1))) : null;
     }
@@ -288,7 +291,7 @@ public final class Background {
 
     /** While it's being adjusted, the file is read only once. */
     private Bitmap picture(Look look, File f, int w, int h) {
-        if (!adjusting) { source = null; return look.picture(f, w, h); }
+        if (!adjusting || Landscape.of(f) >= 0) { source = null; return look.picture(f, w, h); }
         String key = f + "/" + w + "x" + h + "/" + look.side;
         try {
             if (source == null || !sourceFor.equals(key)) source = decode(f, look.side ? h : w, look.side ? w : h, real);
@@ -315,10 +318,15 @@ public final class Background {
         /** Null when it isn't a picture Android can open. */
         Bitmap picture(File f, int w, int h) {
             int[] real = {0, 0};
+            int scene = Landscape.of(f);
+            if (scene >= 0) try { return place(null, scene, new int[]{Landscape.W, Landscape.H}, w, h); } catch (OutOfMemoryError e) { return null; }
             try { return place(decode(f, side ? h : w, side ? w : h, real), real, w, h); } catch (IOException | RuntimeException | OutOfMemoryError e) { return null; }
         }
 
-        private Bitmap place(Bitmap src, int[] real, int w, int h) {
+        Bitmap place(Bitmap src, int[] real, int w, int h) { return place(src, -1, real, w, h); }
+
+        /** src: the picture, or null for one of the landscapes. */
+        private Bitmap place(Bitmap src, int scene, int[] real, int w, int h) {
             // sizes as the picture has them, however small it was read
             float iw = side ? real[1] : real[0], ih = side ? real[0] : real[1], sx = 1, sy = 1;
             switch (fit) {
@@ -339,19 +347,28 @@ public final class Background {
                 float fromX = left % dw, fromY = top % dh;
                 if (fromX > 0) fromX -= dw;
                 if (fromY > 0) fromY -= dh;
-                if (dw >= 4 && dh >= 4) for (float ty = fromY; ty < h; ty += dh) for (float tx = fromX; tx < w; tx += dw) c.drawBitmap(src, place(src, tx, ty, dw, dh), p);
-            } else c.drawBitmap(src, place(src, left, top, dw, dh), p);
+                if (dw >= 4 && dh >= 4) for (float ty = fromY; ty < h; ty += dh) for (float tx = fromX; tx < w; tx += dw) draw(c, src, scene, tx, ty, dw, dh, p);
+            } else draw(c, src, scene, left, top, dw, dh, p);
             if (blur > 0) out = blur(out, blur);
             if (dim > 0) new Canvas(out).drawColor(Math.round(dim * 2.55f) << 24);
             return out;
         }
 
-        private Matrix place(Bitmap b, float left, float top, float w, float h) {
+        private void draw(Canvas c, Bitmap src, int scene, float left, float top, float w, float h, Paint p) {
+            if (src != null) { c.drawBitmap(src, place(src.getWidth(), src.getHeight(), left, top, w, h), p); return; }
+            Matrix m = place(Landscape.W, Landscape.H, left, top, w, h);
+            int was = p.getColorFilter() == null ? c.save() : c.saveLayer(null, p);
+            c.concat(m);
+            Landscape.draw(c, scene, Landscape.seen(m, c.getWidth(), c.getHeight()));
+            c.restoreToCount(was);
+        }
+
+        private Matrix place(int bw, int bh, float left, float top, float w, float h) {
             Matrix m = new Matrix();
-            m.postTranslate(-b.getWidth() / 2f, -b.getHeight() / 2f);
+            m.postTranslate(-bw / 2f, -bh / 2f);
             if (mirror) m.postScale(-1, 1);
             m.postRotate(turn);
-            m.postScale(w / (side ? b.getHeight() : b.getWidth()), h / (side ? b.getWidth() : b.getHeight()));
+            m.postScale(w / (side ? bh : bw), h / (side ? bw : bh));
             m.postTranslate(left + w / 2, top + h / 2);
             return m;
         }

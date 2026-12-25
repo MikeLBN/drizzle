@@ -65,7 +65,7 @@ Drizzle looks for a new release once a day when you open it, or with **More > Se
 - **Install**: `.rmskin` packages, and `.zip` files with skin folders. Old versions go to `@Backup`, your variables stay. Plugins in them are Windows programs and are left out
 - **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
 - **Layouts**: save, load, rename, delete, or start with an empty one. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back
-- **Background**: gradient, color, pictures from your gallery, or a folder as a slideshow, also in the TV's screensaver. With size, position, blur, dim and color strength
+- **Background**: gradient, color, five landscapes that come with the app, pictures from your gallery, or a folder as a slideshow, also in the TV's screensaver. With size, position, blur, dim and color strength
 - **Widgets**: hold the home screen > Widgets > Drizzle, then choose a skin from its picture. It grows with the widget, and its buttons work. Live means once a second, the most Android's widgets are good for. The [wiki](https://github.com/MikeLBN/drizzle/wiki/Widgets) has the rest
 - **More**: settings, the log, and starting over with the default skins
 

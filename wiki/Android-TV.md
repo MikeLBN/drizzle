@@ -10,7 +10,9 @@ Drizzle works with a remote. It was tested only in an automatic test so far, not
 2. In Drizzle: **Background > Slideshow**, and allow access to photos.
 3. Open the folder and press **Use this folder**.
 
-It runs behind the skins, also in the screensaver. For pictures alone, load an empty layout: **Layouts > New empty layout**.
+Without pictures of your own, take **Background > Landscapes** and set **Change**.
+
+Either runs behind the skins, also in the screensaver. For pictures alone, load an empty layout: **Layouts > New empty layout**.
 
 ## As a screensaver
 

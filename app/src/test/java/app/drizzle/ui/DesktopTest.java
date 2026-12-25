@@ -986,6 +986,41 @@ public class DesktopTest {
         assertTrue("only once", d.prefs.getBoolean("musicAsked", false));
     }
 
+    @Test public void landscapes() throws Exception {
+        Desktop d = app.desktop();
+        Background g = d.background;
+        assertEquals("nobody's background changes", "gradient", g.kind);
+        for (int k = 0; k < Landscape.NAMES.length; k++) {
+            g.kind = "landscape";
+            g.show(k);
+            for (int[] s : new int[][]{{1080, 2400}, {3840, 2160}}) {
+                Bitmap b = Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888);
+                g.draw(new Canvas(b), s[0], s[1]);
+                assertTrue("no edge is left open", b.getPixel(0, 0) == b.getPixel(s[0] - 1, 0) && b.getPixel(0, s[1] - 1) == b.getPixel(s[0] - 1, s[1] - 1));
+                int sun = 0;
+                for (int x = 0; x < s[0]; x += 8) for (int y = 0; y < s[1] / 2; y += 8) if (b.getPixel(x, y) == 0xFFFFECBE) sun++;
+                double r = 90.0 * Math.max(s[0] / 1600.0, s[1] / 1000.0) / 8;
+                assertEquals("the whole sun shows", Math.PI * r * r, sun, r * 8);
+                save(b, "landscape-" + k + (s[0] > s[1] ? "-tv" : ""));
+            }
+        }
+        // one after the other, without a folder
+        g.show(4);
+        g.every = 10;
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        draw(v, 1080, 2400);
+        g.next();
+        for (int i = 0; i < 50 && g.scene != 0; i++) { Thread.sleep(50); ShadowLooper.idleMainLooper(); }
+        assertEquals(0, g.scene);
+        find(v, "Background").performClick();
+        ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+        save(draw(v, 1080, 2400), "landscape-panel");
+        assertNotNull(find(v, "Change: 10 seconds"));
+        find(v, "Done").performClick();
+        assertEquals("landscape", new Background(d.prefs, app.getFilesDir()).kind);
+    }
+
     @Test public void widgets() throws Exception {
         Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
         android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(app);

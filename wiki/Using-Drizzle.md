@@ -38,6 +38,7 @@ They are Rainmeter's own `Rainmeter.ini` files, so layouts in `.rmskin` packages
 ## Background
 
 - **Gradient** and **Color**
+- **Landscapes:** five that come with the app. **Change** makes them a slideshow
 - **Pictures:** pick one or more in your gallery. They are copied into the app, so they stay when you delete the originals
 - **Slideshow:** pick a folder. The folders inside it count too, and pictures you add later show up by themselves
 

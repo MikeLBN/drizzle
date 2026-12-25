@@ -100,7 +100,7 @@ final class BackgroundPanel {
 
     private void slider(String name, int from, int to, int step, int now, String unit, IntConsumer c) { rows.addView(Ui.slider(a, name, from, to, step, now, unit, v -> { c.accept(v); changed(); })); }
 
-    private void set(Runnable r) { r.run(); changed(); fill(); }
+    private void set(Runnable r) { r.run(); changed(); desk.wake(); fill(); }
 
     void fill() {
         // a remote stays on the button it pressed
@@ -120,8 +120,9 @@ final class BackgroundPanel {
     private void rows() {
         rows.removeAllViews();
         buttons(mark("Gradient", "gradient"), (Runnable) () -> set(() -> b.kind = "gradient"), mark("Color", "color"), (Runnable) () -> set(() -> b.kind = "color"),
-                mark("Pictures", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); },
-                mark("Slideshow", "folder"), (Runnable) () -> { if (b.folder.isEmpty()) folder(); else { set(() -> b.kind = "folder"); desk.wake(); } });
+                mark("Landscapes", "landscape"), (Runnable) () -> set(() -> b.kind = "landscape"));
+        buttons(mark("Pictures", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); },
+                mark("Slideshow", "folder"), (Runnable) () -> { if (b.folder.isEmpty()) folder(); else set(() -> b.kind = "folder"); });
         about = null;
         if (b.kind.equals("gradient")) {
             buttons("From", (Runnable) () -> color("From", b.color1, c -> b.color1 = c), "To", (Runnable) () -> color("To", b.color2, c -> b.color2 = c));
@@ -130,7 +131,7 @@ final class BackgroundPanel {
             buttons("Choose the color", (Runnable) () -> color("Color", b.color, c -> b.color = c));
         } else {
             List<Object> l = new ArrayList<>();
-            boolean folder = b.kind.equals("folder");
+            boolean folder = b.kind.equals("folder"), own = b.kind.equals("landscape");
             if (folder) {
                 about = Ui.text(a, "", 13, Ui.FAINT);
                 about.setPadding(Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 2));
@@ -139,12 +140,13 @@ final class BackgroundPanel {
                 l.add("Folder"); l.add((Runnable) this::folder);
                 l.add("Next"); l.add((Runnable) b::next);
                 l.add("Shuffle: " + (b.mixed ? "on" : "off")); l.add((Runnable) () -> set(() -> b.mixed = !b.mixed));
-            } else {
-                strip();
+            } else if (own) strip(Landscape.NAMES.length, b.scene);
+            else {
+                strip(b.pictures.size(), Math.min(b.at, b.pictures.size() - 1));
                 l.add("Add"); l.add((Runnable) this::pick);
                 l.add("Remove"); l.add((Runnable) () -> set(() -> { b.remove(Math.min(b.at, b.pictures.size() - 1)); if (b.pictures.isEmpty()) b.kind = "gradient"; }));
             }
-            if (folder || b.pictures.size() > 1) { l.add("Change: " + every().toLowerCase(java.util.Locale.ROOT)); l.add((Runnable) () -> Ui.choose(a, "Next picture every", Arrays.asList(EVERY_NAMES), Arrays.asList(EVERY_NAMES).indexOf(every()), i -> set(() -> b.every = EVERY[i]))); }
+            if (folder || own || b.pictures.size() > 1) { l.add("Change: " + every().toLowerCase(java.util.Locale.ROOT)); l.add((Runnable) () -> Ui.choose(a, "Next picture every", Arrays.asList(EVERY_NAMES), Arrays.asList(EVERY_NAMES).indexOf(every()), i -> set(() -> b.every = EVERY[i]))); }
             buttons(l.toArray());
             int fit = Math.max(0, Arrays.asList(FITS).indexOf(b.fit));
             buttons(FIT_NAMES[fit] + " ▾", (Runnable) () -> Ui.choose(a, "Placement", Arrays.asList(FIT_NAMES), fit, i -> set(() -> b.fit = FITS[i])), "Turn", (Runnable) () -> set(() -> b.turn = (b.turn + 90) % 360),
@@ -160,22 +162,23 @@ final class BackgroundPanel {
     }
 
     /** The pictures to choose from, with a frame around the one that shows. */
-    private void strip() {
+    private void strip(int count, int now) {
         LinearLayout r = Ui.row(a);
         r.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 2));
-        int size = Ui.dp(a, 64), now = Math.min(b.at, b.pictures.size() - 1);
-        for (int i = 0; i < b.pictures.size(); i++) {
+        int size = Ui.dp(a, 64);
+        boolean own = b.kind.equals("landscape");
+        for (int i = 0; i < count; i++) {
             int k = i;
             ImageView v = new ImageView(a);
             v.setScaleType(ImageView.ScaleType.CENTER_CROP);
             v.setBackground(Ui.back(a, Ui.BUTTON, 8));
             v.setClipToOutline(true);
-            Thumbs.into(v, new File(b.dir, b.pictures.get(i)), size);
+            if (own) v.setImageBitmap(Landscape.picture(i, size, size)); else Thumbs.into(v, new File(b.dir, b.pictures.get(i)), size);
             FrameLayout f = new FrameLayout(a);
             f.setPadding(Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3));
             f.setBackground(Ui.back(a, i == now ? Ui.ACCENT : 0, 11));
             f.setFocusable(true);
-            f.setContentDescription("Picture " + (i + 1) + (i == now ? ", shown" : ""));
+            f.setContentDescription((own ? Landscape.NAMES[i] : "Picture " + (i + 1)) + (i == now ? ", shown" : ""));
             f.setOnClickListener(x -> set(() -> b.show(k)));
             f.addView(v, new FrameLayout.LayoutParams(size, size));
             r.addView(f);
