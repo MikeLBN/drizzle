@@ -16,6 +16,6 @@ Drizzle shows Rainmeter skins on Android, as a live wallpaper and as widgets. It
 - [Log and problems](https://github.com/MikeLBN/drizzle/wiki/Log-and-problems)
 - [Android TV](https://github.com/MikeLBN/drizzle/wiki/Android-TV)
 
-The screenshots in this wiki show Drizzle 1.0.81 or newer on an Android emulator.
+The screenshots in this wiki show Drizzle 1.0.95 or newer on an Android emulator.
 
 Drizzle isn't made or supported by the Rainmeter Team. Please bring questions about it to its [issues](https://github.com/MikeLBN/drizzle/issues), not to them.
