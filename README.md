@@ -3,7 +3,7 @@
 <h1 align="center">Drizzle</h1>
 
 <p align="center"><b>Rainmeter skins on Android.</b><br>
-A live wallpaper and widgets that read the skin files as they are: <code>.ini</code>, <code>.inc</code>, <code>.rmskin</code>.</p>
+A live wallpaper and home screen widgets, straight from the skin files: <code>.ini</code>, <code>.inc</code>, <code>.rmskin</code>.</p>
 
 <p align="center">
   <a href="https://github.com/MikeLBN/drizzle/releases/latest"><b>Download the APK</b></a> &nbsp;·&nbsp;
@@ -14,7 +14,7 @@ A live wallpaper and widgets that read the skin files as they are: <code>.ini</c
 <p align="center">
   <img src="docs/img/drizzle.webp" width="24%" alt="The suite Drizzle on the screen: a clock, the weather, music, system rings, the network and a note">
   <img src="docs/img/histogram.webp" width="24%" alt="The suite HistogramW11 on the screen">
-  <img src="docs/img/widgets.webp" width="24%" alt="Two skins as widgets on the home screen">
+  <img src="docs/img/widgets.webp" width="24%" alt="The weather and the clock as widgets on the home screen">
   <img src="docs/img/skins.webp" width="24%" alt="The list of skins">
 </p>
 
@@ -40,7 +40,7 @@ Android 9 or newer.
 
 1. On the phone, open the [newest release](https://github.com/MikeLBN/drizzle/releases/latest) and download `drizzle-1.0.N.apk`.
 2. Open the file. Android asks once to allow installs from your browser.
-3. Open Drizzle and tap **Set wallpaper**.
+3. Open Drizzle and tap **Set wallpaper**. Or hold the home screen and add a **widget**.
 
 ### The skins that come with it
 
@@ -67,8 +67,16 @@ Drizzle looks for a new release once a day when you open it, or with **More > Se
 - **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
 - **Layouts**: save, load, rename, delete, or start with an empty one. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back
 - **Background**: gradient, color, five landscapes that come with the app, pictures from your gallery, or a folder as a slideshow, also in the TV's screensaver. With size, position, blur, dim and color strength
-- **Widgets**: hold the home screen > Widgets > Drizzle, then choose a skin from its picture. It grows with the widget, and its buttons work. Live means once a second, the most Android's widgets are good for. The [wiki](https://github.com/MikeLBN/drizzle/wiki/Widgets) has the rest
 - **More**: settings, the log, and starting over with the default skins
+
+### Widgets
+
+Hold the home screen, tap **Widgets**, then **Drizzle**, and choose a skin from its picture. It grows with the widget, and its buttons, links and text fields work. The same skin can be in several widgets and on the wallpaper.
+
+- **Live**: once a second. While Drizzle isn't the wallpaper, Android wants a notification for that. You only see it up to Android 12
+- **Once a minute**: uses less battery
+
+Neither does anything while the screen is off. Animations faster than once a second, dragging inside a widget, and skins that open other skins don't work there. More in the [wiki](https://github.com/MikeLBN/drizzle/wiki/Widgets).
 
 ### Sizes
 
@@ -139,7 +147,8 @@ Shows whichever player is playing, whatever `PlayerName` says. Android gives tha
 | **AudioLevel** | Would need the microphone permission |
 | **Registry, RecycleManager, RunCommand, WindowMessage, ResMon, iTunes, DragDrop, CoreTemp, SpeedFan** | There is nothing like it on Android, or apps can't reach it |
 | **Process, AdvancedCPU, PerfMon** | Android hides other apps' processes |
-| **Desktop things**: blur behind a skin, `!SendKey`, click through, snapping, FileView, the Mouse plugin | A wallpaper has no windows, keyboard or mouse. These bangs do nothing |
+| **Desktop things**: blur behind a skin, `!SendKey`, click through, snapping, FileView, the Mouse plugin | Wallpapers and widgets have no windows, keyboard or mouse. These bangs do nothing |
+| **In a widget**: animations faster than once a second, dragging, opening other skins, a skin's own menu | Android shows widgets as pictures with areas to tap |
 | **NowPlaying lyrics, file, shuffle and repeat state** | Players don't tell Android |
 
 Skins made for a wide desktop may not fit a phone: resize them or load only some. Something that should work and doesn't is worth an [issue](https://github.com/MikeLBN/drizzle/issues), with the text from **Log > Share**.

@@ -47,4 +47,5 @@ The plugins are part of Drizzle. The DLLs themselves can't run.
 | **Process, AdvancedCPU, PerfMon** | Android hides other apps' processes |
 | **Registry, RecycleManager, RunCommand, WindowMessage, ResMon, iTunes, CoreTemp, SpeedFan** | Android has nothing like it, or apps can't reach it |
 | **Lyrics and file name in NowPlaying** | Players don't tell Android |
-| **Blur, `!Draggable`, `!ClickThrough`, `!SnapEdges`, `!KeepOnScreen`, `!SendKey`, `!TrayMenu`** | A wallpaper has no windows. These do nothing and cause no error |
+| **Blur, `!Draggable`, `!ClickThrough`, `!SnapEdges`, `!KeepOnScreen`, `!SendKey`, `!TrayMenu`** | Wallpapers and widgets have no windows. These do nothing and cause no error |
+| **In widgets:** faster than once a second, dragging, opening other skins | See [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets) |

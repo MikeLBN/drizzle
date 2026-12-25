@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widgets.webp" width="260" alt="Skins as widgets on the home screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widget-page.webp" width="260" alt="The list to choose a widget's skin from">
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widgets.webp" width="260" alt="The weather and the clock as widgets on the home screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widget-page.webp" width="260" alt="The list to choose a widget's skin from">
 
 Any skin can be a widget on the home screen, with or without the live wallpaper.
 
@@ -13,7 +13,7 @@ To change the skin later, hold the widget and tap the pencil (Android 12 and new
 
 ## Live or once a minute
 
-- **Live:** once a second, which is as smooth as a widget gets
+- **Live:** once a second, the most a widget is good for. Faster animations jump from second to second
 - **Once a minute:** uses less battery. Fine for a clock without a second hand, the weather or a note
 
 Either way nothing happens while the screen is off.
@@ -22,10 +22,15 @@ Live widgets need Drizzle to keep running. While it is your wallpaper, it does a
 
 ## Taps
 
-Buttons, links and text fields work. Things that Android doesn't let a widget do:
+Buttons, links and text fields work. The wheel and hovering work with taps, as on the [wallpaper](https://github.com/MikeLBN/drizzle/wiki/Using-Drizzle).
 
-- Dragging, hovering and holding. The skin's own menu entries are only in the app
-- Skins that open other skins. A widget can switch to another file of its own skin
+## What a widget can't do
+
+- **Dragging:** a slider jumps to about where you tap, but doesn't follow the finger
+- **The skin's own menu:** holding a widget is for the home screen. The entries are in the app, on the same skin
+- **Opening other skins:** there is room for one. A widget can switch to another file of its own skin
+- **Changing its own place or size:** the home screen decides, so `!Move`, `!ZPos` and `!SetZoomFactor` do nothing
+- **Android TV:** TVs have no widgets
 
 ## Apart from the wallpaper
 

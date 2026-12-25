@@ -12,6 +12,12 @@ Most skins need no changes. These points help when a skin should look right on b
 - Don't hide something important behind hovering or the wheel. Both work with taps, but a phone shows no hint of them
 - Entries in `ContextTitle` show up in the skin's menu when the user holds it
 
+## As a widget
+
+- A [widget](https://github.com/MikeLBN/drizzle/wiki/Widgets) shows one skin, scaled to fit. Give the skin a background of its own, since any wallpaper can be behind it
+- It updates once a second or once a minute. A skin with a faster `Update` still counts right: what is due every so many updates comes on time
+- `!ActivateConfig` works for another file of the same skin, not for other skins
+
 ## What a skin can open
 
 | In the action | On Android |

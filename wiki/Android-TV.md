@@ -3,6 +3,7 @@ Drizzle works with a remote. It was tested only in an automatic test so far, not
 - **Arrows** go from skin to skin
 - **OK** opens the skin's menu, which also has **Move**, **Click** and **Size**
 - The buttons disappear after a while. Any key brings them back
+- TVs have no home screen widgets
 
 ## A slideshow of your pictures
 
