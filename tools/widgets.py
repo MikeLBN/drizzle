@@ -131,6 +131,8 @@ def box(n):
 
 def move(n, x, y):
     bx, by, w, h = box(n)
+    if abs(bx - ox - x) + abs(by - oy - y) < 4:
+        return tap(int(bx + 40), int(by + 30))      # there already, and holding it would open its menu
     drag((bx + 40, by + 30), (ox + x + 40, oy + y + 30, 0.4), hold=0.1)
     k.update({m.split("\\")[-1]: v for m, v in places(i)["skins"].items()})
 
@@ -144,7 +146,7 @@ def resize(n, zoom):
 
 
 # some big, some small, next to each other and below each other
-move("system", 592, 0)
+tap(int(box("system")[0] + 40), int(box("system")[1] + 30))
 resize("system", 103)
 move("system", 592, 48)
 shot("widget-moving")
