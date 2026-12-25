@@ -395,20 +395,23 @@ public final class Skin {
      */
     public boolean tap(int px, int py) {
         if (closed) return false;
-        for (int i = meters.size() - 1; i >= 0; i--) {
+        // a Button meter runs its own command, and then the mouse actions that it or the skin has, as in Rainmeter
+        Frames.Button pushed = null;
+        for (int i = meters.size() - 1; i >= 0 && pushed == null; i--) {
             Meter m = meters.get(i);
             if (m instanceof Input.TextEdit && !m.hidden && m.touched(px, py)) { ((Input.TextEdit) m).edit(); return true; }
             if (m instanceof Frames.Button && ((Frames.Button) m).on(px, py)) {
-                Frames.Button b = (Frames.Button) m;
-                b.press();
-                debug(m.name, "Button at " + px + "," + py + ": " + b.command);
-                if (!b.command.isEmpty()) run(mouse(b.command, m, px, py), m);
-                return true;
+                pushed = (Frames.Button) m;
+                pushed.press();
+                if (pushed.command.isEmpty()) continue;
+                debug(m.name, "Button at " + px + "," + py + ": " + pushed.command);
+                run(mouse(pushed.command, m, px, py), m);
+                if (closed) return true;
             }
         }
         Meter click = at(px, py, Mouse::clicks), wheel = at(px, py, Mouse::scrolls);
         boolean all = wheel == null && mouse.scrolls();
-        if ((wheel != null || all) && (click == null || click == wheel)) {
+        if (pushed == null && (wheel != null || all) && (click == null || click == wheel)) {
             int left = all ? 0 : wheel.x(false), wide = all ? width : wheel.w;
             Mouse.Touch t = px < left + wide / 3 ? Mouse.Touch.SCROLL_DOWN : px >= left + wide - wide / 3 ? Mouse.Touch.SCROLL_UP : null;
             if (t != null && (all ? mouse : wheel.mouse).has(t)) return act(t, px, py);
@@ -418,9 +421,9 @@ public final class Skin {
         Set<Meter> before = new HashSet<>();
         for (Meter m : meters) if (!m.hidden) before.add(m);
         Meter button = click != null ? click : at(px, py, a -> a.has(Mouse.Touch.PRESS));
-        if (hover(px, py) && !swapped(before, button, px, py)) return true;
+        if (hover(px, py) && pushed == null && !swapped(before, button, px, py)) return true;
         boolean pressed = has(Mouse.Touch.PRESS) && act(Mouse.Touch.PRESS, px, py);
-        return act(Mouse.Touch.CLICK, px, py) || pressed;
+        return act(Mouse.Touch.CLICK, px, py) || pressed || pushed != null;
     }
 
     /**
@@ -471,9 +474,14 @@ public final class Skin {
     private void spot(List<Spot> l, Meter m, int left, int top, int right, int bottom) {
         left = Math.max(0, left); top = Math.max(0, top); right = Math.min(width, right); bottom = Math.min(height, bottom);
         if (right <= left || bottom <= top) return;
-        for (int i : new int[]{4, 3, 5, 2, 6, 1, 7}) for (int k : new int[]{4, 3, 5, 2, 6, 1, 7}) {
-            int x = left + (right - left) * k / 8, y = top + (bottom - top) * i / 8;
-            if (front(x, y) == m) { l.add(new Spot(left, top, right, bottom, x, y)); return; }
+        // a button's own command wants a point where its picture isn't empty, like on the line of a ring
+        Frames.Button own = m instanceof Frames.Button && !((Frames.Button) m).command.isEmpty() ? (Frames.Button) m : null;
+        for (Frames.Button b = own; ; b = null) {
+            for (int i : new int[]{4, 3, 5, 2, 6, 1, 7}) for (int k : new int[]{4, 3, 5, 2, 6, 1, 7}) {
+                int x = left + (right - left) * k / 8, y = top + (bottom - top) * i / 8;
+                if (front(x, y) == m && (b == null || b.on(x, y))) { l.add(new Spot(left, top, right, bottom, x, y)); return; }
+            }
+            if (b == null) return;
         }
     }
     private Meter front(int x, int y) { for (int i = meters.size() - 1; i >= 0; i--) { Meter m = meters.get(i); if (taps(m) && m.touched(x, y)) return m; } return null; }
