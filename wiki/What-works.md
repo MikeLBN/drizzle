@@ -1,4 +1,4 @@
-Checked against Drizzle 1.0.81. In **Skins**, a yellow triangle marks what doesn't work, and the details of a skin say why.
+Checked against Drizzle 1.0.95. In **Skins**, a yellow triangle marks what doesn't work, and the details of a skin say why.
 
 ## Skin files
 
