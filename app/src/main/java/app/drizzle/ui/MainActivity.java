@@ -262,7 +262,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
             desk.root.prefs.edit().putBoolean(done, true).apply();
             boolean steps = what.equals("steps");
             Ui.box(this, steps ? "Count your steps?" : "Show Bluetooth devices?")
-                    .setView(Ui.pad(this, Ui.words(this, e.getValue().substring(e.getValue().lastIndexOf('\\') + 1) + (steps ? " shows the steps that the phone counts. Android calls it physical activity." : " shows what is connected, like headphones. Android calls it nearby devices.") + " It stays on the phone.")))
+                    .setView(Ui.pad(this, Ui.words(this, e.getValue().substring(e.getValue().lastIndexOf('\\') + 1) + (steps ? " shows the steps that the phone counts. Android calls it physical activity." : " shows what is connected, like headphones. Android calls it nearby devices."))))
                     .setPositiveButton("Allow", (d, w) -> requestPermissions(new String[]{Desktop.permission(what)}, 7)).setNegativeButton("Not now", null)
                     .setOnDismissListener(d -> { asking = false; view.post(this::askSize); }).show();
             return true;
