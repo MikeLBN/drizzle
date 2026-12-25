@@ -1198,6 +1198,7 @@ public class DesktopTest {
         v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, fx + 137, fy - 91, 0));
         assertTrue("it went along", Math.abs(p.x * w.width - x0 - 137) < 60 && Math.abs(p.y * w.height - y0 + 91) < 60);
         save(draw(page, 1080, 2400), "widget-chosen");
+        assertTrue("the dot isn't Android's way back", v.getSystemGestureExclusionRects().get(0).contains((int) (left + p.x * w.width + p.shownWidth()), (int) (top + p.y * w.height + p.shownHeight())));
         // the dot at its corner changes its size
         for (int k = 0; k < 2; k++) v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 10 + 20 * k, k, left + p.x * w.width + p.shownWidth() - 9, top + p.y * w.height + p.shownHeight() / 2, 0));     // right after a tap too
         float zoom = p.zoom, cx = left + p.x * w.width + p.shownWidth(), cy = top + p.y * w.height + p.shownHeight();

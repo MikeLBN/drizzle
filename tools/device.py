@@ -101,7 +101,7 @@ def in_app(x, y, view=None):
     return int((a + c - w * s) / 2 + x * s), int((b + d - h * s) / 2 + y * s)
 
 
-def crashes(): print("crashes:", [l for l in shell("logcat -d -s AndroidRuntime:E").splitlines()[-20:]])
+def crashes(): print("crashes:", [l for l in shell("logcat -d -s AndroidRuntime:E").splitlines() if re.search("FATAL|Process:|Caused by|app.drizzle", l)][-20:])
 
 
 def pictures(n, w=1600, h=1000):

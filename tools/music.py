@@ -106,6 +106,15 @@ def key(name):
     print(name, "->", playing())
 
 
+if not playing()[0]:
+    # the emulator may end Chrome when it needs its memory
+    print("Chrome is gone:", [l for l in shell("logcat -d -b events,main,system").splitlines() if re.search("(am_kill|am_proc_died|Killing|has died).*chrome", l)][-8:])
+    shell("am start -a android.intent.action.VIEW -d http://localhost:8123/index.html com.android.chrome")
+    time.sleep(8)
+    press("Play it")
+    time.sleep(4)
+    print("Chrome plays again:", playing())
+    start()
 for n in ("PLAYPAUSE", "PLAYPAUSE", "NEXT", "BACK", "LOUDER", "LOUDER", "QUIETER", "MUTE", "MUTE"):
     key(n)
 shot("keys-without-permission")

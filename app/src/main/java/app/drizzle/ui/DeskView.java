@@ -148,6 +148,7 @@ final class DeskView extends View implements Desktop.Screen {
             if (lineX != null) c.drawLine(lineX, 0, lineX, desk.height, p);
             if (lineY != null) c.drawLine(0, lineY, desk.width, lineY, p);
         }
+        mine();
         if (chosen == null || marked != null) return;
         frame(c, chosen, Ui.ACCENT);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -174,6 +175,22 @@ final class DeskView extends View implements Desktop.Screen {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(dp(2));
         c.drawRoundRect(0, 0, desk.width, desk.height, dp(22), dp(22), p);
+    }
+
+    /** Near the side of the screen a swipe is Android's way back, but not on the dot. */
+    private Rect dot;
+    private void mine() {
+        if (Build.VERSION.SDK_INT < 29) return;
+        Rect r = null;
+        if (chosen != null && marked == null) {
+            float[] at = corner(chosen);
+            shown.mapPoints(at);
+            int m = Ui.dp(this, 26);
+            r = new Rect((int) at[0] - m, (int) at[1] - m, (int) at[0] + m, (int) at[1] + m);
+        }
+        if (java.util.Objects.equals(r, dot)) return;
+        dot = r;
+        setSystemGestureExclusionRects(r == null ? java.util.Collections.emptyList() : java.util.Collections.singletonList(r));
     }
 
     /** The one that was touched last. The dot at its corner changes its size. */
