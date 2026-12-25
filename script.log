@@ -1,0 +1,212 @@
+Android 17 37
+Performing Streamed Install
+Success
+
+picture chrome
+Chrome plays: (None, ('false', '5'))
+picture chrome-playing
+picture page-keys
+picture page-music
+widget 3: [{'w': 979, 'h': 551, 'skins': {'test\\keys': [278.9000244140625, 0, 117]}, 'held': 0}]
+widget 4: [{'w': 979, 'h': 551, 'skins': {'drizzle\\music': [0.34501180052757263, 0, 271]}, 'held': 0}]
+skins: {'keys': [278.9000244140625, 0, 117], 'music': [0.34501180052757263, 0, 271]}
+picture home-keys
+picture home-music
+the player doesn't (None, ('false', '5'))
+Chrome is gone
+picture chrome
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture chrome-playing
+ok    no access, Live, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Live, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Live, there keys QUIETER   5 -> 4
+ok    no access, Live, there keys LOUDER   4 -> 5
+ok    no access, Live, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Live, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Live, ended keys QUIETER   5 -> 4
+ok    no access, Live, ended keys LOUDER   4 -> 5
+ok    no access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Live, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-1
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:24:51.883   638   655 D MediaSessionService: onSessionPlaybackStateChanged: record=com.android.chrome/Chrome/2 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=26661, buffered position=0, speed=1.0, upda
+      12-25 12:24:52.012   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:24:52.044  9651  9654 W app.drizzle: Missing inline cache for void d.l0.run()
+      12-25 12:24:52.044  9651  9654 W app.drizzle: Missing inline cache for void d.l0.run()
+      12-25 12:24:52.049   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:24:54.910   638  1397 D MediaSessionService: onSessionPlaybackStateChanged: record=com.android.chrome/Chrome/2 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=30053, buffered position=0, speed=1.0, upda
+ok    no access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Live, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-2
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:25:02.375   638  1513 D MediaSessionService: onSessionPlaybackStateChanged: record=com.android.chrome/Chrome/2 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=34189, buffered position=0, speed=1.0, upda
+with a finger: 4 of 6
+ok    no access, Once a minute, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Once a minute, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Once a minute, there keys QUIETER   5 -> 4
+ok    no access, Once a minute, there keys LOUDER   4 -> 5
+ok    no access, Once a minute, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Once a minute, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Once a minute, ended keys QUIETER   5 -> 4
+ok    no access, Once a minute, ended keys LOUDER   4 -> 5
+ok    no access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Once a minute, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-3
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:27:23.662   638  1142 D MediaSessionService: onSessionPlaybackStateChanged: record=com.android.chrome/Chrome/2 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=26749, buffered position=0, speed=1.0, upda
+      12-25 12:27:23.885   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:27:23.953   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:27:24.169   638  2113 D MediaSessionService: onSessionPlaybackStateChanged: record=com.android.chrome/Chrome/2 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=27098, buffered position=0, speed=1.0, upda
+ok    no access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Once a minute, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-4
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:27:33.222   638   740 D MediaSessionService: onSessionPlaybackStateChanged: record=com.android.chrome/Chrome/2 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=32970, buffered position=0, speed=1.0, upda
+      12-25 12:27:33.434   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:27:33.504   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+with a finger: 4 of 6
+picture home-access
+picture home-access-paused
+ok    access, Live, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Live, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Live, there keys QUIETER   5 -> 4
+ok    access, Live, there keys LOUDER   4 -> 5
+ok    access, Live, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Live, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Live, ended keys QUIETER   5 -> 4
+ok    access, Live, ended keys LOUDER   4 -> 5
+ok    access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Live, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-5
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:30:12.053   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:12.103   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:30:13.011   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:13.015   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:30:14.011   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:14.015   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:30:15.022   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:15.058   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+ok    access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Live, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-6
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:30:21.010   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:21.045   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:30:22.014   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:22.029   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:30:23.014   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:23.019   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:30:24.033   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 3
+      12-25 12:30:24.040   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+with a finger: 4 of 6
+ok    access, Once a minute, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Once a minute, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Once a minute, there keys QUIETER   5 -> 4
+ok    access, Once a minute, there keys LOUDER   4 -> 5
+ok    access, Once a minute, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Once a minute, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Once a minute, ended keys QUIETER   5 -> 4
+ok    access, Once a minute, ended keys LOUDER   4 -> 5
+ok    access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Once a minute, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-7
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:32:40.048   638  2112 D MediaSessionService: onSessionPlaybackStateChanged: record=com.android.chrome/Chrome/2 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=26592, buffered position=0, speed=1.0, upda
+      12-25 12:32:40.570   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+      12-25 12:32:41.571   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+ok    access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Once a minute, finger music PLAYPAUSE  330 PLAYING -> PLAYING
+picture wrong-8
+     in front: topResumedActivity=ActivityRecord{190215149 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:32:50.209   638  1007 D AppWidgetServiceImpl: Trying to notify widget update for package app.drizzle with widget id: 4
+with a finger: 4 of 6
+a minute without the app
+ok    access, Once a minute, after a minute keys PLAYPAUSE   PLAYING -> PAUSED
+picture home-paused
+ok    access, Once a minute, after a minute music PLAYPAUSE   PAUSED -> PLAYING
+picture home-playing
+ok    wallpaper, Once a minute, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    wallpaper, Once a minute, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    wallpaper, Once a minute, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    wallpaper, Once a minute, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    wallpaper, Once a minute, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    wallpaper, Once a minute, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    wallpaper, Once a minute, there keys QUIETER   5 -> 4
+ok    wallpaper, Once a minute, there keys LOUDER   4 -> 5
+ok    next to it music PLAYPAUSE (0, 45)  PLAYING -> PAUSED
+audio: 
+WRONG: 8
+  ('no access, Live, finger', 'music', 'PLAYPAUSE')
+  ('no access, Live, finger', 'music', 'PLAYPAUSE')
+  ('no access, Once a minute, finger', 'music', 'PLAYPAUSE')
+  ('no access, Once a minute, finger', 'music', 'PLAYPAUSE')
+  ('access, Live, finger', 'music', 'PLAYPAUSE')
+  ('access, Live, finger', 'music', 'PLAYPAUSE')
+  ('access, Once a minute, finger', 'music', 'PLAYPAUSE')
+  ('access, Once a minute, finger', 'music', 'PLAYPAUSE')
+crashes: []
+log:
+  12-25 12:32:46.231   638  2112 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
+  12-25 12:32:49.164   638  1901 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+  12-25 12:34:04.957   638  2139 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAU
+  12-25 12:34:04.958   638  2139 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE
+  12-25 12:34:18.529   638  2139 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+  12-25 12:34:53.372   638  2139 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAU
+  12-25 12:34:53.374   638  2139 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE
+  12-25 12:34:56.027   638  2112 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAU
+  12-25 12:34:56.028   638  2112 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE
+  12-25 12:34:58.697   638   655 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_NEXT [WI
+  12-25 12:34:58.698   638  1441 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_NEXT [WIU]
+  12-25 12:35:09.680   638  1283 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
+  12-25 12:35:12.337   638  1397 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+  12-25 12:35:14.993   638  1914 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:next [WIU] [FGS]
+  12-25 12:35:39.220   638  1901 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
