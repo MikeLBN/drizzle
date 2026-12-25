@@ -14,7 +14,7 @@ import java.util.List;
 import app.drizzle.phone.AndroidPhone;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 35, application = android.app.Application.class)
+@Config(sdk = 34, application = android.app.Application.class)
 public class PhoneInfoTest {
     private static String m(String name, String type) { return "[" + name + "]\nMeasure=Plugin\nPlugin=Android\nAndroidType=" + type + "\n"; }
     private static String t(String name, String m) { return "[" + name + "]\nMeter=String\nMeasureName=" + m + "\n"; }
@@ -51,7 +51,7 @@ public class PhoneInfoTest {
         for (String n : PhoneInfo.names()) { Phone.Fact f = p.fact(Text.low(n)); b.append(n).append(": ").append(f == null ? "-" : f.number + " " + f.text).append('\n'); }
         System.out.println(b);
         for (String n : List.of("Ringer", "VolumeRing", "Network", "AirplaneMode", "ScreenWidth", "RefreshRate", "DarkMode", "Model", "ApiLevel", "Cores", "Language", "NextAlarm")) assertTrue(n + " in\n" + b, !b.toString().contains(n + ": -"));
-        assertTrue(b.toString().contains("ApiLevel: 35.0"));
+        assertTrue(b.toString().contains("ApiLevel: 34.0"));
     }
 
     /** The wiki has them all. */
