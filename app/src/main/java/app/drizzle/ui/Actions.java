@@ -10,13 +10,13 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
+import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.AlarmClock;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
-import android.widget.Toast;
 
 import java.util.List;
 import java.util.Locale;
@@ -77,8 +77,7 @@ final class Actions {
         if (may) return true;
         d.log.warning(from, "!Android: Android has to allow Drizzle \"" + name + "\" first");
         if (SystemClock.uptimeMillis() - d.root.tapped > 3000) return false;
-        Toast.makeText(d.c, "Allow Drizzle here, then try again", Toast.LENGTH_LONG).show();
-        d.open(own ? new Intent(action, Uri.parse("package:" + d.c.getPackageName())) : new Intent(action));
+        if (d.open(own ? new Intent(action, Uri.parse("package:" + d.c.getPackageName())) : new Intent(action))) MessageActivity.show(d, "Allow Drizzle here, then try again");
         return false;
     }
     private static boolean writes(Desktop d, String from) { return allowed(d, from, Settings.System.canWrite(d.c), "Modify system settings", Settings.ACTION_MANAGE_WRITE_SETTINGS, true); }
@@ -109,8 +108,14 @@ final class Actions {
             case "autobrightness": if (writes(d, from)) put(d, Settings.System.SCREEN_BRIGHTNESS_MODE, on(arg, get(d, Settings.System.SCREEN_BRIGHTNESS_MODE, 0) == 1) ? 1 : 0); return true;
             case "autorotate": if (writes(d, from)) put(d, Settings.System.ACCELEROMETER_ROTATION, on(arg, get(d, Settings.System.ACCELEROMETER_ROTATION, 0) == 1) ? 1 : 0); return true;
             case "screentimeout": if (writes(d, from)) put(d, Settings.System.SCREEN_OFF_TIMEOUT, (int) (1000 * limit(number(arg, get(d, Settings.System.SCREEN_OFF_TIMEOUT, 60000) / 1000.0), 5, 86400))); return true;
-            case "vibrate": d.c.getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot((long) limit(arg.isEmpty() ? 50 : number(arg, 0), 1, 2000), VibrationEffect.DEFAULT_AMPLITUDE)); return true;
-            case "message": Toast.makeText(d.c, arg, Toast.LENGTH_LONG).show(); return true;
+            case "vibrate": {
+                VibrationEffect e = VibrationEffect.createOneShot((long) limit(arg.isEmpty() ? 50 : number(arg, 0), 1, 2000), VibrationEffect.DEFAULT_AMPLITUDE);
+                // the usual kind is dropped while Drizzle isn't in front
+                if (Build.VERSION.SDK_INT >= 33) d.c.getSystemService(Vibrator.class).vibrate(e, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_PHYSICAL_EMULATION));
+                else d.c.getSystemService(Vibrator.class).vibrate(e);
+                return true;
+            }
+            case "message": if (!MessageActivity.show(d, arg)) throw new Wrong("Android didn't show it"); return true;
             case "speak": speak(d, arg); return true;
             case "settings": {
                 String k = arg.toLowerCase(Locale.ROOT).replaceAll("[ _-]", "");

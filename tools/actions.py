@@ -23,7 +23,7 @@ shell(f"mkdir -p {there}/It")
 open("/tmp/it.ini", "w").write(ini)
 adb("push", "/tmp/it.ini", there + "/It/It.ini")
 # a few of them for the home screen, where Android is stricter
-few = [("VolumeMedia 20", volume), ("VolumeMedia 80", volume), ("Flashlight Toggle", torch), ("Vibrate 150", does[9][1]), ('Message "Tea is ready"', front), ("Settings Battery", front), ("App Chrome", front), ("Timer 300 Tea", front)]
+few = [("VolumeMedia 20", volume), ("VolumeMedia 80", volume), ("Flashlight Toggle", torch), ("Vibrate 150", does[9][1]), ('Message "Tea is ready"', front), ("Settings Battery", front), ("App Chrome", front), ("Brightness 60", front)]
 ini = ini[:ini.index("[B0]")] + "".join(f"[B{i}]\nMeter=String\nMeterStyle=S\nText={n}\nX={90 + 180 * (i % 2)}\nY={24 + 44 * (i // 2)}\nLeftMouseUpAction=[!Android {n}]\n" for i, (n, _) in enumerate(few))
 shell(f"mkdir -p {there}/Few")
 open("/tmp/few.ini", "w").write(ini)
@@ -82,6 +82,8 @@ def round_(where, at):
         time.sleep(1)
         shot(f"few-{where}-{k}")
         print(f"{where}: {n} ->", look())
+    # its banner would take the next taps
+    shell("am force-stop com.google.android.deskclock")
 
 
 # behind the home screen, without and with what lets a wallpaper open apps

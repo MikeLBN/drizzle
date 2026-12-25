@@ -122,6 +122,17 @@ public class ActionsTest {
         assertEquals(200, Shadows.shadowOf(app.getSystemService(android.os.Vibrator.class)).getMilliseconds());
         run("Message \"Tea is ready\"");
         assertEquals("Tea is ready", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        // without notifications, Android drops that over the home screen
+        Shadows.shadowOf(app.getSystemService(android.app.NotificationManager.class)).setNotificationsEnabled(false);
+        run("Message \"Tea is cold\"");
+        assertEquals("Tea is ready", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        android.content.Intent i = Shadows.shadowOf(app).getNextStartedActivity();
+        try (org.robolectric.android.controller.ActivityController<MessageActivity> say = org.robolectric.Robolectric.buildActivity(MessageActivity.class, i).setup()) {
+            assertEquals(0, MessageActivity.pages);
+            assertEquals("Tea is cold", ((android.widget.TextView) ((android.view.ViewGroup) say.get().findViewById(android.R.id.content)).getChildAt(0)).getText().toString());
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(4));
+            assertTrue(say.get().isFinishing());
+        }
     }
 
     @Test public void appsAndPages() throws Exception {
