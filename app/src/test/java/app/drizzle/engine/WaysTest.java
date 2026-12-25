@@ -87,8 +87,8 @@ public class WaysTest {
             assertEquals(p + said(), 30, s.place("A")[2]);
             assertEquals("file", s.parser.variable("From"));
         }
-        Skin s = d.write("[A]\nMeter=Image\nImagePath=..\\Test\\@Resources\\img\nImageName=a\n[B]\nMeter=Image\nImageName=D:\\Music\\b.png\n[C]\nMeter=Image\nImageName=..\\..\\..\\etc\\x.png\n");
         d.phone.at = p -> p.equals("D:\\Music\\b.png") ? new File(out, "b.png") : null;
+        Skin s = d.write("[A]\nMeter=Image\nImagePath=..\\Test\\@Resources\\img\nImageName=a\n[B]\nMeter=Image\nImageName=D:\\Music\\b.png\n[C]\nMeter=Image\nImageName=..\\..\\..\\etc\\x.png\n");
         s.update();
         assertEquals(30, s.place("A")[2]);
         assertEquals("a picture of the phone's own", 20, s.place("B")[2]);
@@ -148,6 +148,37 @@ public class WaysTest {
         assertEquals("802.11ax", text(s, "W"));
         assertEquals("", text(s, "Dom"));
         assertEquals("[UsageMonitor for single programs]", Skin.look(d, d.files, "Test", "t.ini").missing.toString());
+    }
+
+    /** A tone of 1000 Hz at half of what is possible, as a visualizer sees it. */
+    @Test public void soundLevels() throws Exception {
+        String kid = "\nMeasure=Plugin\nPlugin=AudioLevel\nParent=S\n";
+        Skin s = d.write("[S]\nMeasure=Plugin\nPlugin=AudioLevel.dll\nFFTSize=2048\nFFTOverlap=1024\nFFTAttack=0\nFFTDecay=0\nBands=10\nFreqMin=20\nFreqMax=20000\nSensitivity=60\nPort=Output\nOnAudioStartAction=[!SetClip on]\nOnAudioEndAction=[!SetClip off]\n"
+                + "[L]" + kid + "Type=RMS\nChannel=L\n[P]" + kid + "Type=Peak\nChannel=Sum\n[F]" + kid + "Type=FFT\nFFTIdx=43\n[Off]" + kid + "Type=FFT\nFFTIdx=400\n[FF]" + kid + "Type=FFTFreq\nFFTIdx=43\n[Bad]" + kid + "Type=Loud\n"
+                + "[B5]" + kid + "Type=Band\nBandIdx=5\n[B0]" + kid + "Type=Band\nBandIdx=0\n[B9]" + kid + "Type=Band\nBandIdx=9\n[BF]" + kid + "Type=BandFreq\nBandIdx=5\n[On]" + kid + "Type=DeviceStatus\n[M]\n" + BOX);
+        assertEquals("[asks sound]", ran());
+        for (int i = 0; i < 40; i++) {
+            float[] w = new float[1024];
+            for (int k = 0; k < w.length; k++) w[k] = (float) (0.5 * Math.sin(2 * Math.PI * 1000 * (k + i * 777) / 48000));
+            d.phone.sound = new Phone.Sound(w, 48000, true);
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(50));
+            s.update();
+        }
+        assertEquals("[copy on]", ran());
+        assertEquals(0.3535, s.measure("L").value(), 0.01);
+        assertEquals(0.5, s.measure("P").value(), 0.02);
+        assertEquals(1007, s.measure("FF").value(), 0);
+        assertTrue(s.measure("F").value() + " " + s.measure("Off").value(), s.measure("F").value() > 0.9 && s.measure("Off").value() < 0.3);
+        assertTrue(s.measure("B5").value() + " " + s.measure("B0").value() + " " + s.measure("B9").value(), s.measure("B5").value() > 0.6 && s.measure("B0").value() < 0.3 && s.measure("B9").value() < 0.3);
+        assertEquals(20 * Math.pow(1000, 0.55), s.measure("BF").value(), 0.5);
+        assertEquals(1, s.measure("On").value(), 0);
+        assertTrue(said().contains("Invalid Type: 'loud'"));
+        d.phone.sound = null;
+        for (int i = 0; i < 100; i++) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMillis(50)); s.update(); }
+        assertEquals(0, s.measure("L").value(), 0.001);
+        assertEquals(0, s.measure("F").value(), 0);
+        assertEquals("[copy off]", ran());
+        assertEquals("[]", Skin.look(d, d.files, "Test", "t.ini").missing.toString());
     }
 
     @Test public void fileView() throws Exception {

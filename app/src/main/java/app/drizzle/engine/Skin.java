@@ -263,7 +263,7 @@ public final class Skin {
     void asksMusic() { if (!music && !looking) { music = true; host.asksMusic(this); } }
 
     private final Set<String> asks = new HashSet<>();
-    /** Something else that needs a permission: "steps" or "nearby". */
+    /** Something else that needs a permission: "steps", "nearby" or "sound". */
     void asks(String what) { if (!looking && asks.add(what)) host.asks(this, what); }
 
     /** For debug mode: options in the file that Drizzle never looked at, so they do nothing here. */
@@ -402,6 +402,7 @@ public final class Skin {
         if (closed) return false;
         // a Button meter runs its own command, and then the mouse actions that it or the skin has, as in Rainmeter
         Frames.Button pushed = null;
+        boolean own = false;
         for (int i = meters.size() - 1; i >= 0 && pushed == null; i--) {
             Meter m = meters.get(i);
             if (m instanceof Input.TextEdit && !m.hidden && m.touched(px, py)) { ((Input.TextEdit) m).edit(); return true; }
@@ -409,6 +410,7 @@ public final class Skin {
                 pushed = (Frames.Button) m;
                 pushed.press();
                 if (pushed.command.isEmpty()) continue;
+                own = true;
                 debug(m.name, "Button at " + px + "," + py + ": " + pushed.command);
                 run(mouse(pushed.command, m, px, py), m);
                 if (closed) return true;
@@ -417,7 +419,7 @@ public final class Skin {
         focus(true);
         Meter click = at(px, py, Mouse::clicks), wheel = at(px, py, Mouse::scrolls);
         boolean all = wheel == null && mouse.scrolls();
-        if (pushed == null && (wheel != null || all) && (click == null || click == wheel)) {
+        if (!own && (wheel != null || all) && (click == null || click == wheel)) {
             int left = all ? 0 : wheel.x(false), wide = all ? width : wheel.w;
             Mouse.Touch t = px < left + wide / 3 ? Mouse.Touch.SCROLL_DOWN : px >= left + wide - wide / 3 ? Mouse.Touch.SCROLL_UP : null;
             if (t != null && (all ? mouse : wheel.mouse).has(t)) return act(t, px, py);
@@ -429,7 +431,7 @@ public final class Skin {
         Meter button = click != null ? click : at(px, py, a -> a.has(Mouse.Touch.PRESS));
         if (hover(px, py) && pushed == null && !swapped(before, button, px, py)) return true;
         // only a right click is meant for it, like a cover that opens its player
-        if (pushed == null && click == null && !mouse.clicks() && at(px, py, m -> m.has(Mouse.Touch.RIGHT)) != null) return act(Mouse.Touch.RIGHT, px, py);
+        if (!own && click == null && !mouse.clicks() && at(px, py, m -> m.has(Mouse.Touch.RIGHT)) != null) return act(Mouse.Touch.RIGHT, px, py);
         boolean pressed = has(Mouse.Touch.PRESS) && act(Mouse.Touch.PRESS, px, py);
         return act(Mouse.Touch.CLICK, px, py) || pressed || pushed != null;
     }

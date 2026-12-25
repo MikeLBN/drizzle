@@ -29,6 +29,7 @@ final class Measures {
             case "cpu": case "physicalmemory": case "memory": case "freediskspace": case "time": case "uptime": case "calc": case "string": case "netin": case "netout": case "nettotal":
             case "audio": case "win7audioplugin": case "backlight": case "swapmemory": case "virtualmemory": case "webparser": case "nowplaying": case "webnowplaying": case "mediaplayer": case "actiontimer": case "loop": case "quote": case "quoteplugin":
             case "folderinfo": case "ping": case "pingplugin": case "inputtext": case "mediakey": case "fileview": return null;
+            case "audiolevel": return r.text("Port", "").equalsIgnoreCase("Input") ? "AudioLevel for the microphone" : null;
             case "android": { String k = r.text("AndroidType", "").trim(); return PhoneInfo.knows(k) ? null : "Android " + k; }
             case "sysinfo": {
                 String k = Text.low(r.text("SysInfoType", ""));
@@ -68,6 +69,7 @@ final class Measures {
             case "quote": case "quoteplugin": return new Extras.Quote(s, name);
             case "folderinfo": return new Extras.FolderInfo(s, name);
             case "fileview": return new FileView(s, name);
+            case "audiolevel": return new AudioLevel(s, name);
             case "ping": case "pingplugin": return new Extras.Ping(s, name);
             case "mediakey": return new Extras.MediaKey(s, name);
             case "inputtext": return new Input.InputText(s, name);

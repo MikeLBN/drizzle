@@ -260,16 +260,16 @@ public class MainActivity extends Activity implements DeskView.Menu {
         Music.ask(this, skin.substring(skin.lastIndexOf('\\') + 1), () -> asking = false);
     }
 
-    /** Once for each, when a skin shows steps or Bluetooth devices. */
+    /** Once for each, when a skin shows steps, Bluetooth devices or the sound. */
     private boolean askMore() {
         for (java.util.Map.Entry<String, String> e : desk.wants.entrySet()) {
             String what = e.getKey(), done = "asked " + what;
             if (desk.phone.allows(what) || desk.root.prefs.getBoolean(done, false)) continue;
             asking = true;
             desk.root.prefs.edit().putBoolean(done, true).apply();
-            boolean steps = what.equals("steps");
-            Ui.box(this, steps ? "Count your steps?" : "Show Bluetooth devices?")
-                    .setView(Ui.pad(this, Ui.words(this, e.getValue().substring(e.getValue().lastIndexOf('\\') + 1) + (steps ? " shows the steps that the phone counts. Android calls it physical activity." : " shows what is connected, like headphones. Android calls it nearby devices."))))
+            boolean steps = what.equals("steps"), sound = what.equals("sound");
+            Ui.box(this, steps ? "Count your steps?" : sound ? "Show the sound?" : "Show Bluetooth devices?")
+                    .setView(Ui.pad(this, Ui.words(this, e.getValue().substring(e.getValue().lastIndexOf('\\') + 1) + (steps ? " shows the steps that the phone counts. Android calls it physical activity." : sound ? " moves to the sound that the phone plays. Android calls it recording audio, but Drizzle never uses the microphone, and keeps nothing." : " shows what is connected, like headphones. Android calls it nearby devices."))))
                     .setPositiveButton("Allow", (d, w) -> { going(); requestPermissions(new String[]{Desktop.permission(what)}, 7); }).setNegativeButton("Not now", null)
                     .setOnDismissListener(d -> { asking = false; view.post(this::askSize); }).show();
             return true;

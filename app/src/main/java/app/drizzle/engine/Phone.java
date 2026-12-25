@@ -59,6 +59,14 @@ public interface Phone {
     /** When the screen last went on or off, in Java's milliseconds, or 0 when it didn't since the app started. */
     default long screen(boolean on) { return 0; }
 
+    /** A short piece of what the phone plays right now, or null when it doesn't tell, or may not. */
+    default Sound sound() { return null; }
+    final class Sound {
+        /** From -1 to 1. */
+        public final float[] wave; public final int rate; public final boolean playing;
+        public Sound(float[] wave, int rate, boolean playing) { this.wave = wave; this.rate = rate; this.playing = playing; }
+    }
+
     Music music();
     /** Milliseconds to an address and back, or NaN. Takes its time. */
     double ping(String address, int timeout);
