@@ -204,10 +204,10 @@ public class CompatTest {
 
     @Test public void buttons() throws Exception {
         d.put("b.png", DrawTest.png(30, 10, (c, p) -> { for (int i = 0; i < 3; i++) { p.setColor(new int[]{0xFFFF0000, 0xFF00FF00, 0xFF0000FF}[i]); c.drawRect(i * 10, 0, i * 10 + 10, 10, p); } }));
-        Skin s = d.write("[B]\nMeter=Button\nButtonImage=b.png\nX=5\nY=5\nButtonCommand=[!Log \"pressed $MouseX$\"]\nLeftMouseUpAction=[!Log no]");
+        Skin s = d.write("[B]\nMeter=Button\nButtonImage=b.png\nX=5\nY=5\nButtonCommand=[!Log \"pressed $MouseX$\"]\nLeftMouseUpAction=[!Log \"and this\"]");
         assertArrayEquals(new int[]{5, 5, 10, 10}, s.place("B"));
         assertTrue(s.tap(8, 8));
-        assertTrue(said(), said().contains("pressed 3") && !said().contains("\nno"));
+        assertTrue(said(), said().contains("pressed 3") && said().contains("and this"));
     }
 
     @Test public void whereTheFingerIs() throws Exception {
@@ -306,6 +306,46 @@ public class CompatTest {
         assertEquals("[]", d.phone.player.done.toString());
         assertTrue(s.tap(100, 100));
         assertEquals("[key playpause]", d.phone.player.done.toString());
+    }
+
+    /** A bar with media buttons the way many suites have it: Meter=Button with mouse actions and no ButtonCommand, in a skin that never updates by itself. */
+    @Test public void buttonMetersWithMouseActions() throws Exception {
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(96, 32, android.graphics.Bitmap.Config.ARGB_8888);
+        // a ring, so its middle is empty
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setColor(-1);
+        for (int i = 0; i < 3; i++) new android.graphics.Canvas(b).drawCircle(16 + 32 * i, 16, 14, p);
+        java.io.ByteArrayOutputStream png = new java.io.ByteArrayOutputStream();
+        b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+        for (String n : new String[]{"prev", "play", "next"}) d.put("@Resources/img/" + n + ".png", png.toByteArray());
+        Skin s = d.write("[Rainmeter]\nMouseLeaveAction=[!delay 150][!HideFade]\nMouseScrollUpAction=!CommandMeasure \"MeasureMediaKey\" \"VolumeUp\"\nMouseScrollDownAction=!CommandMeasure \"MeasureMediaKey\" \"VolumeDown\"\n"
+                + "MiddleMouseUpAction=[!Refresh]\nUpdate=-1\n[MeasureMediaKey]\nMeasure=MediaKey\n"
+                + "[Prev]\nMeter=Button\nButtonImage=#@#/img/prev.png\nLeftMouseUpAction=!CommandMeasure \"MeasureMediaKey\" \"PrevTrack\"\n"
+                + "[Play]\nMeter=Button\nButtonImage=#@#/img/play\nx=39r\nLeftMouseUpAction=!CommandMeasure \"MeasureMediaKey\" \"PlayPause\"\nRightMouseUpAction=!CommandMeasure \"MeasureMediaKey\" \"Stop\"\nDynamicVariables=1\n"
+                + "[Next]\nMeter=Button\nButtonImage=#@#/img/next.png\nx=32r\nLeftMouseUpAction=!CommandMeasure \"MeasureMediaKey\" \"NextTrack\"\n");
+        s.update();
+        assertEquals("[]", s.messages().toString());
+        assertEquals(103, s.width);
+        for (int x : new int[]{16, 55, 87, 41, 2}) assertTrue(s.tap(x, x == 2 ? 3 : 16));
+        assertEquals("[key prevtrack, key playpause, key nexttrack, key playpause, key prevtrack]", d.phone.player.done.toString());
+        // the same through the places that a widget has for taps
+        d.phone.player.done.clear();
+        java.util.List<Skin.Spot> l = s.spots(20);
+        for (Skin.Spot k : l.subList(l.size() - 3, l.size())) assertTrue(s.tap(k.x, k.y));
+        assertEquals("[key prevtrack, key playpause, key nexttrack]", d.phone.player.done.toString());
+
+        // Rainmeter runs both when there are both, also with the finger's hover and press, and the skin's own click when the button has none
+        d.phone.player.done.clear();
+        s = d.write("[Rainmeter]\nUpdate=-1\nLeftMouseUpAction=[!CommandMeasure K Stop]\n[K]\nMeasure=MediaKey\n[A]\nMeter=Button\nButtonImage=#@#img\\prev\nButtonCommand=[!CommandMeasure K PrevTrack]\nLeftMouseUpAction=[!CommandMeasure K PlayPause]\n"
+                + "MouseOverAction=[!CommandMeasure K Stop]\nLeftMouseDownAction=[!CommandMeasure K NextTrack]\n[B]\nMeter=Button\nButtonImage=#@#img\\prev\nX=100\nButtonCommand=[!CommandMeasure K PrevTrack]\n");
+        s.update();
+        l = s.spots(20);
+        assertTrue(s.tap(l.get(l.size() - 2).x, l.get(l.size() - 2).y));
+        assertEquals("[key prevtrack, key stop, key nexttrack, key playpause]", d.phone.player.done.toString());
+        d.phone.player.done.clear();
+        assertTrue(s.tap(l.get(l.size() - 1).x, l.get(l.size() - 1).y));
+        assertEquals("[key prevtrack, key stop]", d.phone.player.done.toString());
     }
 
     @Test public void drizzleIgnore() throws Exception {
