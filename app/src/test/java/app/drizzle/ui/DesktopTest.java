@@ -43,6 +43,9 @@ import app.drizzle.phone.Updater;
 public class DesktopTest {
     private final App app = (App) RuntimeEnvironment.getApplication();
 
+    /** Without a storage, Android can't tell whether files are allowed. */
+    @org.junit.Before public void storage() { org.robolectric.shadows.ShadowEnvironment.addExternalDir(new File("build/storage").getPath()); }
+
     private static void save(Bitmap b, String name) throws IOException {
         File dir = new File("build/pictures");
         dir.mkdirs();
@@ -935,7 +938,7 @@ public class DesktopTest {
         }
         String[][] want = {{"C:\\Program Files\\Mozilla Firefox\\firefox.exe", "", "org.mozilla.firefox"}, {"firefox", "\"https://example.com/a\"", "https://example.com/a"}, {"C:\\Users\\x\\Discord\\Discord.exe", "--start", "com.discord"}, {"https://example.com", "", "https://example.com"},
                 {"www.example.com", "", "http://www.example.com"}, {"spotify:user", "", "spotify:user"}, {"mailto:a@example.com", "", "mailto:a@example.com"}, {"calc.exe", "", "APP_CALCULATOR"}, {"mmsys.cpl", "", "SOUND_SETTINGS"}, {"control.exe", "timedate.cpl", "DATE_SETTINGS"}, {"ms-settings:network-wifi", "", "WIFI_SETTINGS"},
-                {"control", "", "action.SETTINGS"} };
+                {"control", "", "android.settings.SETTINGS"} };
         for (String[] w : want) {
             d.run(null, w[0], w[1]);
             Intent i = Shadows.shadowOf(app).getNextStartedActivity();

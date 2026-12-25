@@ -55,6 +55,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import app.drizzle.engine.Phone;
 import app.drizzle.engine.Phone.Fact;
 
 /**
@@ -353,10 +354,19 @@ final class Facts {
 
     private boolean may(String permission) { return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
     /** What a device doesn't have, like a TV that counts no steps, needs no permission. */
-    boolean has(String what) { return what.equals("steps") ? sensors().getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null : c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH); }
+    boolean has(String what) { return what.equals("sound") || what.equals("steps") ? sensors().getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null : c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH); }
     boolean allowed(String what) {
+        if (what.equals("sound")) return may(Manifest.permission.RECORD_AUDIO);
         if (what.equals("steps")) return Build.VERSION.SDK_INT < 29 || !has("steps") || may(Manifest.permission.ACTIVITY_RECOGNITION);
         return Build.VERSION.SDK_INT < 31 || !has("nearby") || may(Manifest.permission.BLUETOOTH_CONNECT);
+    }
+
+    private Listener listener;
+    Phone.Sound sound() {
+        if (!allowed("sound")) return null;
+        if (listener == null) listener = new Listener(c.getSystemService(android.media.AudioManager.class));
+        wanted("sound", listener::stop);
+        return listener.get();
     }
 
     /** The phone counts since it started. For today, the count is kept that the first skin saw on this day. */

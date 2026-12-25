@@ -35,6 +35,7 @@ import app.drizzle.App;
 public class TvTest {
     private final App app = (App) RuntimeEnvironment.getApplication();
 
+    @Before public void storage() { org.robolectric.shadows.ShadowEnvironment.addExternalDir(new File("build/storage").getPath()); }
     @Before public void tv() { Shadows.shadowOf(app.getPackageManager()).setSystemFeature("android.software.leanback", true); }
 
     private static DeskView desk(View v) {
@@ -115,7 +116,7 @@ public class TvTest {
         java.util.List<Object> rows = new java.util.ArrayList<>();
         View f = v.findViewWithTag("User name");
         while (f != null && rows.size() < 50) { assertTrue(f.requestFocus()); rows.add(f.getTag()); f = f.focusSearch(View.FOCUS_DOWN); if (f != null && rows.contains(f.getTag())) break; }
-        assertEquals("[User name, Drives, Fonts folder, Edit on a PC, Start over, Wi-Fi name, Backlight, Music info, Files, Open apps from the wallpaper, Keep the screen on, When the screen turns, Screensaver, Log, Debug mode, Log to a file, Check for updates, Drizzle ]", rows.toString());
+        assertEquals("[User name, Drives, Fonts folder, Edit on a PC, Start over, Wi-Fi name, Backlight, Music info, Sound levels, Files, Open apps from the wallpaper, Keep the screen on, When the screen turns, Screensaver, Log, Debug mode, Log to a file, Check for updates, Drizzle ]", rows.toString());
         v.findViewWithTag("Backlight").requestFocus();
         Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(b));

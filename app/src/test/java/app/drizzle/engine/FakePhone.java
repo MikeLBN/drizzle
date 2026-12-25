@@ -52,6 +52,8 @@ class FakePhone implements Phone {
     java.io.File music;
     java.util.function.Function<String, java.io.File> at = p -> null;
     @Override public java.io.File folder(String p) { return p.equals("D:\\Music") ? music : at.apply(p); }
+    Sound sound;
+    @Override public Sound sound() { return sound; }
     final java.util.Map<String, Object> about = new java.util.HashMap<>();
     @Override public Object about(String t) { return about.containsKey(t) ? about.get(t) : t.equals("ip_address") ? "192.168.1.20" : null; }
 
