@@ -1,0 +1,31 @@
+Performing Streamed Install
+Success
+
+picture chrome
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture chrome-playing
+picture ways-asks
+asks: ['Show the sound?', 'Sound moves to the sound that the phone plays. Android calls it recording audio, but Drizzle never uses the microphone, and keeps nothing.', 'Not now', 'Allow']
+picture ways-android
+Android asks: ['Allow Drizzle to record audio?', 'While using the app', 'Only this time', 'Don’t allow']
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture ways-sound-0
+picture ways-sound-1
+picture ways-sound-2
+picture ways-right
+picture ways-menu
+menu: ['Ways', 'Skin', 'A tip that a mouse would show', 'Right click', 'App', 'Size: 262%', 'Edit Ways.ini', 'Debug', 'Refresh', 'Unload']
+picture ways-menu-right
+in front after chrome.exe: ['topResumedActivity=ActivityRecord{15c23cc u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity t9}']
+picture ways-calculator
+picture ways-home-0
+picture ways-home-1
+picture ways-home-2
+Chrome: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture ways-home-silent
+picture update-asking
+picture update-found
+update: ['Update', "Can't reach GitHub. Is the phone online?", 'Close', 'Try again']
+picture ways-log
+log: ['Log', 'Log', 'Skins', 'Copy', 'Share', 'Type', 'Debug mode', 'Warning', '19:40:25.450', "Update: Can't reach GitHub. Is the phone online?", 'Notice', '19:39:19.867  Try\\Ways\\Ways.ini', 'Refreshing skin', 'Notice', '19:39:19.829  Try\\Sound\\Sound.ini', 'Refreshing skin', 'Notice', '19:38:21.305  Try\\Ways\\Ways.ini', 'Refreshing skin', 'Notice', '19:38:21.295  Try\\Sound\\Sound.ini', 'It shows how loud the sound is, which you can allow in Settings: Sound levels', 'Notice', '19:38:21.289  Try\\Sound\\Sound.ini', 'Refreshing skin', 'Notice', '19:38:14.542  Try\\Ways\\Ways.ini', 'Refreshing skin', 'Notice', '19:38:03.337  Try\\Sound\\Sound.ini', 'It shows how loud the sound is, which you can allow in Settings: Sound levels', 'Notice', '19:38:03.325  Try\\Sound\\Sound.ini', 'Refreshing skin', 'Notice', '19:37:02.606', 'Fonts folder: none', 'Notice', '19:37:02.606', 'SkinPath: /data/user/0/app.drizzle/files/Skins', 'Notice', '19:37:02.606', 'Screen: 1080x2209, 420 dpi', 'Notice', '19:37:02.606', 'OS: Android 14 (34), Google sdk_gphone64_x86_64']
+crashes:
