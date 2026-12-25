@@ -20,7 +20,9 @@ def go(text, tries=45):
             at = next((n for n in nodes if n.get("selected") == "true"), None)
         if to and at:
             (x, y), (tx, ty) = middle(at), middle(to)
-            if at["bounds"] == to["bounds"] or named(at) == named(to):
+            a, b, c, d = bounds(at)
+            # on it, or on the row it is in
+            if at["bounds"] == to["bounds"] or named(at) and named(at) == named(to) or d - b < 170 and a <= tx <= c and b <= ty <= d:
                 key("DPAD_CENTER", 2)
                 return
             # up and down between the same two: to the side first

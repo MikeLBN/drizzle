@@ -194,7 +194,7 @@ final class Ui {
     static ScrollView scroll(Activity a, LinearLayout list) {
         list.setPadding(dp(a, 14), dp(a, 2), dp(a, 14), dp(a, 24));
         FrameLayout middle = new FrameLayout(a) {
-            @Override protected void onMeasure(int w, int h) { list.getLayoutParams().width = Math.min(View.MeasureSpec.getSize(w), dp(this, 880)); super.onMeasure(w, h); }
+            @Override protected void onMeasure(int w, int h) { list.getLayoutParams().width = Math.min(View.MeasureSpec.getSize(w), dp(this, 960)); super.onMeasure(w, h); }
         };
         middle.addView(list, new FrameLayout.LayoutParams(-1, -2, Gravity.START));
         ScrollView s = new ScrollView(a);
