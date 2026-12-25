@@ -30,6 +30,7 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 - **Install** `.rmskin` packages, or add folders of skins from anywhere on the phone or a card
 - **Layouts** in Rainmeter's own format, and separate ones for horizontal and vertical
 - **Rainmeter's log** with a debug mode, and an **editor** with RainLexer's colors
+- **One skin for both**: `DrizzleIgnore` in `[Rainmeter]` lists sections that only Windows should run
 - **Says what doesn't work**: skins that ask for something Android can't do have a yellow triangle in the list, with the reason
 - **Widgets**: areas on the home screen for one skin or several, each where and as big as you want it, live or once a minute
 - **Media keys and what is playing**: skins control and show any player, whichever one they were made for
