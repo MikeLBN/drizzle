@@ -90,12 +90,14 @@ final class BackgroundPanel {
     private void changed() { desk.planDraw(); b.save(); }
 
     private void buttons(Object... namesAndWork) {
-        LinearLayout r = Ui.row(a);
-        r.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
+        boolean wide = Ui.wide(a);
+        ViewGroup r = wide ? new Ui.Lines(a) : Ui.row(a);
+        r.setPadding(wide ? Ui.dp(a, 3) : 0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
         for (int i = 0; i < namesAndWork.length; i += 2) {
             String n = (String) namesAndWork[i];
             r.addView(Ui.chip(a, n.replace(ON, ""), n.startsWith(ON), (Runnable) namesAndWork[i + 1]), Ui.gap(a, -2, -2, 0, 3));
         }
+        if (wide) { rows.addView(r); return; }
         HorizontalScrollView s = new HorizontalScrollView(a);
         s.setHorizontalScrollBarEnabled(false);
         s.addView(r);
@@ -113,12 +115,12 @@ final class BackgroundPanel {
         int row = -1, at = 0;
         for (View v = rows.findFocus(), p; v != null && v != rows; v = p) {
             p = (View) v.getParent();
-            if (p == rows) row = rows.indexOfChild(v); else if (p instanceof LinearLayout) at = ((LinearLayout) p).indexOfChild(v);
+            if (p == rows) row = rows.indexOfChild(v); else if (p instanceof LinearLayout || p instanceof Ui.Lines) at = ((ViewGroup) p).indexOfChild(v);
         }
         rows();
         if (row < 0) return;
         View r = rows.getChildAt(Math.min(row, rows.getChildCount() - 1));
-        LinearLayout in = (LinearLayout) (r instanceof HorizontalScrollView ? ((HorizontalScrollView) r).getChildAt(0) : r instanceof LinearLayout ? r : rows);
+        ViewGroup in = (ViewGroup) (r instanceof HorizontalScrollView ? ((HorizontalScrollView) r).getChildAt(0) : r instanceof LinearLayout || r instanceof Ui.Lines ? r : rows);
         View to = in.getChildAt(Math.min(at, in.getChildCount() - 1));
         rows.post(() -> { if (!to.requestFocus()) rows.requestFocus(); });
     }

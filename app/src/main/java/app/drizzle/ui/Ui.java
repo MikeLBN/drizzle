@@ -252,6 +252,27 @@ final class Ui {
         return l;
     }
 
+    /** Buttons in as many lines as they need. */
+    static final class Lines extends ViewGroup {
+        private final int gap;
+        Lines(Context a) { super(a); gap = dp(a, 6); }
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(View.MeasureSpec.getSize(w), place(View.MeasureSpec.getSize(w), true)); }
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) { place(r - l, false); }
+        private int place(int wide, boolean measure) {
+            int x = getPaddingLeft(), y = getPaddingTop(), high = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                if (measure) v.measure(View.MeasureSpec.makeMeasureSpec(wide, View.MeasureSpec.AT_MOST), View.MeasureSpec.UNSPECIFIED);
+                int w = v.getMeasuredWidth();
+                if (x > getPaddingLeft() && x + w > wide - getPaddingRight()) { x = getPaddingLeft(); y += high + gap; high = 0; }
+                if (!measure) v.layout(x, y, x + w, y + v.getMeasuredHeight());
+                x += w + gap;
+                high = Math.max(high, v.getMeasuredHeight());
+            }
+            return y + high + getPaddingBottom();
+        }
+    }
+
     /** Buttons that may need more room than there is. */
     static HorizontalScrollView strip(Context a, LinearLayout l) {
         HorizontalScrollView s = new HorizontalScrollView(a);

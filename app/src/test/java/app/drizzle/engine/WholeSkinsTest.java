@@ -59,8 +59,8 @@ public class WholeSkinsTest {
 
     @Test public void weather() throws Exception {
         List<String> asked = Collections.synchronizedList(new java.util.ArrayList<>());
-        String[] place = {PLACE};
-        try (TinyServer server = new TinyServer((p, h, a) -> { asked.add(p); a.send(200, (p.startsWith("/v1/search") ? place[0] : WEATHER).getBytes("UTF-8")); })) {
+        String[] place = {PLACE}, sky = {WEATHER};
+        try (TinyServer server = new TinyServer((p, h, a) -> { asked.add(p); a.send(200, (p.startsWith("/v1/search") ? place[0] : sky[0]).getBytes("UTF-8")); })) {
             Desk d = drizzle();
             site(d, server.at, "");
             Skin s = open(d, "Weather");
@@ -99,6 +99,24 @@ public class WholeSkinsTest {
             s.tap(120, 40);
             assertTrue(file(d, "Weather/Weather.ini").contains("\nFahrenheit=1\r\n"));
 
+            // an error instead of the weather, and then the weather
+            sky[0] = "{\"error\":true,\"reason\":\"Too many concurrent requests\"}";
+            asked.clear();
+            d = drizzle();
+            site(d, server.at, "Testville");
+            s = open(d, "Weather");
+            seconds(d, 5);
+            assertEquals("No weather right now", s.shown("Say"));
+            assertTrue("no degrees that nobody measured", shows(s, "Say") && !shows(s, "NowText") && !shows(s, "DayText"));
+            assertEquals(2, asked.size());
+            sky[0] = WEATHER;
+            for (int i = 0; i < 310; i++) { d.settle(1000); s.update(); }
+            seconds(d, 5);
+            assertEquals(3, asked.size());
+            assertTrue(!shows(s, "Say") && shows(s, "NowText"));
+            assertEquals("Thu\n5\u00B0 / -3\u00B0", s.shown("DayText"));
+            asked.clear();
+
             place[0] = "{\"generationtime_ms\":0.4}";
             d = drizzle();
             site(d, server.at, "Xyzzy");
@@ -106,7 +124,7 @@ public class WholeSkinsTest {
             seconds(d, 5);
             assertEquals("Can't find Xyzzy", s.shown("Say"));
             assertTrue(shows(s, "Say") && !shows(s, "NowText"));
-            assertEquals(4, asked.size());
+            assertEquals(1, asked.size());
         }
         // no connection, and then there is one
         Desk d = drizzle();
