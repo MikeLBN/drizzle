@@ -197,7 +197,7 @@ final class Actions {
             if (arg.matches("\\d+%?") && !arg.matches("[01]")) {
                 double v = limit(number(arg, 0), 0, 100);
                 Integer most = Build.VERSION.SDK_INT >= 33 ? k.get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL) : null;
-                if (v > 0 && most != null && most > 1) m.turnOnTorchWithStrengthLevel(id, (int) Math.max(1, Math.round(v * most / 100))); else m.setTorchMode(id, v > 0);
+                if (Build.VERSION.SDK_INT >= 33 && v > 0 && most != null && most > 1) m.turnOnTorchWithStrengthLevel(id, (int) Math.max(1, Math.round(v * most / 100))); else m.setTorchMode(id, v > 0);
                 lit = v > 0;
             } else m.setTorchMode(id, lit = on(arg, f == null ? lit : f.number == 1));
             return;

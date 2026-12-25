@@ -149,28 +149,35 @@ public final class MainActivity extends Activity {
     private static TextView line(TextView t) { t.setSingleLine(); t.setEllipsize(TextUtils.TruncateAt.END); return t; }
 
     private LinearLayout stat(String tag, String number, String what, String more, Runnable open, Runnable install) {
-        LinearLayout c = Ui.column(this), r = Ui.row(this);
-        c.setBackground(Ui.back(this, Ui.CARD, Ui.ROUND));
-        int m = Ui.dp(this, 14);
-        c.setPadding(m, m, m, m);
-        c.setFocusable(true);
-        c.setTag(tag);
-        c.setContentDescription(number + " " + what);
-        c.setOnClickListener(v -> open.run());
+        LinearLayout c = Ui.column(this), top = Ui.column(this), r = Ui.row(this);
+        c.setBackground(Ui.shape(this, Ui.CARD, Ui.ROUND));
+        int m = Ui.dp(this, 6), in = Ui.dp(this, 10);
+        c.setPadding(m, m, m, in);
+        // two places for a remote to go to, one below the other
+        top.setBackground(Ui.back(this, 0, 14));
+        top.setPadding(in, in, in, in);
+        top.setFocusable(true);
+        top.setTag(tag);
+        top.setContentDescription(number + " " + what);
+        top.setOnClickListener(v -> open.run());
         r.setGravity(android.view.Gravity.BOTTOM);
         r.setBaselineAligned(true);
         r.addView(Ui.medium(Ui.text(this, number, 28, Ui.TEXT)));
         TextView w = Ui.text(this, what, 15, Ui.TEXT);
         w.setPadding(Ui.dp(this, 7), 0, 0, 0);
         r.addView(w);
-        c.addView(r);
+        top.addView(r);
         TextView t = line(Ui.text(this, more, 13, Ui.FAINT));
-        t.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 14));
-        c.addView(t);
+        t.setPadding(0, Ui.dp(this, 4), 0, 0);
+        top.addView(t);
+        c.addView(top);
         TextView b = Ui.withIcon(Ui.button(this, "Install", install), R.drawable.i_install);
         b.setContentDescription("Install " + tag);
         b.setTag("install " + tag);
-        c.addView(b, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.leftMargin = in;
+        p.topMargin = Ui.dp(this, 4);
+        c.addView(b, p);
         return c;
     }
 

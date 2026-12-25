@@ -1353,7 +1353,7 @@ public class Desktop implements Host {
     final java.util.Map<String, String> wants = new java.util.LinkedHashMap<>();
     @Override public void android(Skin s, String section, List<String> words) { main.post(() -> Actions.run(this, s.config + "\\" + s.file + (section == null ? "" : " - [" + section + "]"), words)); }
     /** When a skin was tapped last. */
-    long tapped;
+    long tapped = -60000;
     @Override public void asks(Skin s, String what) {
         if (phone.allows(what)) return;
         wants.put(what, s.config);

@@ -194,7 +194,7 @@ public class DesktopTest {
         assertEquals("Selawik", d.placed.get(0).skin.standIns().get("BlinkMacSystemFont"));
         byte[][] fonts = new byte[2][];
         for (int k = 0; k < 2; k++) try (java.io.InputStream in = app.getAssets().open("fonts/" + (k == 0 ? "selawk.ttf" : "selawkb.ttf"))) { fonts[k] = PackageTest.named(in.readAllBytes(), "BlinkMacSystemFont"); }
-        File one1 = File.createTempFile("a", ".ttf"), zip = File.createTempFile("a", ".zip"), text = File.createTempFile("a", ".ttf");
+        File one1 = File.createTempFile("font", ".ttf"), zip = File.createTempFile("font", ".zip"), text = File.createTempFile("font", ".ttf");
         Files.write(one1.toPath(), fonts[0]);
         Files.write(text.toPath(), "not a font".getBytes());
         try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new FileOutputStream(zip))) {
