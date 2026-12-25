@@ -116,7 +116,7 @@ final class Extras {
             path = p;
             separator = r.text("Separator", "\n");
             files = new ArrayList<>();
-            File f = skin.files.find(path);
+            File f = skin.find(path);
             if (f == null || !f.isDirectory()) return;
             List<Glob> filter = new ArrayList<>();
             for (String s : r.text("FileFilter", "").split(";")) if (!s.trim().isEmpty()) filter.add(new Glob(s.trim()));
@@ -136,7 +136,7 @@ final class Extras {
         @Override void measure() {
             value = 0;
             if (!files.isEmpty()) { shown = files.get(RANDOM.nextInt(files.size())); return; }
-            File f = skin.files.find(path);
+            File f = skin.find(path);
             if (f == null || !f.isFile()) { text = null; return; }
             long[] now = {f.lastModified(), f.length()};
             if (text == null || !java.util.Arrays.equals(now, seen)) {
@@ -197,8 +197,7 @@ final class Extras {
             long now = skin.host.millis();
             if (looking || last >= 0 && now - last < 10_000) return;
             last = now;
-            File root = skin.files.find(path);
-            if (root == null) root = skin.phone().folder(path);
+            File root = skin.find(path);
             if (root == null) return;
             Regex only = null;
             if (!filter.isEmpty()) try { only = Regex.of(filter); } catch (Regex.Bad e) { /* none, as in Rainmeter */ }

@@ -1,25 +1,43 @@
 // Drizzle, GPL v2.
 package app.drizzle.engine;
 
-import java.util.EnumMap;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** The mouse actions of a skin or a meter. */
 final class Mouse {
     enum Touch {
-        PRESS("Press", "LeftMouseDownAction"), CLICK("Tap", "LeftMouseUpAction"), DOUBLE("Double click", "LeftMouseDoubleClickAction"), RIGHT("Right click", "RightMouseUpAction"), MIDDLE("Middle click", "MiddleMouseUpAction"),
-        SCROLL_UP("Tap to scroll up", "MouseScrollUpAction"), SCROLL_DOWN("Tap to scroll down", "MouseScrollDownAction"), OVER("Mouse over", "MouseOverAction"), LEAVE("Mouse leaves", "MouseLeaveAction");
-        final String shown, option;
-        Touch(String shown, String option) { this.shown = shown; this.option = option; }
+        PRESS("Press", "LeftMouseDownAction"), CLICK("Tap", "LeftMouseUpAction"), DOUBLE("Double click", "LeftMouseDoubleClickAction"),
+        RIGHT("Right click", "RightMouseUpAction", "RightMouseDownAction", "RightMouseDoubleClickAction"), MIDDLE("Middle click", "MiddleMouseUpAction", "MiddleMouseDownAction", "MiddleMouseDoubleClickAction"),
+        BACK("Back button", "X1MouseUpAction", "X1MouseDownAction", "X1MouseDoubleClickAction"), FORWARD("Forward button", "X2MouseUpAction", "X2MouseDownAction", "X2MouseDoubleClickAction"),
+        SCROLL_UP("Tap to scroll up", "MouseScrollUpAction", "MouseScrollRightAction"), SCROLL_DOWN("Tap to scroll down", "MouseScrollDownAction", "MouseScrollLeftAction"),
+        OVER("Mouse over", "MouseOverAction"), LEAVE("Mouse leaves", "MouseLeaveAction");
+        final String shown;
+        /** The first one that a skin has is meant. A finger makes no difference between the others. */
+        final List<String> options;
+        Touch(String shown, String... options) { this.shown = shown; this.options = Arrays.asList(options); }
     }
 
-    private final Map<Touch, String> actions = new EnumMap<>(Touch.class);
+    /** What no tap can do, but the menu of a held skin. */
+    static final List<Touch> OTHER_BUTTONS = List.of(Touch.RIGHT, Touch.MIDDLE, Touch.BACK, Touch.FORWARD);
+
+    private final Map<String, String> actions = new HashMap<>();
     /** Off until a bang turns them on again, and gone for good. */
-    private final java.util.Set<Touch> off = java.util.EnumSet.noneOf(Touch.class), gone = java.util.EnumSet.noneOf(Touch.class);
+    private final Set<String> off = new HashSet<>(), gone = new HashSet<>();
 
-    void read(Reader r) { for (Touch t : Touch.values()) actions.put(t, r.action(t.option)); }
+    void read(Reader r) { for (Touch t : Touch.values()) for (String o : t.options) actions.put(o, r.action(o)); }
 
-    private String own(Touch t) { return off.contains(t) || gone.contains(t) ? "" : actions.getOrDefault(t, ""); }
+    private String own(Touch t) {
+        for (String o : t.options) {
+            String a = off.contains(o) || gone.contains(o) ? "" : actions.getOrDefault(o, "");
+            if (!a.isEmpty()) return a;
+        }
+        return "";
+    }
 
     /** A tap is a double click too where nothing else is meant for a click. */
     String get(Touch t) { return t == Touch.CLICK && own(Touch.CLICK).isEmpty() && own(Touch.PRESS).isEmpty() ? own(Touch.DOUBLE) : own(t); }
@@ -31,15 +49,15 @@ final class Mouse {
 
     /** !DisableMouseAction and its like, with "LeftMouseUpAction|MouseOverAction" or "*". */
     void change(String bang, String which) {
-        for (Touch t : Touch.values()) {
+        for (Touch t : Touch.values()) for (String o : t.options) {
             boolean named = which.trim().equals("*");
-            for (String s : which.split("\\|")) named |= s.trim().equalsIgnoreCase(t.option);
+            for (String s : which.split("\\|")) named |= s.trim().equalsIgnoreCase(o);
             if (!named) continue;
             switch (bang) {
-                case "disable": off.add(t); break;
-                case "enable": off.remove(t); break;
-                case "toggle": if (!off.remove(t)) off.add(t); break;
-                case "clear": gone.add(t);
+                case "disable": off.add(o); break;
+                case "enable": off.remove(o); break;
+                case "toggle": if (!off.remove(o)) off.add(o); break;
+                case "clear": gone.add(o);
             }
         }
     }

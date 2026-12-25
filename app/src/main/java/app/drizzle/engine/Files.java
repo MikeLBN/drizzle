@@ -58,9 +58,13 @@ public final class Files {
         if (!kept && !Text.starts(p, 0, ROOT)) return null;
         File f = kept ? cache : dir;
         if (f == null) return null;
+        // ".." goes up as on Windows, but never out of the skins folder
+        java.util.ArrayList<String> parts = new java.util.ArrayList<>();
         for (String part : p.substring((kept ? CACHE : ROOT).length()).split("\\\\+")) {
             if (part.isEmpty() || part.equals(".")) continue;
-            if (part.equals("..")) return null;
+            if (!part.equals("..")) parts.add(part); else if (parts.isEmpty()) return null; else parts.remove(parts.size() - 1);
+        }
+        for (String part : parts) {
             if (f == dir && only != null && !part.equalsIgnoreCase(only)) return null;
             File next = new File(f, part);
             if (!next.exists()) {

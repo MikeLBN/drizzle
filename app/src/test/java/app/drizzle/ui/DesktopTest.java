@@ -917,6 +917,39 @@ public class DesktopTest {
         assertNotNull(Shadows.shadowOf(app).getNextStartedActivity());
     }
 
+    /** Programs of Windows that a phone has as an app, or as a page of its settings. */
+    @Test public void skinsStartPrograms() throws Exception {
+        Desktop d = app.desktop();
+        org.robolectric.shadows.ShadowPackageManager m = Shadows.shadowOf(app.getPackageManager());
+        for (String[] a : new String[][]{{"org.mozilla.firefox", "Firefox"}, {"com.discord", "Chat for games"}, {"com.google.android.calculator", "Calculator"}}) {
+            android.content.pm.ActivityInfo i = new android.content.pm.ActivityInfo();
+            i.packageName = a[0];
+            i.name = a[0] + ".Main";
+            i.nonLocalizedLabel = a[1];
+            i.applicationInfo = new android.content.pm.ApplicationInfo();
+            i.applicationInfo.packageName = a[0];
+            android.content.pm.ResolveInfo r = new android.content.pm.ResolveInfo();
+            r.activityInfo = i;
+            r.nonLocalizedLabel = a[1];
+            m.addResolveInfoForIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), r);
+        }
+        String[][] want = {{"C:\\Program Files\\Mozilla Firefox\\firefox.exe", "", "org.mozilla.firefox"}, {"firefox", "\"https://example.com/a\"", "https://example.com/a"}, {"C:\\Users\\x\\Discord\\Discord.exe", "--start", "com.discord"}, {"https://example.com", "", "https://example.com"},
+                {"www.example.com", "", "http://www.example.com"}, {"spotify:user", "", "spotify:user"}, {"mailto:a@example.com", "", "mailto:a@example.com"}, {"calc.exe", "", "APP_CALCULATOR"}, {"mmsys.cpl", "", "SOUND_SETTINGS"}, {"control.exe", "timedate.cpl", "DATE_SETTINGS"}, {"ms-settings:network-wifi", "", "WIFI_SETTINGS"},
+                {"control", "", "action.SETTINGS"} };
+        for (String[] w : want) {
+            d.run(null, w[0], w[1]);
+            Intent i = Shadows.shadowOf(app).getNextStartedActivity();
+            assertNotNull(w[0], i);
+            assertTrue(w[0] + ": " + i + " " + i.getSelector(), (i + " " + i.getSelector() + " " + i.getDataString()).contains(w[2]));
+            while (Shadows.shadowOf(app).getNextStartedActivity() != null);
+        }
+        for (String none : new String[]{"cmd.exe", "C:\\Tools\\Nothing.exe", "C:\\Windows\\System32\\rundll32.exe"}) {
+            d.run(null, none, "");
+            assertNull(none, Shadows.shadowOf(app).getNextStartedActivity());
+            assertTrue(d.log.entries().get(d.log.entries().size() - 1).message.contains("Android has no"));
+        }
+    }
+
     /** The skins that come with the app are the user's like any others. */
     @Test public void theDefaultsCanGo() throws Exception {
         Desktop d = app.desktop();

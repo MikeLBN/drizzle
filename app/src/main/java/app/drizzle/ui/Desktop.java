@@ -171,11 +171,25 @@ public class Desktop implements Host {
     /** The wallpaper's and all widgets'. */
     List<Desktop> everywhere() { List<Desktop> l = new ArrayList<>(root.widgets.all()); l.add(0, root); return l; }
 
+    /** Tells skins that the screen went on. For the wallpaper's desktop, which speaks for all. */
+    private void watchScreen() {
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        c.registerReceiver(new android.content.BroadcastReceiver() {
+            @Override public void onReceive(Context x, Intent i) {
+                boolean on = Intent.ACTION_SCREEN_ON.equals(i.getAction());
+                phone.screen[on ? 1 : 0] = System.currentTimeMillis();
+                if (on) for (Desktop d : everywhere()) for (Skin s : d.skins()) s.woke();
+            }
+        }, f);
+    }
+
     private boolean ready;
     /** Loads the skins on the screen, if they aren't yet. */
     public void ready() {
         if (ready) return;
         ready = true;
+        watchScreen();
         unfinished();
         if (prefs.contains("layout")) { old = !prefs.contains("arranged"); fromOneSize(); load(); } else firstLayout();
     }
@@ -1161,7 +1175,7 @@ public class Desktop implements Host {
 
     public void tap(float px, float py) {
         Placed hit = at(px, py);
-        for (Placed p : new ArrayList<>(placed)) if (p != hit && p.skin != null) p.skin.leave();
+        for (Placed p : new ArrayList<>(placed)) if (p != hit && p.skin != null) { p.skin.leave(); if (p.skin != null) p.skin.focus(false); }
         if (hit == null || hit.skin == null) return;
         Skin s = hit.skin;
         try { s.tap((int) ((px - hit.x * width) / hit.scale()), (int) ((py - hit.y * height) / hit.scale())); } catch (RuntimeException e) { fail(hit, e); return; }
@@ -1264,6 +1278,7 @@ public class Desktop implements Host {
         if (p == null || p.skin == null) for (Placed o : placed) if (o.skin != null && o.config.equalsIgnoreCase(config)) return o;
         return p;
     }
+    @Override public void menu(Skin s) { open(page(isWidget() ? WidgetActivity.class : MainActivity.class).putExtra("menu", id(s.config, s.files.id))); }
     @Override public void manage() { open(page(isWidget() ? WidgetActivity.class : MainActivity.class)); }
 
     private android.media.MediaPlayer sound;
@@ -1314,22 +1329,16 @@ public class Desktop implements Host {
     @Override public void run(Skin s, String command, String args) { run(s == null ? folders.get(0) : s.files, s == null ? "" : s.config + "\\" + s.file, command, args); }
 
     private void run(Files in, String from, String command, String args) {
-        String l = command.toLowerCase(java.util.Locale.ROOT);
         File f = in.find(command);
         if (f != null) {
-            if (f.isFile() && l.matches(".*\\.(ini|inc|txt|lua|cfg)")) open(new Intent(c, EditActivity.class).putExtra("path", f.getPath()));
-            else log.error(from, "Can't open: " + command);
+            if (f.isFile() && command.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(ini|inc|txt|lua|cfg)")) open(new Intent(c, EditActivity.class).putExtra("path", f.getPath()));
+            else if (!f.isFile() || !Shared.open(this, f)) log.error(from, "Can't open: " + command);
             return;
         }
-        if (l.matches("[a-z]:[\\\\/]?")) { drive(l.charAt(0)); return; }
-        if (l.matches("(.*[\\\\/])?(taskmgr|appwiz)(\\.exe|\\.cpl)?")) { open(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)); return; }
-        if (l.matches("(.*[\\\\/])?explorer(\\.exe)?")) { drive(args.matches("(?i)\"?[a-z]:.*") ? args.replace("\"", "").charAt(0) : 'c'); return; }
-        if (l.startsWith("http://") || l.startsWith("https://")) { open(new Intent(Intent.ACTION_VIEW, Uri.parse(command))); return; }
-        if (l.startsWith("ms-settings:") || l.matches("control(\\.exe)?")) { open(new Intent(Settings.ACTION_SETTINGS)); return; }
-        log.warning(from, "Android has no " + command);
+        Programs.run(this, from, command, args);
     }
 
-    private void drive(char letter) {
+    void drive(char letter) {
         String p = phone.place(Character.toUpperCase(letter));
         if (p.equals("none")) return;
         Uri root = android.provider.DocumentsContract.buildRootUri("com.android.externalstorage.documents", p.equals("internal") ? "primary" : p);

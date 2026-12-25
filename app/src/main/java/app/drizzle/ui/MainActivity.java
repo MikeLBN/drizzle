@@ -161,6 +161,8 @@ public class MainActivity extends Activity implements DeskView.Menu {
     /** Many TVs have no live wallpapers, but a screensaver. */
     static boolean wallpapers(android.content.Context c) { return c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER) || !Ui.tv(c); }
 
+    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); setIntent(i); }
+
     @Override protected void onResume() {
         super.onResume();
         going = false;
@@ -171,7 +173,10 @@ public class MainActivity extends Activity implements DeskView.Menu {
         view.size();
         view.invalidate();
         if (desk.root.prefs.getBoolean("stayOn", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        view.post(this::askSize);
+        String menu = getIntent().getStringExtra("menu");
+        getIntent().removeExtra("menu");
+        Desktop.Placed own = menu == null ? null : desk.find(menu);
+        view.post(own == null ? this::askSize : () -> open(own));
         awake();
         if (set == null) return;
         showUpdate();
@@ -408,9 +413,15 @@ public class MainActivity extends Activity implements DeskView.Menu {
             if (line ? !own.isEmpty() && own.get(own.size() - 1) != null : !k[1].isEmpty()) own.add(line ? null : k);
         }
         if (!own.isEmpty() && own.get(own.size() - 1) == null) own.remove(own.size() - 1);
-        if (!own.isEmpty()) {
+        // what the mouse's other buttons do in this place, or in the skin's middle with a remote
+        boolean hand = !view.byKeys() && desk.at(view.touchX(), view.touchY()) == p;
+        int x = !hand ? p.width() / 2 : (int) ((view.touchX() - p.x * desk.width) / p.scale()), y = !hand ? p.height() / 2 : (int) ((view.touchY() - p.y * desk.height) / p.scale());
+        List<String[]> buttons = p.skin == null ? new ArrayList<>() : p.skin.otherButtons(x, y);
+        if (!own.isEmpty() || !buttons.isEmpty()) {
             m.box("Skin");
             for (String[] k : own) if (k == null) m.line(); else m.add(0, k[0], () -> { if (p.skin != null) p.skin.run(k[1], null); });
+            if (!own.isEmpty() && !buttons.isEmpty()) m.line();
+            for (String[] k : buttons) m.add(0, k[0], () -> { if (p.skin != null) p.skin.press(k[1], x, y); });
             m.unbox("App");
         }
         for (String f : desk.variants(p.id())) if (!f.equalsIgnoreCase(p.file)) m.add(R.drawable.i_swap, "Switch to " + noExt(f), () -> desk.add(p.id(), f));

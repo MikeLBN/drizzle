@@ -28,6 +28,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.time.ZonedDateTime;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 
@@ -203,7 +204,26 @@ public final class AndroidPhone implements Phone {
         if (p.equals("internal")) root = android.os.Environment.getExternalStorageDirectory();
         else for (StorageVolume v : c.getSystemService(StorageManager.class).getStorageVolumes()) if (p.equals(v.getUuid())) root = new File("/storage/" + p);
         if (root == null) return null;
-        for (String part : path.substring(2).split("[\\\\/]+")) if (part.equals("..")) return null; else if (!part.isEmpty()) root = new File(root, part);
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        for (String part : path.substring(2).split("[\\\\/]+")) {
+            if (part.isEmpty() || part.equals(".")) continue;
+            if (!part.equals("..")) parts.add(part); else if (parts.isEmpty()) return null; else parts.remove(parts.size() - 1);
+        }
+        // C:\Users\Name is the phone's storage
+        if (parts.size() > 1 && parts.get(0).equalsIgnoreCase("Users")) parts = parts.subList(2, parts.size());
+        for (int i = 0; i < parts.size(); i++) {
+            String part = parts.get(i);
+            if (i == 0) switch (part.toLowerCase(Locale.ROOT)) {
+                case "downloads": part = "Download"; break;
+                case "videos": case "my videos": part = "Movies"; break;
+                case "my pictures": part = "Pictures"; break;
+                case "my music": part = "Music"; break;
+                case "my documents": part = "Documents"; break;
+            }
+            File next = new File(root, part);
+            if (!next.exists()) { String[] all = root.list(); if (all != null) for (String n : all) if (n.equalsIgnoreCase(part)) { next = new File(root, n); break; } }
+            root = next;
+        }
         return root.canRead() ? root : null;
     }
 
@@ -217,7 +237,35 @@ public final class AndroidPhone implements Phone {
         } catch (IOException | RuntimeException e) { return Double.NaN; }
     }
 
+    /** When the screen last went off and on. */
+    public final long[] screen = new long[2];
+    @Override public long screen(boolean on) { return screen[on ? 1 : 0]; }
+
+    /** What WiFiStatus asks, in Windows' words. */
+    private Object wifi(String type) {
+        WifiInfo i = wifi();
+        if (i == null) return type.endsWith("rate") ? (Object) 0.0 : "-1";
+        int v = Build.VERSION.SDK_INT;
+        switch (type) {
+            case "txrate": { int s = v >= 29 ? i.getTxLinkSpeedMbps() : i.getLinkSpeed(); return s <= 0 ? null : s * 1e6; }
+            case "rxrate": { int s = v >= 29 ? i.getRxLinkSpeedMbps() : i.getLinkSpeed(); return s <= 0 ? null : s * 1e6; }
+            case "phy": switch (v >= 30 ? i.getWifiStandard() : 0) { case 1: return i.getFrequency() > 4000 ? "802.11a" : "802.11g"; case 4: return "802.11n"; case 5: return "802.11ac"; case 6: return "802.11ax"; case 7: return "802.11ad"; case 8: return "802.11be"; default: return null; }
+        }
+        int kind = v >= 31 ? i.getCurrentSecurityType() : -1;
+        boolean auth = type.equals("auth");
+        switch (kind) {
+            case 0: case 6: return auth ? "Open" : kind == 0 ? "NONE" : "AES";
+            case 1: return auth ? "Open" : "WEP";
+            case 2: return auth ? "WPA2-Personal" : "AES";
+            case 3: return auth ? "WPA2-Enterprise" : "AES";
+            case 4: return auth ? "WPA3-Personal" : "AES";
+            case 5: case 9: return auth ? "WPA3-Enterprise" : "GCMP";
+        }
+        return null;
+    }
+
     @Override public Object about(String type) {
+        if (type.startsWith("wifi_")) return wifi(type.substring(5));
         switch (type) {
             case "os_product_name": return "Android " + Build.VERSION.RELEASE + ", " + Build.MANUFACTURER + " " + Build.MODEL;
             case "os_bits": return Build.SUPPORTED_64_BIT_ABIS.length > 0 ? 64.0 : 32.0;

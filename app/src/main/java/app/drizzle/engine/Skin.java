@@ -46,7 +46,7 @@ public final class Skin {
     private Picture back;
     private Meter overMeter;
     private boolean dynamicSize;
-    private String onRefresh = "", onUpdate = "", onClose = "", onScreen = "";
+    private String onRefresh = "", onUpdate = "", onClose = "", onScreen = "", onFocus = "", onUnfocus = "", onWake = "";
     /** AccurateText=1; without it text takes the room Windows' older drawing gave it. */
     boolean accurate;
     /** Milliseconds between the frames of a Bitmap meter's transition. */
@@ -164,6 +164,8 @@ public final class Skin {
     String root() { int i = config.indexOf('\\'); return i < 0 ? config : config.substring(0, i); }
     String resources() { return Files.ROOT + root() + "\\@Resources\\"; }
     String path() { return Files.ROOT + config + "\\" + file; }
+    /** A file of the skins folder, or one of the phone's own by its Windows path, like C:\Pictures\a.jpg. Null when it can't be reached. */
+    File find(String path) { File f = files.find(path); return f != null || path.startsWith("S:") ? f : phone().folder(path); }
     String absolute(String p) { return p.isEmpty() || Files.absolute(p) ? p : Files.ROOT + config + "\\" + p; }
 
     Measure measure(String name) { for (Measure m : measures) if (m.name.equalsIgnoreCase(name)) return m; return null; }
@@ -201,6 +203,9 @@ public final class Skin {
         onUpdate = r.action("OnUpdateAction");
         onClose = r.action("OnCloseAction");
         onScreen = r.action("OnDisplayMetricsChangeAction");
+        onFocus = r.action("OnFocusAction");
+        onUnfocus = r.action("OnUnfocusAction");
+        onWake = r.action("OnWakeAction");
         accurate = r.whole("SyntaxVersion", 1) >= 2 || r.flag("AccurateText", false);
         transitionEvery = Math.max(16, r.whole("TransitionUpdate", 100));
         updateEvery = r.whole("Update", 1000);
@@ -423,6 +428,7 @@ public final class Skin {
                 if (closed) return true;
             }
         }
+        focus(true);
         Meter click = at(px, py, Mouse::clicks), wheel = at(px, py, Mouse::scrolls);
         boolean all = wheel == null && mouse.scrolls();
         if (pushed == null && (wheel != null || all) && (click == null || click == wheel)) {
@@ -436,6 +442,8 @@ public final class Skin {
         for (Meter m : meters) if (!m.hidden) before.add(m);
         Meter button = click != null ? click : at(px, py, a -> a.has(Mouse.Touch.PRESS));
         if (hover(px, py) && pushed == null && !swapped(before, button, px, py)) return true;
+        // only a right click is meant for it, like a cover that opens its player
+        if (pushed == null && click == null && !mouse.clicks() && at(px, py, m -> m.has(Mouse.Touch.RIGHT)) != null) return act(Mouse.Touch.RIGHT, px, py);
         boolean pressed = has(Mouse.Touch.PRESS) && act(Mouse.Touch.PRESS, px, py);
         return act(Mouse.Touch.CLICK, px, py) || pressed || pushed != null;
     }
@@ -482,7 +490,7 @@ public final class Skin {
         return l.size() > most ? new ArrayList<>(l.subList(l.size() - most, l.size())) : l;
     }
 
-    private static boolean taps(Meter m) { return !m.hidden && (m instanceof Input.TextEdit || m instanceof Frames.Button && !((Frames.Button) m).command.isEmpty() || m.mouse.clicks() || m.mouse.scrolls() || m.mouse.hovers()); }
+    private static boolean taps(Meter m) { return !m.hidden && (m instanceof Input.TextEdit || m instanceof Frames.Button && !((Frames.Button) m).command.isEmpty() || m.mouse.clicks() || m.mouse.scrolls() || m.mouse.hovers() || m.mouse.has(Mouse.Touch.RIGHT) && !m.skin.mouse.clicks()); }
 
     /** Finds a point where nothing else is in front: the middle, or one near it. */
     private void spot(List<Spot> l, Meter m, int left, int top, int right, int bottom) {
@@ -499,6 +507,25 @@ public final class Skin {
         }
     }
     private Meter front(int x, int y) { for (int i = meters.size() - 1; i >= 0; i--) { Meter m = meters.get(i); if (taps(m) && m.touched(x, y)) return m; } return null; }
+
+    /** What the mouse's other buttons would do here, as title and what to run. For the menu of a held skin. */
+    public List<String[]> otherButtons(int px, int py) {
+        List<String[]> l = new ArrayList<>();
+        for (Mouse.Touch t : Mouse.OTHER_BUTTONS) { Meter m = at(px, py, a -> a.has(t)); if (m != null || mouse.has(t)) l.add(new String[]{t.shown, t.name()}); }
+        return l;
+    }
+    public void press(String button, int px, int py) { if (!closed) act(Mouse.Touch.valueOf(button), px, py); }
+
+    private boolean focused;
+    /** The skin that was tapped last has the focus, as a window that was clicked. */
+    public void focus(boolean on) {
+        if (closed || focused == on) return;
+        focused = on;
+        String a = on ? onFocus : onUnfocus;
+        if (!a.isEmpty()) run(a, null);
+    }
+    /** The screen went on again. */
+    public void woke() { if (!closed && !onWake.isEmpty()) run(onWake, null); }
 
     private void hover(Meter m, Mouse.Touch t) {
         String a = (m == null ? mouse : m.mouse).get(t);
@@ -599,7 +626,7 @@ public final class Skin {
         if (Text.starts(c, 0, "play ") || Text.starts(c, 0, "playloop ")) {
             boolean loop = Text.starts(c, 0, "playloop ");
             String f = absolute(Text.unquote(parser.replaceMeasures(c.substring(loop ? 9 : 5).trim(), at)));
-            File sound = files.find(f);
+            File sound = find(f);
             if (sound != null && sound.isFile()) host.play(sound, loop); else error(null, "Sound not found: " + f);
             return;
         }
@@ -680,12 +707,18 @@ public final class Skin {
             case "deactivateconfig": host.hide(this, a.isEmpty() ? config : first); return;
             case "toggleconfig": if (!a.isEmpty()) { if (host.skin(this, first) != null) host.hide(this, first); else host.show(this, first, second); } return;
             case "deactivateconfiggroup": for (Skin s : all()) if (s.groups.contains(Text.low(first))) host.hide(s, s.config); return;
-            case "delay": case "resetstats": case "quit": return;
+            case "delay": return;
+            case "resetstats": case "quit": debug(null, "!" + name + " does nothing on Android"); return;
             case "refreshapp": case "restart": host.refreshAll(); return;
             case "loadlayout": if (!a.isEmpty()) host.loadLayout(first); return;
             case "setwallpaper": if (!a.isEmpty()) wallpaper(first, second); return;
             case "setclip": host.copy(first); return;
-            case "manage": case "skinmenu": host.manage(); return;
+            case "manage": host.manage(); return;
+            case "skinmenu": {
+                Skin s = a.isEmpty() ? this : host.skin(this, first);
+                if (s == null) warning(null, "!SkinMenu: \"" + first + "\" is not active"); else host.menu(s);
+                return;
+            }
             case "editskin": host.edit(this, a.isEmpty() ? config : first, a.isEmpty() ? file : second); return;
             case "setwindowposition": {
                 Skin s = a.size() == 3 || a.size() == 5 ? host.skin(this, a.remove(a.size() - 1)) : this;
@@ -803,7 +836,8 @@ public final class Skin {
             case "settransparency": alpha = Math.max(0, Math.min(255, parser.toInt(first, 255))); host.redraw(this); return;
             case "move": host.move(this, parser.toInt(first, 0), parser.toInt(a.get(1), 0)); return;
             case "zpos": case "changezpos": host.front(this, parser.toInt(first, 0) > 0); return;
-            case "fadeduration": case "skincustommenu": return;
+            case "fadeduration": return;
+            case "skincustommenu": host.menu(this); return;
             case "pluginbang": { List<String> w = new ArrayList<>(Arrays.asList(first.trim().split("\\s+", 2))); if (w.size() == 2) one("commandmeasure", name, w); return; }
             case "enablemouseaction": case "disablemouseaction": case "clearmouseaction": case "togglemouseaction": {
                 String how = b.substring(0, b.length() - 11), which = a.get(1);
@@ -865,7 +899,7 @@ public final class Skin {
     }
 
     private void wallpaper(String file, String position) {
-        File f = files.find(absolute(file));
+        File f = find(absolute(file));
         if (f != null && f.isFile()) host.wallpaper(f, Text.low(position)); else error(null, "!SetWallpaper: File not found: " + file);
     }
 

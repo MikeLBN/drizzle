@@ -85,13 +85,13 @@ final class Picture {
         if (name.isEmpty()) { loaded = null; bitmap = null; return false; }
         String p = skin.absolute(path + name);
         if (p.indexOf('.', Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')) + 1) < 0) p += ".png";
-        File f = skin.files.find(p);
+        File f = skin.find(p);
         String key = p + "|" + (f == null ? 0 : f.lastModified() + "|" + f.length()) + "|" + options;
         if (key.equals(loaded)) return bitmap != null;
         loaded = key;
         try { bitmap = f != null && f.isFile() ? finish(BitmapFactory.decodeFile(f.getPath()), f) : null; }
         catch (OutOfMemoryError e) { bitmap = null; skin.error(section, "The picture is too big: " + p); return false; }
-        if (bitmap == null) skin.error(section, "Unable to open: " + p);
+        if (bitmap == null) skin.error(section, "Unable to open: " + p + (f == null && !p.startsWith("S:") ? ". It is outside the skins folder: Android has to allow it in Settings, Files" : ""));
         return bitmap != null;
     }
 
