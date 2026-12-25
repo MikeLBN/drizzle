@@ -54,6 +54,46 @@ public class PhoneInfoTest {
         assertTrue(b.toString().contains("ApiLevel: 34.0"));
     }
 
+    private static void walk(android.hardware.SensorManager m, android.hardware.Sensor s, float all) {
+        android.hardware.SensorEvent e = org.robolectric.shadows.ShadowSensorManager.createSensorEvent(1, android.hardware.Sensor.TYPE_STEP_COUNTER);
+        e.values[0] = all;
+        org.robolectric.Shadows.shadowOf(m).sendSensorEventToListeners(e);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+    }
+
+    /** The phone counts from its start, a day from its first step that a skin saw. */
+    @Test public void stepsOfADay() {
+        android.app.Application c = RuntimeEnvironment.getApplication();
+        android.hardware.SensorManager m = c.getSystemService(android.hardware.SensorManager.class);
+        android.hardware.Sensor s = org.robolectric.shadows.ShadowSensor.newInstance(android.hardware.Sensor.TYPE_STEP_COUNTER);
+        android.content.SharedPreferences prefs = c.getSharedPreferences("steps", 0);
+        AndroidPhone none = new AndroidPhone(c, prefs);
+        assertTrue("no counter, nothing to ask for", none.fact("steps") == null && none.allows("steps") && !none.has("steps"));
+        org.robolectric.Shadows.shadowOf(m).addSensor(s);
+        AndroidPhone p = new AndroidPhone(c, prefs);
+        assertTrue(p.has("steps") && !p.allows("steps") && p.fact("steps") == null);
+        org.robolectric.Shadows.shadowOf(c).grantPermissions(android.Manifest.permission.ACTIVITY_RECOGNITION);
+        p.fact("steps");
+        walk(m, s, 5000);
+        assertEquals(5000, p.fact("steps").number, 0);
+        assertEquals(0, p.fact("stepstoday").number, 0);
+        walk(m, s, 5300);
+        assertEquals(300, p.fact("stepstoday").number, 0);
+        long today = java.time.LocalDate.now().toEpochDay();
+        prefs.edit().putLong("stepsDay", today - 1).commit();       // that was yesterday
+        walk(m, s, 5310);
+        assertEquals("on from yesterday's last", 10, p.fact("stepstoday").number, 0);
+        walk(m, s, 5400);
+        assertEquals(100, p.fact("stepstoday").number, 0);
+        walk(m, s, 7);
+        assertEquals("the phone started again", 100, p.fact("stepstoday").number, 0);
+        walk(m, s, 57);
+        assertEquals(150, p.fact("stepstoday").number, 0);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(30, java.util.concurrent.TimeUnit.SECONDS);
+        walk(m, s, 999);
+        assertEquals("nobody asked, so it stopped listening", 57, p.fact("steps").number, 0);
+    }
+
     /** The wiki has them all. */
     @Test public void documented() throws Exception {
         java.io.File f = new java.io.File("wiki/Phone-data.md");
