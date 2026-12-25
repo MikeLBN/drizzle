@@ -146,6 +146,7 @@ press("Cancel")
 press("Save")
 time.sleep(1)
 shot("saved")
+print("the page closed:", not find("Layouts"))
 time.sleep(1)
 names = r"Clock, Weather, .*|.*Network.*"
 at = on_home(names)
