@@ -58,7 +58,7 @@ Drizzle looks for a new release once a day when you open it, or with **Settings 
 
 ## Use
 
-- **Drag** a skin to move it, **pinch** it or drag the dot at its corner to change its size, **hold** it for its menu: the skin's own entries in a box, and below it variants, size, edit, refresh, unload
+- **Drag** a skin to move it, **pinch** it or drag the dot at its corner to change its size, **hold** it for its menu: the skin's own entries in a box, and below it variants, size, edit, refresh, unload. **Save** puts it on the home screen
 - A **tap** on the wallpaper is a click. A finger has no wheel and can't hover, so:
   - on a skin with wheel actions, the left third is the wheel down and the right third the wheel up
   - if hovering shows something, the first tap shows it and a second one clicks. It goes back after 6 seconds
@@ -72,7 +72,7 @@ Drizzle looks for a new release once a day when you open it, or with **Settings 
 
 ### Widgets
 
-A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. When you change the widget's size there, the skins keep theirs. A widget can have layouts and a background of its own.
+A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. Its page says how big it is in the pixels of skins. When you change the widget's size on the home screen, the skins keep theirs. A widget can have layouts and a background of its own.
 
 - **Live**: once a second. While Drizzle isn't the wallpaper, Android wants a notification for that. You only see it up to Android 12
 - **Once a minute**: uses less battery

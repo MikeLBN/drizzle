@@ -13,6 +13,8 @@ Drizzle has three places: **Wallpaper**, [**Widgets**](https://github.com/MikeLB
 
 You do this in the app. On the home screen the wallpaper takes taps.
 
+**Save** puts it on the home screen. Until then the wallpaper stays as it was. When you leave with changes, Drizzle asks, and after the home button they wait in the app.
+
 ## The menu of a skin
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/menu.webp" width="260" alt="The menu of a skin, with its own entries in a box">

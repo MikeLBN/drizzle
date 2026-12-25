@@ -2,7 +2,7 @@
 
 1. On the phone, open the [newest release](https://github.com/MikeLBN/drizzle/releases/latest) and download `drizzle-1.0.N.apk`.
 2. Open the file. Android asks once to allow installs from your browser.
-3. Open Drizzle and tap **Set wallpaper**. Or open **Widgets** and tap **Add**. See [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets).
+3. Open Drizzle and tap **Set wallpaper**. Or open **Widgets** and tap **Add**, put skins in it and tap **Save**. See [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets).
 
 Drizzle needs Android 9 or newer. It isn't in the Play Store.
 

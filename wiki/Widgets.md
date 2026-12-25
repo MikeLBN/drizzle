@@ -14,13 +14,23 @@ A widget is an area on the home screen. Put one skin in it or several, each wher
 | **Pinch, or drag the dot at its corner** | Changes its size |
 | **Hold** | Opens its menu: exact size, variants, edit, unload and the skin's own entries |
 
-What you see is the widget in its real size. There is nothing to save.
+4. Tap **Save**. Until then the home screen shows what was saved last.
+
+What you see is the widget in its real size. When you leave with changes, Drizzle asks. After the home button they wait in the app until you save them.
 
 **Widgets** in Drizzle lists every widget on your home screen as it looks now. Tap one to change it. Holding the widget and tapping its pencil opens the same page (Android 12 and newer).
 
 ## The size of the widget
 
 Hold the widget on the home screen and drag its edges. The skins keep their size and place. What no longer fits stays in the widget and shows in the app, faded, outside the frame.
+
+## Skins made for a widget
+
+The line below the widget says how big it is, like **1080 × 540**. That is in the pixels of skins: one with `W=1080` and `H=540` at 100% fills it to the edges. Next to it is the skin you touched last: its own size, where it is, and its size in percent.
+
+In a skin, `#SCREENAREAWIDTH#`, `#WORKAREAWIDTH#` and the other variables for the screen have the size of the widget, divided by the skin's own size in percent.
+
+Some home screens say another size than they give a widget. Drizzle notices with the first tap on it and corrects the number.
 
 ## Background and layouts
 
