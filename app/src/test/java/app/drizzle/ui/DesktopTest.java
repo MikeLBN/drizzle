@@ -284,10 +284,12 @@ public class DesktopTest {
         View v = a.getWindow().getDecorView();
         save(draw(v, 1080, 2400), "turn-1");
         assertEquals(upright, where(d));
+        RuntimeEnvironment.setQualifiers("w800dp-h360dp-land-xxhdpi");
         save(draw(v, 2400, 1080), "turn-2");
         assertEquals(2400, d.width);
         allFit(d);
         for (Desktop.Placed p : d.placed) assertEquals("the same size", 200, p.zoom, 0);
+        RuntimeEnvironment.setQualifiers("w360dp-h800dp-port-xxhdpi");
         draw(v, 1080, 2400);
         assertEquals("back as it was", upright, where(d));
 

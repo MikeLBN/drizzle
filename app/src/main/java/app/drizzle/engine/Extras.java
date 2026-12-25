@@ -324,8 +324,8 @@ final class Extras {
             value = 0;
             switch (type) {
                 case "volume": value = skin.phone().volume(); return;
+                case "status": value = on && m.active() ? 1 : 0; return;
                 // whether something plays is known also when what plays isn't
-                case "status": value = on ? m.active() ? 1 : 0 : m.sounding() ? 1 : 0; return;
                 case "state": value = on ? m.state() : m.sounding() ? 1 : 0; return;
                 case "supportssetvolume": case "isusingnativeapis": value = 1; return;
             }

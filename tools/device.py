@@ -3,6 +3,8 @@ import json, math, re, struct, subprocess, sys, time, zlib
 import xml.etree.ElementTree as ET
 
 apk, out = sys.argv[1:3]
+# an older version to update from, where the script tries that
+old = sys.argv[3] if len(sys.argv) > 3 else None
 APP = "app.drizzle"
 
 
@@ -62,6 +64,36 @@ def press(text, wait=15, must=True):
 def start(activity=".ui.MainActivity"):
     shell(f"am start -W -n {APP}/{activity}")
     time.sleep(4)
+
+
+def bounds(n): return list(map(int, re.findall(r"\d+", n["bounds"])))
+
+
+def tick(suite, *skins):
+    """Loads skins of a suite in the list that is open, then goes back."""
+    if not find(skins[0] + ", folder"):
+        press(suite + ", folder")
+    w, h = map(int, re.findall(r"\d+", shell("wm size"))[-2:])
+    for s in skins:
+        for _ in range(9):
+            if find(s + r"\.ini"):
+                break
+            n = find(s + ", folder")
+            if n and bounds(n)[3] < h * 0.93:
+                tap(*middle(n))
+            else:
+                shell(f"input swipe {w // 2} {h * 7 // 10} {w // 2} {h * 5 // 10} 500")
+                time.sleep(1)
+        press(s + r"\.ini")
+
+
+def kept(file="drizzle"):
+    """What the app saved, by name. Needs root."""
+    t = shell(f"cat /data/data/{APP}/shared_prefs/{file}.xml")
+    return {k: v.replace("&quot;", '"').replace("&amp;", "&") for k, v in re.findall(r'<string name="(.*?)">(.*?)</string>', t, re.S)}
+
+
+def crashes(): print("crashes:", [l for l in shell("logcat -d -s AndroidRuntime:E").splitlines()[-20:]])
 
 
 def pictures(n):

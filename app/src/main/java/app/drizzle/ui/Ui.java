@@ -145,6 +145,7 @@ final class Ui {
         TextView t = medium(text(a, name, 12, TEXT));
         t.setSingleLine();
         t.setPadding(0, dp(a, 6), 0, 0);
+        t.setGravity(Gravity.CENTER);
         l.addView(t);
         l.setFocusable(true);
         l.setContentDescription(name);
@@ -191,9 +192,9 @@ final class Ui {
     static ScrollView scroll(Activity a, LinearLayout list) {
         list.setPadding(dp(a, 14), dp(a, 2), dp(a, 14), dp(a, 24));
         FrameLayout middle = new FrameLayout(a) {
-            @Override protected void onMeasure(int w, int h) { list.getLayoutParams().width = Math.min(View.MeasureSpec.getSize(w), dp(this, 640)); super.onMeasure(w, h); }
+            @Override protected void onMeasure(int w, int h) { list.getLayoutParams().width = Math.min(View.MeasureSpec.getSize(w), dp(this, 880)); super.onMeasure(w, h); }
         };
-        middle.addView(list, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL));
+        middle.addView(list, new FrameLayout.LayoutParams(-1, -2, Gravity.START));
         ScrollView s = new ScrollView(a);
         s.addView(middle);
         return s;
@@ -203,7 +204,7 @@ final class Ui {
     static LinearLayout card(Context a, LinearLayout to, String name) {
         if (!name.isEmpty()) {
             TextView t = medium(text(a, name, 13, FAINT));
-            t.setPadding(dp(a, 14), dp(a, 18), dp(a, 14), dp(a, 8));
+            t.setPadding(dp(a, 16), dp(a, to.getChildCount() == 0 ? 6 : 20), dp(a, 14), dp(a, 8));
             if (Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
             to.addView(t);
         }

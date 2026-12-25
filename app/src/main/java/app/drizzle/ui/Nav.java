@@ -56,6 +56,7 @@ final class Nav {
         TextView t = Ui.medium(Ui.text(a, name, 12, here ? Ui.TEXT : Ui.FAINT));
         t.setSingleLine();
         t.setPadding(0, Ui.dp(a, 5), 0, 0);
+        t.setGravity(Gravity.CENTER);
         l.addView(t);
         l.setOnClickListener(v -> { if (!here) go(a, to); });
         LinearLayout.LayoutParams p = wide ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1);

@@ -56,6 +56,7 @@ final class DeskView extends View implements Desktop.Screen {
         });
         setFocusable(true);
         setDefaultFocusHighlightEnabled(false);
+        setContentDescription(desk.isWidget() ? "The widget" : "The screen");
     }
 
     @Override public void redraw() { invalidate(); }
@@ -71,7 +72,8 @@ final class DeskView extends View implements Desktop.Screen {
         if (!(getContext() instanceof Activity)) return new Point(getWidth(), getHeight());       // the screensaver, which has all of it
         Point all = new Point();
         WindowManager m = getContext().getSystemService(WindowManager.class);
-        if (Build.VERSION.SDK_INT >= 30) { Rect r = m.getMaximumWindowMetrics().getBounds(); all.set(r.width(), r.height()); } else m.getDefaultDisplay().getRealSize(all);
+        if (Build.VERSION.SDK_INT >= 30) { Rect r = m.getMaximumWindowMetrics().getBounds(); all.set(r.width(), r.height()); } 
+        if (all.x < 1) m.getDefaultDisplay().getRealSize(all);
         return all;
     }
 

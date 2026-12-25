@@ -100,6 +100,8 @@ final class BackgroundPanel {
         s.setHorizontalScrollBarEnabled(false);
         s.addView(r);
         rows.addView(s);
+        // what is chosen is never out of sight
+        s.post(() -> { for (int i = 0; i < r.getChildCount(); i++) { View v = r.getChildAt(i); if (v.isSelected() && v.getRight() > s.getWidth()) s.scrollTo(v.getRight() - s.getWidth() / 2, 0); } });
     }
 
     private void slider(String name, int from, int to, int step, int now, String unit, IntConsumer c) { rows.addView(Ui.slider(a, name, from, to, step, now, unit, v -> { c.accept(v); changed(); })); }

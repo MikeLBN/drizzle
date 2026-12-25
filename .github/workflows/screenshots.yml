@@ -20,7 +20,8 @@ jobs:
         include:
           - { name: phone, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: screenshots.py, branch: screenshots }
           - { name: tv, image: "system-images;android-34;android-tv;x86", device: tv_1080p, script: tv.py, branch: screenshots-tv }
-          - { name: widgets, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: widgets.py, branch: screenshots-widgets }
+          - { name: widgets, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: widgets.py, branch: screenshots-widgets, from: v1.0.64 }
+          - { name: music, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: music.py, branch: screenshots-music }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -28,6 +29,8 @@ jobs:
       ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Let the emulator use the processor directly
         run: |
@@ -46,13 +49,22 @@ jobs:
 
       - name: Build the code as it is
         if: github.event_name == 'push'
-        run: gradle assembleRelease --no-daemon -q -x lintVitalRelease && mkdir apk && cp app/build/outputs/apk/release/*.apk apk/
+        env:
+          FROM: ${{ matrix.from }}
+        run: |
+          build() { gradle assembleRelease --no-daemon -q -x lintVitalRelease && mkdir -p "$1" && cp app/build/outputs/apk/release/*.apk "$1/"; }
+          # the version to update from, signed with the same test key
+          if [ -n "$FROM" ]; then git checkout -q "$FROM" && DRIZZLE_NUMBER=64 build old && git checkout -q "$GITHUB_SHA"; fi
+          DRIZZLE_NUMBER=65 build apk
 
       - name: Get the newest release
         if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download --pattern '*.apk' --dir apk && ls -la apk
+          FROM: ${{ matrix.from }}
+        run: |
+          gh release download --pattern '*.apk' --dir apk && ls -la apk
+          [ -z "$FROM" ] || gh release download "$FROM" --pattern '*.apk' --dir old
 
       - name: Start it
         run: |
@@ -74,7 +86,7 @@ jobs:
       - name: Take the pictures
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python3 -u tools/${{ matrix.script }} apk/*.apk shots 2>&1 | tee shots/script.log; exit ${PIPESTATUS[0]}
+          python3 -u tools/${{ matrix.script }} apk/*.apk shots $(ls old/*.apk 2>/dev/null) 2>&1 | tee shots/script.log; exit ${PIPESTATUS[0]}
 
       - name: Keep them
         if: always()

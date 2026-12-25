@@ -48,7 +48,8 @@ public class TvTest {
     @Test public void remote() throws Exception {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         Desktop d = app.desktop();
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        org.robolectric.android.controller.ActivityController<MainActivity> all = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = all.get();
         View v = a.getWindow().getDecorView();
         v.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, 1920, 1080);
@@ -95,6 +96,7 @@ public class TvTest {
         // after a while only the skins are there, as big as the screen
         assertTrue(k.getWidth() < 1920);
         k.requestFocus();
+        all.windowFocusChanged(true);
         ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.SECONDS);
         v.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, 1920, 1080);
@@ -127,8 +129,8 @@ public class TvTest {
         v.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, 1920, 1080);
         ShadowLooper.idleMainLooper();
-        View tab = v.findViewWithTag("tab 0"), tool = tab.focusSearch(View.FOCUS_DOWN);
-        assertEquals("copy", tool.getTag());
+        View tab = v.findViewWithTag("tab 0"), tool = v.findViewWithTag("copy");
+        assertEquals("the tools are under the tabs", tool.getParent(), tab.focusSearch(View.FOCUS_DOWN).getParent());
         assertEquals("share", tool.focusSearch(View.FOCUS_RIGHT).getTag());
         View list = tool.focusSearch(View.FOCUS_DOWN);
         assertTrue(String.valueOf(list), list instanceof android.widget.ListView);

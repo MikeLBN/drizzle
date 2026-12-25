@@ -1,246 +1,249 @@
-"""Installs an APK on the connected Android phone or emulator, puts skins on its home screen as widgets, and keeps screenshots."""
+"""Puts an area for skins on the home screen as a widget, the way a person would, and keeps screenshots."""
 from device import *
 
-print(adb("install", "-r", apk, check=True))
-shell("cmd alarm set-timezone America/New_York")
-adb("root")
-time.sleep(3)
-size = list(map(int, re.findall(r"\d+", shell("wm size"))[-2:]))
-
-
-def running(): return "WidgetService" in shell(f"dumpsys activity services {APP}")
+size = None
 
 
 def home(): shell("input keyevent HOME"); time.sleep(2)
 
 
-def spent():
-    """What the app used of the processor so far, in seconds."""
-    pid = shell(f"pidof {APP}").strip()
-    f = shell(f"cat /proc/{pid}/stat").rsplit(")", 1)[-1].split() if pid else []
-    return (pid, (int(f[11]) + int(f[12])) / 100) if f else (pid, 0)
-
-
-def used(name, seconds):
-    a = spent()
-    time.sleep(seconds)
-    b = spent()
-    print(f"{name}: {(b[1] - a[1]) / seconds * 100:.1f} % of one core, process {a[0]} {b[0]}, service {running()}")
-
-
-def choose(skin):
-    for _ in range(12):
-        n = find(skin)
-        if n:
-            tap(*middle(n))
-            return time.sleep(3)
-        shell(f"input swipe {size[0] // 2} {size[1] * 7 // 10} {size[0] // 2} {size[1] * 4 // 10} 600")
-        time.sleep(1)
-    shot("stuck")
-    print("not in the list:", skin, [n["text"] for n in screen() if n.get("text")])
-
-
-def add(skin):
-    start(".ui.SettingsActivity")
-    press("Add a widget")
-    time.sleep(2)
-    shot("add-" + skin.lower())
-    press("(?i)Add to home screen|Add automatically|Add")
-    time.sleep(3)
-    if not find("Once a minute"):
-        print("its page didn't open by itself")
-        home()
-        press("Tap to choose a skin")
-        time.sleep(3)
-    time.sleep(3)
-    shot("choose-" + skin.lower())
-    choose(skin)
-
-
 def on_home(name):
-    """Goes to the page of the home screen that has it, and tells where it is."""
+    """Goes to the page of the home screen that has a widget, and tells where it is."""
     home()
     for _ in range(6):
         n = find(name)
         if n:
-            return list(map(int, re.findall(r"\d+", n["bounds"])))
+            return bounds(n)
         shell(f"input swipe {size[0] * 9 // 10} {size[1] // 2} {size[0] // 10} {size[1] // 2} 200")
         time.sleep(1.5)
-    print("not on the home screen:", name)
+    print("not on the home screen:", name, [n["text"] or n["content-desc"] for n in screen() if n["text"] or n["content-desc"]])
 
 
-def drag(*points):
+def drag(*points, hold=1.2):
     """Holds the first point, then moves through the others, each a place and how long to stay there."""
-    x, y = points[0]
-    c = f"input motionevent DOWN {x} {y}; sleep 1.2"
-    for i in range(1, len(points)):
-        nx, ny, wait = points[i]
+    x, y = map(int, points[0])
+    c = f"input motionevent DOWN {x} {y}; sleep {hold}"
+    for nx, ny, wait in points[1:]:
         for k in range(1, 9):
-            c += f"; input motionevent MOVE {x + (nx - x) * k // 8} {y + (ny - y) * k // 8}"
+            c += f"; input motionevent MOVE {int(x + (nx - x) * k // 8)} {int(y + (ny - y) * k // 8)}"
         c += f"; sleep {wait}"
-        x, y = nx, ny
+        x, y = int(nx), int(ny)
     shell(c + f"; input motionevent UP {x} {y}")
     time.sleep(2)
 
 
-def kept():
-    m = re.search(r'<string name="widgets">(.*?)</string>', shell("cat /data/data/app.drizzle/shared_prefs/drizzle.xml").replace("&quot;", '"'))
-    return m and m.group(1)
+def ids(): return sorted(int(x) for x in re.findall(r"widget(\d+)\.xml", shell(f"ls /data/data/{APP}/shared_prefs")))
 
 
+def places(i):
+    a = json.loads(kept(f"widget{i}")["arranged"])["each"]
+    print(f"widget {i}:", a)
+    return a[0]
+
+
+def pin():
+    press("(?i)Add to home screen|Add automatically|Add")
+    time.sleep(4)
+
+
+adb("install", "-r", old or apk, check=True)
+shell("cmd alarm set-timezone America/New_York")
+adb("root")
+time.sleep(3)
+size = list(map(int, re.findall(r"\d+", shell("wm size"))[-2:]))
 start()
 press("Fit this screen.*", must=False)
-for name in ("Clock", "Weather", "System"):
-    add(name)
-print("widgets:", kept())
 
-# from the page each got to one page, and as wide as the screen
-w = size[0]
-row = 293
-top = 223
-for i, name in enumerate(("Clock", "Weather", "System")):
-    at = on_home(name)
-    print(name, at)
-    if not at:
-        continue
-    a, b, c, d = at
-    if i > 0:
-        goal = [None, top + 2 * row, top + 4 * row][i]
-        pages = []
-        drag((a + 200, b + 200), (a + 260, b + 260, 0.5), (4, 900, 1.2), (a + 200, goal + 150, 1.5))
-        shot(f"moved-{i}")
-        shell("input keyevent BACK")
-        at = on_home(name)
-        print("now", at)
-        a, b, c, d = at or (a, b, c, d)
-    shell(f"input swipe {a + 200} {b + 150} {a + 200} {b + 150} 900")
-    time.sleep(1.5)
-    shot("held-" + name.lower())
-    print("held:", [(n.get("text"), n.get("content-desc"), n["bounds"]) for n in screen() if n.get("content-desc") or n.get("text")])
-    drag((c - 4, (b + d) // 2), (w - 30, (b + d) // 2, 0.4))
-    shell("input keyevent BACK")
-    time.sleep(1)
-    shot("sized-" + name.lower())
+if old:
+    # a widget of 1.0.64, which has one skin and fits it in
+    start(".ui.SettingsActivity")
+    press("Add a widget")
+    time.sleep(2)
+    pin()
+    if not find("Once a minute"):
+        home()
+        press("Tap to choose a skin")
+        time.sleep(3)
+    press("Clock")
+    time.sleep(3)
+    print("before the update:", on_home("Clock"), kept().get("widgets"))
+    shot("old-widget")
+    print(adb("install", "-r", apk))
+    time.sleep(8)
+    print("after it:", on_home("Clock"), ids())
+    shot("old-widget-updated")
+    places(ids()[0])
 
-# taps: the weather asks for a city, the clock changes between 24 and 12 hours
-at = on_home("Weather")
+# a new one, first empty and made as big as wanted
+start()
+press("Widgets")
+time.sleep(2)
+shot("widgets-first")
+press("Add")
+time.sleep(2)
+shot("widget-pin")
+before = ids()
+pin()
+shot("widget-empty")
+new = [i for i in ids() if i not in before]
+print("new:", new, "page:", bool(find("Layouts")))
+at = on_home("Tap to add skins")
+print("empty at", at)
+shot("home-empty")
 if at:
     a, b, c, d = at
-    tap((a + c) // 2, (b + d) // 2)
+    shell(f"input swipe {(a + c) // 2} {(b + d) // 2} {(a + c) // 2} {(b + d) // 2} 900")
+    time.sleep(1.5)
+    shot("home-held")
+    drag(((a + c) // 2, d - 2), ((a + c) // 2, size[1] * 0.72, 0.6), hold=0.3)
+    shell("input keyevent BACK")
+    time.sleep(1)
+    at = on_home("Tap to add skins")
+    print("bigger:", at)
+    press("Tap to add skins")
+    time.sleep(3)
+
+# skins, put in and arranged as on the wallpaper
+press("Skins")
+time.sleep(3)
+tick("Drizzle", "Clock", "Weather", "System", "Network")
+shot("widget-skins")
+shell("input keyevent BACK")
+time.sleep(3)
+i = new[0] if new else ids()[-1]
+p = places(i)
+shot("widget-page")
+view = bounds(find("The widget"))
+print("view", view, "area", p["w"], p["h"])
+ox, oy = (view[0] + view[2] - p["w"]) // 2, (view[1] + view[3] - p["h"]) // 2
+k = {n.split("\\")[-1]: v for n, v in p["skins"].items()}
+
+
+def box(n):
+    x, y, z = k[n]
+    w, h = {"clock": (360, 132), "weather": (360, 176), "system": (360, 112), "network": (360, 110)}[n]
+    return ox + x, oy + y, w * z / 100, h * z / 100
+
+
+# the clock bigger with the dot at its corner, the others smaller and next to each other
+def resize(n, factor):
+    x, y, w, h = box(n)
+    tap(int(x + w * 0.5), int(y + h * 0.9))
+    drag((x + w + 6, y + h + 6), (x + w * factor, y + h * factor, 0.4), hold=0.1)
+    k.update({m.split("\\")[-1]: v for m, v in places(i)["skins"].items()})
+
+
+def move(n, x, y):
+    bx, by, w, h = box(n)
+    drag((bx + 40, by + 30), (ox + x + 40, oy + y + 30, 0.4), hold=0.1)
+    k.update({m.split("\\")[-1]: v for m, v in places(i)["skins"].items()})
+
+
+for n in ("system", "network"):
+    resize(n, 0.6)
+shot("widget-sized")
+W, H = p["w"], p["h"]
+gap = 24
+move("network", W - box("network")[2], H - box("network")[3])
+move("system", 0, H - box("system")[3])
+shot("widget-moving")
+x, y, w, h = box("weather")
+shell(f"input swipe {int(x + 60)} {int(y + 20)} {int(x + 60)} {int(y + 20)} 1000")
+time.sleep(2)
+shot("widget-menu")
+print("menu:", [n["text"] for n in screen() if n.get("text")])
+press("Size: .*")
+time.sleep(1)
+shot("widget-size")
+shell("input keyevent BACK")
+time.sleep(1)
+press("Background")
+time.sleep(1)
+shot("widget-background")
+press("Done")
+shot("widget-arranged")
+shell("input keyevent BACK")
+time.sleep(2)
+names = r"Clock, Weather, System, Network|.*Network.*"
+at = on_home(names)
+time.sleep(2)
+shot("home-area")
+print("area on the home screen:", at)
+
+# taps: each reaches its own skin
+if at:
+    k = {n.split("\\")[-1]: v for n, v in places(i)["skins"].items()}
+    ox, oy = at[0], at[1]
+    x, y, w, h = box("weather")
+    tap(int(x + w / 2), int(y + h / 2))
     time.sleep(3)
     shot("tapped-weather")
     shell("input text Lisbon")
     press("OK", wait=3, must=False)
-    time.sleep(10)
-on_home("Clock")
-shot("home")
-time.sleep(1)
-shot("home-2")
-print("notices:", [l.strip() for l in shell("dumpsys notification --noredact").splitlines() if "pkg=app.drizzle" in l][:3])
-used("live", 20)
-at = on_home("Clock")
-if at:
+    time.sleep(12)
+    at = on_home(names)
+    x, y, w, h = box("clock")
+    tap(int(x + w * 0.62), int(y + h * 0.35))
+    time.sleep(3)
+    shot("home-tapped")
+
+    # another size: the skins stay as they are
+    was = places(i)["skins"]
     a, b, c, d = at
-    print("clock", at)
-    for part in (55, 65, 75):
-        shell(f"input tap {a + (c - a) * part // 100} {(b + d) // 2 - 60}")
-        time.sleep(1.5)
-        shot(f"tapped-clock-{part}")
-    # the pencil of a widget that is held
-    shell(f"input swipe {a + 200} {b + 150} {a + 200} {b + 150} 900")
+    shell(f"input swipe {(a + c) // 2} {b + 30} {(a + c) // 2} {b + 30} 900")
+    time.sleep(1.5)
+    shot("home-area-held")
+    drag(((a + c) // 2, d - 2), ((a + c) // 2, d - 330, 0.6), hold=0.3)
+    shell("input keyevent BACK")
+    time.sleep(3)
+    print("smaller:", on_home(names))
+    shot("home-smaller")
+    now = places(i)["skins"]
+    print("the skins stay:", now == was)
+    press(names)
+    a, b, c, d = on_home(names)
+    shell(f"input swipe {(a + c) // 2} {b + 30} {(a + c) // 2} {b + 30} 900")
     time.sleep(1.5)
     n = find("(?i).*(settings|reconfigure|edit).*")
     print("pencil:", n and (n["content-desc"], n["bounds"]))
     if n:
         tap(*middle(n))
         time.sleep(3)
-        shot("pencil")
-        press("Network", wait=5, must=False)
-        on_home("Network")
-        shot("home-other")
+        shot("widget-smaller")
+        shell("input keyevent BACK")
+    home()
+    on_home(names)
+    shell(f"input swipe {(a + c) // 2} {b + 30} {(a + c) // 2} {b + 30} 900")
+    time.sleep(1.5)
+    drag(((a + c) // 2, d - 2), ((a + c) // 2, d + 330, 0.6), hold=0.3)
+    shell("input keyevent BACK")
+    time.sleep(3)
+    print("as before:", on_home(names))
+    shot("home-again")
 
-# the screen off
-shell("input keyevent SLEEP")
+# all of them in the app
+start()
+press("Widgets")
 time.sleep(3)
-used("screen off", 30)
-shell("input keyevent WAKEUP")
-shell("wm dismiss-keyguard")
-time.sleep(3)
-shot("home-after-off")
-
-# once a minute
-start(".ui.SettingsActivity")
-shot("settings-widgets")
-for s in ("Network|Clock", "Weather", "System"):
-    press(s)
-    press("Once a minute")
-    shot("page-" + s[:5].lower())
-    press("Done")
-on_home("Weather")
-used("once a minute", 70)
-shot("home-minute")
-print(shell("dumpsys alarm | grep -A3 'app.drizzle.MINUTE' | head -8"))
-shell(f"am kill {APP}")
-time.sleep(1)
-print("ended:", spent())
-on_home("Weather")
-time.sleep(65)
-print("a minute later:", spent())
-shot("home-ended")
-
-# live again, then an update of the app and a restart of the phone
-start(".ui.SettingsActivity")
-press("Network|Clock")
+shot("widgets")
 press("Live")
-press("Done")
-home()
-print("live again:", running())
+time.sleep(1)
+shot("widgets-pace")
+press("Once a minute")
+time.sleep(1)
+start()
+press("Settings")
+time.sleep(1)
+shot("settings")
+# an update of the app and the screen off and on
 print(adb("install", "-r", apk))
 time.sleep(8)
-print("after an update:", running(), kept())
-on_home("Weather")
-time.sleep(62)
-shot("home-updated")
-# as the wallpaper too: then nothing else has to keep the app running
-start()
-press("Set wallpaper", must=False)
+print("after another update:", places(i))
+shell("input keyevent SLEEP")
+time.sleep(5)
+shell("input keyevent WAKEUP")
+shell("wm dismiss-keyguard")
 time.sleep(4)
-shot("set-wallpaper")
-press("(?i)Set wallpaper|Set", must=False)
-time.sleep(2)
-shot("set-where")
-press("(?i)Home screen", wait=5, must=False)
-time.sleep(4)
-on_home("Weather")
-time.sleep(3)
-shot("home-wallpaper")
-used("with the wallpaper", 15)
-time.sleep(60)
-print("a minute later:", running())
-
-# one's skin is gone
-shell("mv /data/data/app.drizzle/files/Skins/Drizzle/System /data/data/app.drizzle/files/Skins/System-away")
-time.sleep(66)
-on_home("Weather")
-shot("home-missing")
-shell("mv /data/data/app.drizzle/files/Skins/System-away /data/data/app.drizzle/files/Skins/Drizzle/System")
-time.sleep(62)
-shot("home-back")
-
-# the home screen's own list of widgets
-home()
-shell(f"input swipe {w // 2} 1450 {w // 2} 1450 1200")
-time.sleep(1.5)
-shot("home-menu")
-press("Widgets", wait=5, must=False)
-time.sleep(3)
-shell("input text Drizzle") if press("Search", wait=5, must=False) else None
-time.sleep(3)
-shot("widget-list")
-press("Drizzle.*", wait=4, must=False)
-time.sleep(2)
-shot("widget-list-open")
-start(".ui.LogActivity")
-shot("widgets-log")
-print("log:", [n["text"] for n in screen() if n.get("text")])
-print([l for l in shell("logcat -d -s AndroidRuntime:E").splitlines()[-20:]])
+on_home(names)
+shot("home-after")
+crashes()

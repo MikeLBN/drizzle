@@ -231,7 +231,7 @@ public final class SkinsActivity extends Activity {
 
     private LinearLayout line(int depth, String tag, Runnable click) {
         LinearLayout r = Ui.row(this);
-        r.setPadding(Ui.dp(this, 6 + 16 * depth), Ui.dp(this, 5), Ui.dp(this, 2), Ui.dp(this, 5));
+        r.setPadding(Ui.dp(this, 6 + 12 * Math.min(depth, 1) + 8 * Math.max(0, depth - 1)), Ui.dp(this, 5), Ui.dp(this, 2), Ui.dp(this, 5));
         r.setMinimumHeight(Ui.dp(this, 52));
         r.setBackground(Ui.back(this, 0, 16));
         r.setFocusable(true);
