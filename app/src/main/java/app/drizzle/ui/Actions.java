@@ -110,7 +110,7 @@ final class Actions {
             case "autorotate": if (writes(d, from)) put(d, Settings.System.ACCELEROMETER_ROTATION, on(arg, get(d, Settings.System.ACCELEROMETER_ROTATION, 0) == 1) ? 1 : 0); return true;
             case "screentimeout": if (writes(d, from)) put(d, Settings.System.SCREEN_OFF_TIMEOUT, (int) (1000 * limit(number(arg, get(d, Settings.System.SCREEN_OFF_TIMEOUT, 60000) / 1000.0), 5, 86400))); return true;
             case "vibrate": d.c.getSystemService(Vibrator.class).vibrate(VibrationEffect.createOneShot((long) limit(arg.isEmpty() ? 50 : number(arg, 0), 1, 2000), VibrationEffect.DEFAULT_AMPLITUDE)); return true;
-            case "message": Toast.makeText(d.c, arg, Toast.LENGTH_SHORT).show(); return true;
+            case "message": Toast.makeText(d.c, arg, Toast.LENGTH_LONG).show(); return true;
             case "speak": speak(d, arg); return true;
             case "settings": {
                 String k = arg.toLowerCase(Locale.ROOT).replaceAll("[ _-]", "");
