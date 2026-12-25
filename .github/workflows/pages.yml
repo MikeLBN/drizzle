@@ -20,6 +20,8 @@ jobs:
   deploy:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
+    # no mail when GitHub's own service has a hiccup: the page is looked at after each change
+    continue-on-error: true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

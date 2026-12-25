@@ -2,18 +2,22 @@ name: screenshots
 
 # The pictures in the README and on the website: the newest release, installed on Android's emulator and used through its own
 # buttons. Nothing in them is drawn by anything else. They end up on the branch "screenshots".
-# A push to dev does the same with the code as it is, to try it out before it's released
+# On dev it does the same with the code as it is, to try it out before it's released. It only runs when it's asked to.
+# It never ends red, because GitHub sends a mail for each run that does: how it went is in the run's summary, and in
+# result.txt on the branches
 on:
   workflow_dispatch:
-  push:
-    branches: [dev]
-    paths: ['tools/*.py', '.github/workflows/screenshots.yml', 'app/src/main/**']
+    inputs:
+      only:
+        description: 'One of them: phone, tv, widgets or music. Empty for all'
+        default: ''
 
 permissions:
   contents: write
 
 jobs:
   device:
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +31,7 @@ jobs:
     timeout-minutes: 30
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/avd
+      WANTED: ${{ inputs.only == '' || inputs.only == matrix.name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,12 +48,14 @@ jobs:
           java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
-        if: github.event_name == 'push'
+        if: env.WANTED == 'true' && github.ref != 'refs/heads/main'
         with:
           gradle-version: 8.14.3
 
       - name: Build the code as it is
-        if: github.event_name == 'push'
+        id: code
+        continue-on-error: true
+        if: env.WANTED == 'true' && github.ref != 'refs/heads/main'
         env:
           FROM: ${{ matrix.from }}
         run: |
@@ -58,7 +65,7 @@ jobs:
           DRIZZLE_NUMBER=65 build apk
 
       - name: Get the newest release
-        if: github.event_name != 'push'
+        if: env.WANTED == 'true' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           FROM: ${{ matrix.from }}
@@ -67,6 +74,9 @@ jobs:
           [ -z "$FROM" ] || gh release download "$FROM" --pattern '*.apk' --dir old
 
       - name: Start it
+        id: start
+        if: env.WANTED == 'true' && steps.code.outcome != 'failure'
+        continue-on-error: true
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p shots "$ANDROID_AVD_HOME"
@@ -84,14 +94,21 @@ jobs:
           exit 1
 
       - name: Take the pictures
+        id: take
+        if: steps.start.outcome == 'success'
+        continue-on-error: true
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           python3 -u tools/${{ matrix.script }} apk/*.apk shots $(ls old/*.apk 2>/dev/null) 2>&1 | tee shots/script.log; exit ${PIPESTATUS[0]}
 
       - name: Keep them
-        if: always()
+        if: always() && env.WANTED == 'true'
+        continue-on-error: true
         run: |
+          mkdir -p shots
           cp emulator.log shots/ || true
+          echo "code: ${{ steps.code.outcome }}, emulator: ${{ steps.start.outcome }}, script: ${{ steps.take.outcome }}, run ${{ github.run_number }} of ${{ github.sha }}" | tee shots/result.txt
+          { echo '```'; cat shots/result.txt; tail -c 30000 shots/script.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
           cd shots
           git init -q && git checkout -q -b ${{ matrix.branch }} && git add .
           git -c user.name=ci -c user.email=ci@drizzle commit -q -m "Screenshots, run ${{ github.run_number }}"

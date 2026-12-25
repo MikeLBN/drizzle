@@ -17,6 +17,7 @@ concurrency:
 jobs:
   pages:
     runs-on: ubuntu-latest
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - run: tools/wiki.sh "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.wiki.git" "${{ github.event_name }}"

@@ -4,8 +4,12 @@ on:
   push:
     branches: [main, dev]
     # text and pictures alone make no new version
-    paths-ignore: ['wiki/**', 'docs/**', 'README.md']
+    paths-ignore: ['wiki/**', 'docs/**', 'README.md', 'tools/**', '.github/**']
   workflow_dispatch:
+    inputs:
+      only:
+        description: Run only the tests with this name, and build nothing (not on main)
+        default: ''
 
 permissions:
   contents: write
@@ -13,6 +17,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    # GitHub sends a mail for each run that ends red. Only a release that fails does. What failed in a try is in the
+    # run's summary and on the branch ci-log
+    continue-on-error: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -71,12 +78,15 @@ jobs:
 
       - name: Test and build the APK
         id: build
+        continue-on-error: ${{ github.ref != 'refs/heads/main' }}
         env:
           ILLUSTRO: /tmp/rainmeter/Build/Skins/illustro
+          ONLY: ${{ github.ref != 'refs/heads/main' && inputs.only || '' }}
           DRIZZLE_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.SIGNING_PASSWORD || '' }}
         run: |
           set -o pipefail
           export DRIZZLE_KEY_PASSWORD="$(printf %s "$DRIZZLE_KEY_PASSWORD" | tr -d '\r\n')"
+          if [ -n "$ONLY" ]; then gradle testReleaseUnitTest --tests "$ONLY" --no-daemon 2>&1 | tee build.log; exit; fi
           gradle testReleaseUnitTest lintRelease assembleRelease --no-daemon --continue 2>&1 | tee build.log
 
       # Android only takes an update that is signed like the installed app. This is the key's public fingerprint
@@ -109,6 +119,7 @@ jobs:
       # the result, the end of the build log and the test pictures, kept on the ci-log branch
       - name: Keep the build log
         if: always()
+        continue-on-error: true
         run: |
           result="${{ steps.build.outcome }}"
           mkdir -p /tmp/log && cd /tmp/log
@@ -116,6 +127,7 @@ jobs:
           { echo "run ${{ github.run_number }} · ${{ github.sha }} · $result"; echo; grep -E "^e: |error:|FAILURE|What went wrong|FAILED|BUILD (SUCCESSFUL|FAILED)|Error:" -A8 "$GITHUB_WORKSPACE/build.log" | head -500; echo; echo "---- last lines ----"; tail -20 "$GITHUB_WORKSPACE/build.log"; } > result.txt || true
           cp "$GITHUB_WORKSPACE"/app/build/pictures/*.png "$GITHUB_WORKSPACE"/app/build/*.txt . 2>/dev/null || true
           ls -la "$GITHUB_WORKSPACE"/app/build/outputs/apk/release/ >> result.txt 2>/dev/null || true
+          { echo "**${result:-not built}**"; echo '```'; head -c 60000 result.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           git add .
           git -c user.name=ci -c user.email=ci@drizzle commit -q -m "run ${{ github.run_number }}: $result"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-log
