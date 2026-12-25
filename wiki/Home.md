@@ -13,6 +13,7 @@ Drizzle shows Rainmeter skins on Android, as a live wallpaper and as widgets. It
 - [Settings and permissions](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions)
 - [What works](https://github.com/MikeLBN/drizzle/wiki/What-works): meters, measures, plugins and bangs, and what Android can't do
 - [For skin authors](https://github.com/MikeLBN/drizzle/wiki/For-skin-authors): making a skin that works on a phone too
+- [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data): the next alarm, the battery's temperature, sensors and more, for your own skins
 - [Log and problems](https://github.com/MikeLBN/drizzle/wiki/Log-and-problems)
 - [Android TV](https://github.com/MikeLBN/drizzle/wiki/Android-TV)
 

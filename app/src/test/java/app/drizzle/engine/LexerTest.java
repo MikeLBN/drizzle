@@ -23,6 +23,8 @@ public class LexerTest {
         is("Update=1000", "ddddddekkkk");
         is("StringAlign=RIGHT", "dddddddddddeggggg");
         is("StringAlign=Wrong", "dddddddddddefffff");
+        is("AndroidType=Light", "dddddddddddeggggg");
+        is("AndroidType=Wrong", "dddddddddddefffff");
         is("InlineSetting2=Size | #FontSize#", "ddddddddddddddeggggapajjjjjjjjjj");
         is("X=(#Width#-10)", "deajjjjjjjakka");
         is("W=[&Measure:%]", "deqqqqqqqqqqqq");

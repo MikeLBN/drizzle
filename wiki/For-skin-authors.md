@@ -41,3 +41,7 @@ Bring your fonts in `@Resources\Fonts`, because a phone has none of those from W
 Hold a skin and tap **Edit**. The editor has RainLexer's colors and keeps the encoding of the file. **Save** refreshes the skins.
 
 **Debug** in the same menu shows the live values of a skin's measures and variables. With **Debug mode** on, the log also has the files and fonts a skin reads, options that do nothing on Android, and what a tap ran.
+
+## What only a phone has
+
+`Plugin=Android` gives the next alarm, the battery's temperature, sensors and more: [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data).

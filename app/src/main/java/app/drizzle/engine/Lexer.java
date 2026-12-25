@@ -48,6 +48,10 @@ public final class Lexer {
     public Lexer(String xml) {
         Set<String>[] k = lists(xml);
         keywords = k[0]; numbered = k[1]; choices = k[2]; values = k[3]; bangs = k[4]; variables = k[5]; oldKeywords = k[6]; oldValues = k[7]; oldBangs = k[8];
+        // Drizzle's own
+        choices.add("androidtype");
+        for (String t : PhoneInfo.names()) values.add("androidtype=" + Text.low(t));
+        values.add("measure=android");
     }
 
     @SuppressWarnings("unchecked")

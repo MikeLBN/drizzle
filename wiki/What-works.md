@@ -13,6 +13,7 @@ String, Image, Bar, Line, Histogram, Shape, Roundline, Rotator, Bitmap, Button a
 | | |
 |---|---|
 | **Work** | Calc, String, Time, Uptime, Loop, CPU, PhysicalMemory, SwapMemory, VirtualMemory, NetIn, NetOut, NetTotal, FreeDiskSpace, SysInfo, WebParser, NowPlaying, MediaKey |
+| **Only in Drizzle** | [Android](https://github.com/MikeLBN/drizzle/wiki/Phone-data): what a phone knows and Windows doesn't, like the next alarm |
 | **Plugins that work** | ActionTimer, FolderInfo, InputText, Ping, Power, Quote, UsageMonitor (processor and network), WiFiStatus (`SSID` and `Quality`), Win7Audio |
 
 The plugins are part of Drizzle. The DLLs themselves can't run.

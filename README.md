@@ -26,6 +26,7 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 
 - **Your skins as they are**: suites with `@Resources`, `@Include`, variables, styles, formulas, actions and bangs
 - **Live data**: processor, memory, battery, network, storage, volume, brightness, music, web pages
+- **Phone data**: the next alarm, the battery's temperature, volumes, mobile network, sensors and [more](https://github.com/MikeLBN/drizzle/wiki/Phone-data), with Drizzle's own measure
 - **Install** `.rmskin` packages, or add folders of skins from anywhere on the phone or a card
 - **Layouts** in Rainmeter's own format, and separate ones for horizontal and vertical
 - **Rainmeter's log** with a debug mode, and an **editor** with RainLexer's colors
@@ -46,7 +47,7 @@ Android 9 or newer.
 ### The skins that come with it
 
 - **HistogramW11** by MikeLBN is on the screen at first, so that it isn't empty
-- **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network, and a note. Put them on the screen in **Skins**
+- **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network, a note, and what only a phone has: the next alarm, the battery's temperature, the sound and the mobile network. Put them on the screen in **Skins**
 
 Both are suites like any other: edit them, unload them, or delete them with **⋮** in **Skins**. After an update they stay the way you left them, and a new one only shows up in the list.
 
