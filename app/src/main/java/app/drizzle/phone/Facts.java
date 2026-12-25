@@ -352,9 +352,11 @@ final class Facts {
     private Fact sensor(int type, int at) { float[] v = values(type); return v == null || !(Math.abs(v[at]) < 1e6) ? null : of(Math.round(10.0 * v[at]) / 10.0); }
 
     private boolean may(String permission) { return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
+    /** What a device doesn't have, like a TV that counts no steps, needs no permission. */
+    boolean has(String what) { return what.equals("steps") ? sensors().getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null : c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH); }
     boolean allowed(String what) {
-        if (what.equals("steps")) return Build.VERSION.SDK_INT < 29 || may(Manifest.permission.ACTIVITY_RECOGNITION);
-        return Build.VERSION.SDK_INT < 31 || may(Manifest.permission.BLUETOOTH_CONNECT);
+        if (what.equals("steps")) return Build.VERSION.SDK_INT < 29 || !has("steps") || may(Manifest.permission.ACTIVITY_RECOGNITION);
+        return Build.VERSION.SDK_INT < 31 || !has("nearby") || may(Manifest.permission.BLUETOOTH_CONNECT);
     }
 
     /** The phone counts since it started. For today, the count is kept that the first skin saw on this day. */

@@ -74,8 +74,8 @@ public final class SettingsActivity extends Activity {
         flag("Wi-Fi name", "Android counts it as location", may(Manifest.permission.ACCESS_FINE_LOCATION), this::location);
         flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
         flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));
-        flag("Steps", "Android calls it physical activity", desk.phone.allows("steps"), () -> allow("steps"));
-        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)) flag("Bluetooth devices", "Android calls it nearby devices", desk.phone.allows("nearby"), () -> allow("nearby"));
+        if (desk.phone.has("steps")) flag("Steps", "Android calls it physical activity", desk.phone.allows("steps"), () -> allow("steps"));
+        if (desk.phone.has("nearby")) flag("Bluetooth devices", "Android calls it nearby devices", desk.phone.allows("nearby"), () -> allow("nearby"));
         flag("Open apps from the wallpaper", "Android calls it \"display over other apps\"", Settings.canDrawOverlays(this), () -> system(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
 
         head("Screen");
