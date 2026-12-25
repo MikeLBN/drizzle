@@ -21,7 +21,7 @@ public final class WidgetProvider extends AppWidgetProvider {
         String what = i.getAction() == null ? "" : i.getAction();
         if (what.equals(TAP) && i.getData() != null) {
             List<String> p = i.getData().getPathSegments();
-            widgets(c).tap(Integer.parseInt(p.get(0)), Integer.parseInt(p.get(1)), Integer.parseInt(p.get(2)));
+            widgets(c).tap(Integer.parseInt(p.get(0)), Integer.parseInt(p.get(1)), Integer.parseInt(p.get(2)), i.getSourceBounds());
         } else if (what.equals(MINUTE)) {
             PendingResult r = goAsync();
             widgets(c).minute(() -> { if (r != null) r.finish(); });

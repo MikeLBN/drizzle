@@ -1275,6 +1275,56 @@ public class DesktopTest {
         return l;
     }
 
+    /** Some home screens give a widget another size than they say, and draw its picture smaller. Buttons work where one sees them all the same. */
+    @Test public void aWidgetOfAnotherSize() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
+        int id = home.createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 300, 200);
+        StringBuilder ini = new StringBuilder("[Rainmeter]\nUpdate=1000\n[Variables]\nN=\n[M]\nMeter=Image\nSolidColor=20,30,40\nW=300\nH=200\n");
+        for (int i = 0; i < 3; i++) ini.append("[B").append(i).append("]\nMeter=Image\nSolidColor=0,200,").append(80 * i).append("\nX=").append(20 + 90 * i).append("\nY=150\nW=30\nH=30\nLeftMouseUpAction=[!SetVariable N \"#N#").append(i).append("\"]\n");
+        ini.append("[T]\nMeter=String\nDynamicVariables=1\nText=#N#\n");
+        File f = new File(app.getFilesDir(), "Skins/Buttons/b.ini");
+        f.getParentFile().mkdirs();
+        Files.writeString(f.toPath(), ini);
+        Desktop d = app.desktop();
+        d.setSuiteZoom("Buttons", 300);
+        Widget w = d.widgets.get(id);
+        Desktop.Placed p = w.add("Buttons", "b.ini");
+        wait(2);
+        assertEquals("900x600", w.width + "x" + w.height);
+        // it is 900x420 there, so the picture is seen at 70%
+        float seen = 0.7f;
+        for (int i = 0; i < 3; i++) {
+            // a finger on the button as it looks now
+            int x = Math.round((p.x * w.width + (35 + 90 * i) * p.zoom / 100) * seen), y = Math.round((p.y * w.height + 165 * p.zoom / 100) * seen);
+            tapSeen(home.getViewFor(id), id, w, x, y, 900, 420);
+            if (i == 0 && p.skin.shown("T").isEmpty()) tapSeen(home.getViewFor(id), id, w, x, y, 900, 420);
+            wait(2);
+            assertEquals("012".substring(0, i + 1), p.skin.shown("T"));
+            assertEquals("the real size", "900x420", w.width + "x" + w.height);
+            assertEquals("it looks as before", 210, p.zoom, 0.1f);
+            seen = 1;
+        }
+        assertEquals("a tap next to it does nothing", "012", p.skin.shown("T"));
+        assertEquals("and another start knows it", 420, new Desktop(app).widgets.get(id).height);
+    }
+
+    /** What the home screen sends for a tap on a widget it made this big. */
+    private void tapSeen(View v, int id, Widget w, int x, int y, int wide, int high) {
+        String at = "-1/-1";
+        android.graphics.Rect r = new android.graphics.Rect(0, 0, wide, high);
+        java.util.List<int[]> spots = w.spots();
+        for (int i = 0; i < spots.size(); i++) {
+            int[] s = spots.get(i);
+            android.graphics.Rect a = new android.graphics.Rect(s[0], s[1], wide - (w.width - s[2]), high - (w.height - s[3]));
+            if (a.contains(x, y)) { r = a; at = s[4] + "/" + s[5]; }
+        }
+        Intent t = new Intent(app, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(android.net.Uri.parse("drizzle://widget/" + id + "/" + at));
+        t.setSourceBounds(r);
+        new WidgetProvider().onReceive(app, t);
+    }
+
     /** What the home screen shows changes only with Save, and nothing that was done gets lost. */
     @Test public void saving() throws Exception {
         Desktop d = app.desktop();

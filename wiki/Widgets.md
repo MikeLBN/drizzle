@@ -40,7 +40,7 @@ Live widgets need Drizzle to keep running. While it is your wallpaper, it does a
 
 ## Taps
 
-Buttons, links and text fields work, each in its own skin. The wheel and hovering work with taps, as on the wallpaper. A tap on an empty spot opens the widget's page.
+Buttons, links and text fields work, each in its own skin. The wheel and hovering work with taps, as on the wallpaper.
 
 ## What a widget can't do
 

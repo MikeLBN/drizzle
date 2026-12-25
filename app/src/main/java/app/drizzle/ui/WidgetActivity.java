@@ -31,6 +31,8 @@ public final class WidgetActivity extends MainActivity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (!desk.isWidget()) { finish(); return; }       // it was removed
+        android.graphics.Rect all = getIntent().getSourceBounds();        // tapped where all of it does this
+        if (all != null && b == null) desk.widgets.real(((Widget) desk).id, all.width(), all.height());
         // it stays there however this page is left
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, ((Widget) desk).id));
         // the widget has another size when the phone is turned, and the home screen most likely doesn't turn

@@ -114,6 +114,35 @@ final class Widget extends Desktop {
         store();
         for (Placed p : new ArrayList<>(placed)) if (p.skin != null) p.skin.screenChanged();
     }
+    /** The home screen gave it another size than it said, and shows the picture smaller or bigger for that. The skins become what one sees there. */
+    void real(int w, int h) {
+        float f = Math.min(w / (float) width, h / (float) height);
+        for (Placed p : placed) { p.x = p.x * width * f / w; p.y = p.y * height * f / h; p.zoom = limit(p.zoom * f); }
+        width = w;
+        height = h;
+        record(true);
+        store();
+        for (Placed p : new ArrayList<>(placed)) if (p.skin != null) p.skin.screenChanged();
+        again();
+    }
+
+    /** The areas on the home screen now. */
+    private List<int[]> areas = new ArrayList<>();
+
+    /** An area of this size on the screen was tapped, which tells how big the widget is there. Gives the place that was meant. */
+    int[] tapped(int x, int y, int w, int h) {
+        int[] s = x < 0 ? new int[]{0, 0, width, height} : null;
+        for (int[] a : areas) if (a[4] == x && a[5] == y && s == null) s = a;
+        if (s == null || editing()) return new int[]{x, y};
+        int allW = w + s[0] + width - s[2], allH = h + s[1] + height - s[3];
+        float f = Math.min(allW / (float) width, allH / (float) height);
+        int was = width, high = height;
+        all.real(id, allW, allH);
+        if (x < 0 || was == width && high == height) return new int[]{x, y};
+        // seen there, it was somewhere else in the picture
+        return Math.abs(f - 1) < 0.03f ? new int[]{Math.round(x * f), Math.round(y * f)} : new int[]{s[0] + w / 2, s[1] + h / 2};
+    }
+
     /** Only the home screen decides. */
     @Override public void size(int w, int h) { }
 
@@ -230,6 +259,8 @@ final class Widget extends Desktop {
             v.setContentDescription(R.id.picture, name());
             StringBuilder b = new StringBuilder(width + "x" + height);
             List<int[]> spots = none ? List.of(new int[]{0, 0, width, height, -1, -1}) : spots();
+            areas = spots;
+            v.setOnClickPendingIntent(R.id.picture, tapAt(-1, -1));
             for (int i = 0; i < AREAS.length; i++) {
                 int[] s = i < spots.size() ? spots.get(i) : null;
                 v.setViewVisibility(AREAS[i], s == null ? View.GONE : View.VISIBLE);
@@ -308,11 +339,14 @@ final class Widget extends Desktop {
     private static boolean meet(int[] a, int[] b) { return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]; }
 
     /** Its page. */
-    private PendingIntent open() { return PendingIntent.getActivity(c, id, page(WidgetActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
+    private PendingIntent open() { return PendingIntent.getActivity(c, id, page(WidgetActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | TOLD); }
+
+    /** The home screen may add where on the screen it was tapped, and nothing else of it is used. */
+    private static final int TOLD = android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
 
     private PendingIntent tapAt(int x, int y) {
         if (taps.size() > 300) taps.clear();
-        return taps.computeIfAbsent(x + "/" + y, k -> PendingIntent.getBroadcast(c, 0, new Intent(c, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(Uri.parse("drizzle://widget/" + id + "/" + k)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        return taps.computeIfAbsent(x + "/" + y, k -> PendingIntent.getBroadcast(c, 0, new Intent(c, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(Uri.parse("drizzle://widget/" + id + "/" + k)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT | TOLD));
     }
 
     /** Android's widgets have no free areas to tap, so there are some to put where the skins have something. */

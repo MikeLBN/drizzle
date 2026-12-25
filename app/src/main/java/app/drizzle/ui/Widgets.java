@@ -123,14 +123,38 @@ public final class Widgets {
             Widget w = widgets.remove(id);
             if (w != null) w.forget();
             c.deleteSharedPreferences(Widget.file(id));
+            desk.prefs.edit().remove("real " + id + " 0").remove("real " + id + " 1").apply();
             desk.layouts.delete(Layouts.WIDGET + id);
         }
         keep();
     }
     public void turned() { for (Widget w : widgets.values()) w.again(); }
 
-    /** How big it is on the screen as it's held now, in pixels, and 1 when that is sideways. */
+    /**
+     * How big it is on the screen as it's held now, in pixels, and 1 when that is sideways. Some home screens tell a size that isn't the
+     * one they give it, and then what is drawn and where taps go don't match. A tap tells the real one, so that goes first.
+     */
     int[] size(int id) {
+        int[] s = told(id);
+        String real = desk.prefs.getString("real " + id + " " + s[2], ""), told = s[0] + " " + s[1] + " ";
+        if (real.startsWith(told)) { String[] r = real.substring(told.length()).split(" "); return new int[]{Integer.parseInt(r[0]), Integer.parseInt(r[1]), s[2]}; }
+        // most likely off by as much as the last one
+        String[] off = desk.prefs.getString("off " + s[2], "0 0").split(" ");
+        return new int[]{Math.max(s[0] / 2, s[0] + Integer.parseInt(off[0])), Math.max(s[1] / 2, s[1] + Integer.parseInt(off[1])), s[2]};
+    }
+
+    /** What a tap on it said about its size. */
+    void real(int id, int w, int h) {
+        Widget k = get(id);
+        if (k == null) return;
+        int[] told = told(id), now = size(id);
+        if (Math.abs(w - now[0]) <= 1 && Math.abs(h - now[1]) <= 1 || w < told[0] * 0.4 || h < told[1] * 0.4 || w > told[0] * 1.8 || h > told[1] * 1.8) return;
+        desk.log.debug("", "Widget: " + w + "x" + h + ", not " + now[0] + "x" + now[1]);
+        desk.prefs.edit().putString("real " + id + " " + told[2], told[0] + " " + told[1] + " " + w + " " + h).putString("off " + told[2], (w - told[0]) + " " + (h - told[1])).apply();
+        k.real(w, h);
+    }
+
+    private int[] told(int id) {
         Bundle o = manager.getAppWidgetOptions(id);
         boolean wide = c.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         int w = o.getInt(wide ? AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH : AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH), h = o.getInt(wide ? AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT : AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT);
@@ -251,9 +275,16 @@ public final class Widgets {
         if (Build.VERSION.SDK_INT >= 31 && !a.canScheduleExactAlarms()) a.set(AlarmManager.RTC, next, alarm()); else a.setExact(AlarmManager.RTC, next, alarm());
     }
 
-    void tap(int id, int x, int y) {
+    /** area: where on the screen what was tapped is. x is less than 0 when it was no place where a tap does something. */
+    void tap(int id, int x, int y, android.graphics.Rect area) {
         Widget w = get(id);
         if (w == null) return;
+        if (area != null && area.width() > 0 && area.height() > 0) {
+            int[] at = w.tapped(x, y, area.width(), area.height());
+            x = at[0];
+            y = at[1];
+        }
+        if (x < 0) return;
         tapped = id;
         tappedAt = SystemClock.uptimeMillis();
         on = true;
