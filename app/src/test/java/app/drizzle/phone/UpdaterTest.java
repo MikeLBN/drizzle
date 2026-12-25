@@ -58,4 +58,65 @@ public class UpdaterTest {
         github(true, "X-RateLimit-Remaining: 0");
         assertTrue(assertThrows(IOException.class, () -> Updater.latest("")).getMessage().contains("too many questions"));
     }
+
+    private static String texts(android.view.View v) {
+        if (v instanceof android.widget.TextView) return v.getVisibility() == android.view.View.VISIBLE ? ((android.widget.TextView) v).getText() + "|" : "";
+        StringBuilder b = new StringBuilder();
+        if (v instanceof android.view.ViewGroup && v.getVisibility() == android.view.View.VISIBLE) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) b.append(texts(((android.view.ViewGroup) v).getChildAt(i)));
+        return b.toString();
+    }
+    private static String window() { return texts(org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView()); }
+    private static void until(String what) throws InterruptedException {
+        for (int i = 0; i < 200 && !window().contains(what); i++) { Thread.sleep(20); org.robolectric.shadows.ShadowLooper.idleMainLooper(); }
+        assertTrue(what + " in " + window(), window().contains(what));
+    }
+
+    /** Every step of a check can be seen, from the tap on. */
+    @Test public void saysWhatItDoes() throws Exception {
+        int[] version = {0}, code = {200};
+        byte[] apk = new byte[400_000];
+        String[] sha = {"ab".repeat(32)};
+        server = new TinyServer((p, h, a) -> {
+            if (p.endsWith("/latest")) a.send(code[0], ("{\"tag_name\":\"v1.0." + version[0] + "\",\"assets\":[{\"name\":\"drizzle.apk\",\"size\":" + apk.length + ",\"url\":\"" + Updater.api + "/repos/MikeLBN/drizzle/releases/assets/1\",\"digest\":\"sha256:" + sha[0] + "\"}]}").getBytes());
+            else a.send(200, apk);
+        });
+        Updater.api = server.at;
+        org.robolectric.shadows.ShadowEnvironment.addExternalDir("build/storage");
+        app.drizzle.ui.SettingsActivity s = org.robolectric.Robolectric.buildActivity(app.drizzle.ui.SettingsActivity.class).setup().get();
+        android.view.View page = s.getWindow().getDecorView();
+        page.findViewWithTag("Check for updates").performClick();
+        assertTrue("at once: " + window(), window().contains("Asking GitHub"));
+        until("is the newest version");
+        assertTrue(window().contains("Close"));
+        org.robolectric.shadows.ShadowDialog.getLatestDialog().dismiss();
+        assertTrue(texts(page), texts(page).contains("Up to date, checked"));
+
+        code[0] = 500;
+        page.findViewWithTag("Check for updates").performClick();
+        until("GitHub answered 500");
+        code[0] = 200;
+        version[0] = 9999999;
+        android.app.AlertDialog d = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertEquals("Try again", d.getButton(-1).getText().toString());
+        d.getButton(-1).performClick();
+        until("Drizzle 1.0.9999999 is out, 0.4 MB. You have ");
+        d.getButton(-1).performClick();
+        assertTrue(window(), window().contains("Downloading Drizzle 1.0.9999999"));
+        until("The download was damaged");
+        StringBuilder b = new StringBuilder();
+        for (byte x : java.security.MessageDigest.getInstance("SHA-256").digest(apk)) b.append(String.format("%02x", x));
+        sha[0] = b.toString();
+        d.dismiss();
+        page.findViewWithTag("Install Drizzle ").performClick();
+        until("is out");
+        // what is known of the release came before, so a new look gets the right number
+        java.lang.reflect.Field f = Class.forName("app.drizzle.ui.Updates").getDeclaredField("found");
+        f.setAccessible(true);
+        ((Updater.Release) f.get(null)).sha = "sha256:" + sha[0];
+        ((android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog()).getButton(-1).performClick();
+        until("Android asks you now");
+        Updater.ended.accept("Android didn't install it: no");
+        until("Android didn't install it: no");
+        f.set(null, null);
+    }
 }

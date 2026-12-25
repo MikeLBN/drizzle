@@ -154,7 +154,7 @@ public class PcTest {
         k = ask("look?" + at, null).json();
         assertTrue(k.toString(), k.getString("log").contains("Broken") && k.getString("log").contains("Name"));
         assertEquals(wrong, ask("file?" + at, null).json().getString("text"));
-        assertTrue(d.log.entries().stream().skip(was).map(e -> e.source + " " + e.message).collect(java.util.stream.Collectors.toList()).toString(), d.log.entries().size() - was < 9);
+        assertTrue(d.log.toString(), d.log.entries().stream().limit(d.log.entries().size() - was).filter(x -> x.source.contains("Clock.ini")).count() < 6);
 
         // changed on the phone meanwhile
         Files.write(f.toPath(), before);

@@ -273,7 +273,7 @@ public class CompatTest {
 
     /** A folder with a file for each thing Rainmeter's own defaults use keeps working without any of it on the phone. */
     @Test public void nothingIsMadeUp() throws Exception {
-        Skin s = d.write("[R]\nMeasure=RecycleManager\n[A]\nMeasure=Plugin\nPlugin=AudioLevel\n[S]\nMeasure=Script\nScriptFile=x.lua\n[M]\nMeter=String\nMeasureName=R\nMeasureName2=A\nText=%1 %2");
+        Skin s = d.write("[R]\nMeasure=RecycleManager\n[A]\nMeasure=Plugin\nPlugin=CoreTemp\n[S]\nMeasure=Script\nScriptFile=x.lua\n[M]\nMeter=String\nMeasureName=R\nMeasureName2=A\nText=%1 %2");
         assertEquals("– –", s.shown("M"));
         assertNull(s.measure("Z"));
         assertEquals(3, s.messages().size());

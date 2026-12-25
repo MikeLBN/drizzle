@@ -417,8 +417,10 @@ public class MainActivity extends Activity implements DeskView.Menu {
         boolean hand = !view.byKeys() && desk.at(view.touchX(), view.touchY()) == p;
         int x = !hand ? p.width() / 2 : (int) ((view.touchX() - p.x * desk.width) / p.scale()), y = !hand ? p.height() / 2 : (int) ((view.touchY() - p.y * desk.height) / p.scale());
         List<String[]> buttons = p.skin == null ? new ArrayList<>() : p.skin.otherButtons(x, y);
-        if (!own.isEmpty() || !buttons.isEmpty()) {
+        String tip = p.skin == null ? "" : p.skin.tip(x, y);
+        if (!own.isEmpty() || !buttons.isEmpty() || !tip.isEmpty()) {
             m.box("Skin");
+            m.words(tip);
             for (String[] k : own) if (k == null) m.line(); else m.add(0, k[0], () -> { if (p.skin != null) p.skin.run(k[1], null); });
             if (!own.isEmpty() && !buttons.isEmpty()) m.line();
             for (String[] k : buttons) m.add(0, k[0], () -> { if (p.skin != null) p.skin.press(k[1], x, y); });

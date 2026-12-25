@@ -49,7 +49,12 @@ public final class Updater {
     static String api = "https://api.github.com";
 
     /** open: anyone can get it, so no token is sent along. */
-    public static final class Release { public int number; public String version, url, sha; public boolean open; }
+    public static final class Release { public int number; public long size; public String version, url, sha; public boolean open; }
+
+    /** Hears how much has come, and stops the download with an exception. */
+    public interface Progress { void at(long bytes) throws IOException; }
+    /** Hears how Android's installing ended: "" when the user said no, else why it failed. */
+    public static java.util.function.Consumer<String> ended;
 
     /** The repository can't be seen without a token, and there is none. */
     public static final class NeedsToken extends IOException { NeedsToken() { super("GitHub needs a token for this"); } }
@@ -131,6 +136,7 @@ public final class Updater {
                 r.number = Integer.parseInt(m.group(2));
                 r.url = f.getString("url");
                 r.sha = f.optString("digest", "");
+                r.size = f.optLong("size");
                 if (f.getString("name").endsWith(".apk") && r.url.startsWith(api + "/repos/" + REPO + "/") && r.sha.matches("sha256:[0-9a-f]{64}")) return r;
             }
         } catch (JSONException e) { /* below */ }
@@ -138,7 +144,7 @@ public final class Updater {
     }
 
     /** Downloads, checks the file against GitHub's SHA-256 and hands it to Android, which asks before it installs. */
-    public static void install(Context c, Release r, String token) throws IOException {
+    public static void install(Context c, Release r, String token, Progress progress) throws IOException {
         File f = new File(c.getCacheDir(), "update.apk");
         try {
             HttpURLConnection h = ask(r.url, r.open ? null : token, "application/octet-stream");
@@ -156,7 +162,8 @@ public final class Updater {
             try { d = MessageDigest.getInstance("SHA-256"); } catch (GeneralSecurityException e) { throw new IOException(e); }
             try (InputStream in = h.getInputStream(); OutputStream out = new FileOutputStream(f)) {
                 byte[] b = new byte[65536];
-                for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); d.update(b, 0, n); }
+                long all = 0;
+                for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); d.update(b, 0, n); progress.at(all += n); }
             } finally { h.disconnect(); }
             StringBuilder s = new StringBuilder("sha256:");
             for (byte x : d.digest()) s.append(String.format(java.util.Locale.US, "%02x", x));
@@ -186,8 +193,11 @@ public final class Updater {
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (ask != null) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } else if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED)
-                Toast.makeText(c, "Update failed: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
+            } else if (status != PackageInstaller.STATUS_SUCCESS) {
+                String why = status == PackageInstaller.STATUS_FAILURE_ABORTED ? "" : status == PackageInstaller.STATUS_FAILURE_STORAGE ? "The phone has too little free space for it" : "Android didn't install it: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                if (ended != null) ended.accept(why);
+                else if (!why.isEmpty()) Toast.makeText(c, why, Toast.LENGTH_LONG).show();
+            }
         }
     }
 }

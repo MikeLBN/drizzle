@@ -325,6 +325,7 @@ final class Meters {
         private float width = 1;
         private boolean grid;
         private Paint.Join join = Paint.Join.MITER;
+        private float miter = 10;
         Line(Skin s, String n) { super(s, n); }
         @Override boolean manyMeasures() { return true; }
         @Override int lines() { return count; }
@@ -343,6 +344,7 @@ final class Meters {
             gridColor = r.color("HorizontalLineColor", r.color("HorizontalColor", BLACK));
             String j = r.text("LineJoin", "");
             join = j.equalsIgnoreCase("Round") ? Paint.Join.ROUND : j.equalsIgnoreCase("Bevel") ? Paint.Join.BEVEL : Paint.Join.MITER;
+            miter = (float) Math.max(0.1, r.number("MiterLimit", 10));
         }
         @Override void draw(Canvas c) {
             if (values.length == 0 || measures.isEmpty() || length() == 0) return;
@@ -369,7 +371,7 @@ final class Meters {
             }
             p.setStrokeWidth(width);
             p.setStrokeJoin(join);
-            p.setStrokeMiter(10);
+            p.setStrokeMiter(miter);
             int n = (int) (across ? b.height() : b.width());
             float size = (across ? b.width() : b.height()) - 1;
             for (int i = 0; i < count; i++) {

@@ -103,10 +103,10 @@ public class SkinTest {
         Desk d = new Desk(false);
         java.io.File dir = new java.io.File(d.files.dir, "Test");
         dir.mkdirs();
-        java.nio.file.Files.write(new java.io.File(dir, "t.ini").toPath(), ("[Rainmeter]\nOnRefreshAction=[!WriteKeyValue A B C]\n[Metadata]\nName=A name\nAuthor=Me | You\n[Variables]\nP=AudioLevel\n[A]\nMeasure=Plugin\nPlugin=Plugins\\#P#.dll\n"
+        java.nio.file.Files.write(new java.io.File(dir, "t.ini").toPath(), ("[Rainmeter]\nOnRefreshAction=[!WriteKeyValue A B C]\n[Metadata]\nName=A name\nAuthor=Me | You\n[Variables]\nP=CoreTemp\n[A]\nMeasure=Plugin\nPlugin=Plugins\\#P#.dll\n"
                 + "[B]\nMeasure=RecycleManager\n[C]\nMeasure=CPU\n[D]\nMeasure=UsageMonitor\nAlias=GPU\n[E]\nMeasure=SysInfo\nSysInfoType=IDLE_TIME\n[M]\nMeter=Svg\n[N]\nMeter=String\nText=x").getBytes());
         Skin.Look l = Skin.look(d, d.files, "Test", "t.ini");
-        assertEquals("[Plugins\\AudioLevel.dll, RecycleManager, UsageMonitor: GPU, SysInfo idle_time, Svg meter]", l.missing.toString());
+        assertEquals("[Plugins\\CoreTemp.dll, RecycleManager, UsageMonitor: GPU, SysInfo idle_time, Svg meter]", l.missing.toString());
         assertEquals("A name", l.metadata.get("name"));
         assertEquals(null, l.error);
         assertTrue(d.log.entries().isEmpty() && d.ran.isEmpty());

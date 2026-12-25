@@ -99,12 +99,13 @@ public final class SettingsActivity extends Activity {
 
         head("Updates");
         long last = updates.checked();
-        row(Updates.found != null ? "Install Drizzle " + Updates.found.version : "Check for updates", last == 0 ? "Not checked yet" : "Last checked " + DateUtils.getRelativeTimeSpanString(last), updates::go);
+        row(Updates.found != null ? "Install Drizzle " + Updates.found.version : "Check for updates", last == 0 ? "Not checked yet" : (Updates.found != null ? "You have " + BuildConfig.VERSION_NAME : "Up to date") + ", checked " + DateUtils.getRelativeTimeSpanString(last), updates::go);
         if (updates.hasToken() || updates.needsToken()) row("GitHub token", updates.hasToken() ? "Saved" : "None", updates::token);
 
         head("About");
         row("Drizzle " + BuildConfig.VERSION_NAME, "Made by Claude, directed by MikeLBN", () -> Ui.box(this, "Drizzle " + BuildConfig.VERSION_NAME)
                 .setView(Ui.pad(this, Ui.words(this, "Made by Claude, directed by MikeLBN. Provided as is, without any warranty or liability.\n\nBased on Rainmeter, © Rainmeter Team. GNU GPL v2. Not an official Rainmeter product."))).setPositiveButton("Close", null).show());
+        row("GitHub", "github.com/" + app.drizzle.phone.Updater.REPO, () -> desk.open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + app.drizzle.phone.Updater.REPO))));
         if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); } else if (Ui.tv(this)) list.requestFocus();
     }
 

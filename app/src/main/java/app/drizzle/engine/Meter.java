@@ -28,7 +28,7 @@ public abstract class Meter extends Section {
     final List<Measure> measures = new ArrayList<>();
     Mouse mouse = new Mouse();
     boolean over;
-    String toolTip = "";
+    String toolTip = "", toolTitle = "";
 
     Meter(Skin skin, String name) { super(skin, name); }
 
@@ -103,7 +103,8 @@ public abstract class Meter extends Section {
         light = r.color("BevelColor", 0xFFFFFFFF);
         dark = r.color("BevelColor2", 0xFF000000);
         smooth = r.flag("AntiAlias", false);
-        toolTip = r.text("ToolTipText", "");
+        toolTip = r.flag("ToolTipHidden", skin.tipsHidden) ? "" : r.text("ToolTipText", "");
+        toolTitle = r.text("ToolTipTitle", "");
         mouse.read(r);
         String m = r.text("TransformationMatrix", "");
         matrix = null;

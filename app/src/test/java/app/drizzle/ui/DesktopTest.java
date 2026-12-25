@@ -565,7 +565,7 @@ public class DesktopTest {
         d.adapt("HistogramW11", 200);
         File x = new File(d.skinsDir(), "Example/Media/Player");
         assertTrue(x.mkdirs());
-        Files.write(new File(x, "player.ini").toPath(), "[Metadata]\nName=Player\nAuthor=Test\n[A]\nMeasure=RecycleManager\n[B]\nMeasure=AudioLevel\n[M]\nMeter=String\nText=x".getBytes());
+        Files.write(new File(x, "player.ini").toPath(), "[Metadata]\nName=Player\nAuthor=Test\n[A]\nMeasure=RecycleManager\n[B]\nMeasure=CoreTemp\n[M]\nMeter=String\nText=x".getBytes());
         Files.write(new File(x, "small.ini").toPath(), "[M]\nMeter=String\nText=x".getBytes());
         d.add("Example\\Media\\Player", "small.ini");
         d.adapt("Example", 200);
@@ -575,7 +575,7 @@ public class DesktopTest {
         View v = a.getWindow().getDecorView();
         find(v, "HistogramW11").getClass();
         press(find(v, "Player"));
-        assertNotNull(find(v, "Not on Android: RecycleManager, AudioLevel"));
+        assertNotNull(find(v, "Not on Android: RecycleManager, CoreTemp"));
         press(find(v, "NET"));
         press(find(v, "Drive"));
         save(draw(v, 1080, 2400), "tree");
@@ -949,7 +949,7 @@ public class DesktopTest {
         for (String none : new String[]{"cmd.exe", "C:\\Tools\\Nothing.exe", "C:\\Windows\\System32\\rundll32.exe"}) {
             d.run(null, none, "");
             assertNull(none, Shadows.shadowOf(app).getNextStartedActivity());
-            assertTrue(d.log.entries().get(d.log.entries().size() - 1).message.contains("Android has no"));
+            assertTrue(d.log.entries().get(0).message.contains("Android has no"));
         }
     }
 

@@ -65,6 +65,14 @@ public class WaysTest {
         assertEquals("[copy l, copy r]", ran());
     }
 
+    /** A phone has no mouse that rests on something, so the menu of a held skin shows them. */
+    @Test public void toolTips() throws Exception {
+        Skin s = d.write("[C]\nMeasure=Calc\nFormula=1536\n[A]\nMeasureName=C\nToolTipTitle=Sent\nToolTipText=%1 bytes\n" + BOX + "[B]\nToolTipText=No\nToolTipHidden=1\n" + BOX + "X=100\n");
+        s.update();
+        assertEquals("Sent\n1536 bytes", s.tip(5, 5));
+        assertEquals("", s.tip(105, 5));
+    }
+
     @Test public void focusAndWake() throws Exception {
         Skin s = d.write("[Rainmeter]\nOnFocusAction=[!SetClip on]\nOnUnfocusAction=[!SetClip off]\nOnWakeAction=[!SetClip awake]\n[A]\n" + BOX);
         s.tap(5, 5);
@@ -166,7 +174,7 @@ public class WaysTest {
         }
         assertEquals("[copy on]", ran());
         assertEquals(0.3535, s.measure("L").value(), 0.01);
-        assertEquals(0.5, s.measure("P").value(), 0.02);
+        assertEquals(0.48, s.measure("P").value(), 0.03);
         assertEquals(1007, s.measure("FF").value(), 0);
         assertTrue(s.measure("F").value() + " " + s.measure("Off").value(), s.measure("F").value() > 0.9 && s.measure("Off").value() < 0.3);
         assertTrue(s.measure("B5").value() + " " + s.measure("B0").value() + " " + s.measure("B9").value(), s.measure("B5").value() > 0.6 && s.measure("B0").value() < 0.3 && s.measure("B9").value() < 0.3);

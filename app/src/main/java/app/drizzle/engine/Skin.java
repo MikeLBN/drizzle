@@ -199,6 +199,7 @@ public final class Skin {
         solidAngle = r.number("GradientAngle", 0);
         dynamicSize = r.flag("DynamicWindowSize", false);
         mouse.read(r);
+        tipsHidden = r.flag("ToolTipHidden", false);
         onRefresh = r.action("OnRefreshAction");
         onUpdate = r.action("OnUpdateAction");
         onClose = r.action("OnCloseAction");
@@ -518,6 +519,16 @@ public final class Skin {
     }
     public void press(String button, int px, int py) { if (!closed) act(Mouse.Touch.valueOf(button), px, py); }
 
+    boolean tipsHidden;
+    /** The tool tip that a mouse would bring up there, or "". */
+    public String tip(int px, int py) {
+        for (int i = meters.size() - 1; i >= 0; i--) {
+            Meter m = meters.get(i);
+            if (!m.hidden && !m.toolTip.isEmpty() && m.touched(px, py)) return (m.toolTitle.isEmpty() ? "" : m.withMeasures(m.toolTitle, 0, 1, 0, false) + "\n") + m.withMeasures(m.toolTip, 0, 1, 0, false);
+        }
+        return "";
+    }
+
     private boolean focused;
     /** The skin that was tapped last has the focus, as a window that was clicked. */
     public void focus(boolean on) {
@@ -593,6 +604,7 @@ public final class Skin {
         if (c.isEmpty() || closed) return;
         if (c.charAt(0) == '!') {
             c = c.substring(1);
+            if (Text.starts(c, 0, "RainmeterExecute")) c = c.substring(9);
             if (Text.starts(c, 0, "Execute")) { int i = c.indexOf('['); if (i >= 0) command(c.substring(i), at, true); return; }
             if (Text.starts(c, 0, "Rainmeter")) c = c.substring(9);
             int space = c.indexOf(' ');
