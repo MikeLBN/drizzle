@@ -8,6 +8,10 @@ Everything is in **More > Settings**.
 - **Drives:** which storage a drive letter means. C is the phone, D the SD card if there is one
 - **Fonts folder:** see [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins)
 
+## Widgets
+
+The [widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets) on your home screen, each with its skin and how often it updates, and a way to add one.
+
 ## Permissions
 
 All of them are optional. Drizzle works without them, and only the skins that need one show less.
@@ -20,6 +24,8 @@ All of them are optional. Drizzle works without them, and only the skins that ne
 | **Open apps from the wallpaper** | Links and windows a skin opens from the home screen. Without it, Android may block them |
 | **Access to files** | Only for folders with skins or fonts that you add yourself |
 | **Photos** | Only for a folder as the background's slideshow, and to pick a picture on a TV. Picking pictures in the gallery needs nothing |
+
+Android allows these without asking: running at the start of the phone, alarms on the minute, and staying on in the background. Only widgets use them.
 
 If Android grays out **Music info**: open Android's **Settings > Apps > Drizzle > ⋮ > Allow restricted settings**, then try again.
 

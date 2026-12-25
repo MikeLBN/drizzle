@@ -3,6 +3,7 @@
 - [Home](https://github.com/MikeLBN/drizzle/wiki/Home)
 - [Install and update](https://github.com/MikeLBN/drizzle/wiki/Install-and-update)
 - [Using Drizzle](https://github.com/MikeLBN/drizzle/wiki/Using-Drizzle)
+- [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets)
 - [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins)
 - [Settings and permissions](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions)
 - [What works](https://github.com/MikeLBN/drizzle/wiki/What-works)

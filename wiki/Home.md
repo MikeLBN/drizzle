@@ -1,4 +1,4 @@
-Drizzle shows Rainmeter skins on Android, as a live wallpaper. It reads the skin files as they are: `.ini`, `.inc` and `.rmskin`. It has its own engine, written after Rainmeter's source code, so there is no Windows and no emulator in it.
+Drizzle shows Rainmeter skins on Android, as a live wallpaper and as widgets. It reads the skin files as they are: `.ini`, `.inc` and `.rmskin`. It has its own engine, written after Rainmeter's source code, so there is no Windows and no emulator in it.
 
 **[Download the newest APK](https://github.com/MikeLBN/drizzle/releases/latest)** for Android 9 or newer.
 
@@ -8,6 +8,7 @@ Drizzle shows Rainmeter skins on Android, as a live wallpaper. It reads the skin
 
 - [Install and update](https://github.com/MikeLBN/drizzle/wiki/Install-and-update)
 - [Using Drizzle](https://github.com/MikeLBN/drizzle/wiki/Using-Drizzle): moving, sizes, taps, layouts, background
+- [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets): skins on the home screen without the wallpaper
 - [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins): packages, folders, fonts
 - [Settings and permissions](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions)
 - [What works](https://github.com/MikeLBN/drizzle/wiki/What-works): meters, measures, plugins and bangs, and what Android can't do

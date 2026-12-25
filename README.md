@@ -3,7 +3,7 @@
 <h1 align="center">Drizzle</h1>
 
 <p align="center"><b>Rainmeter skins on Android.</b><br>
-A live wallpaper that reads the skin files as they are: <code>.ini</code>, <code>.inc</code>, <code>.rmskin</code>.</p>
+A live wallpaper and widgets that read the skin files as they are: <code>.ini</code>, <code>.inc</code>, <code>.rmskin</code>.</p>
 
 <p align="center">
   <a href="https://github.com/MikeLBN/drizzle/releases/latest"><b>Download the APK</b></a> &nbsp;·&nbsp;
@@ -29,7 +29,8 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 - **Layouts** in Rainmeter's own format, and separate ones for horizontal and vertical
 - **Rainmeter's log** with a debug mode, and an **editor** with RainLexer's colors
 - **Says what doesn't work**: skins that ask for something Android can't do are amber in the list, with the reason
-- **Light**: nothing runs while the skins don't show
+- **Widgets**: any skin on the home screen in any size, live or once a minute
+- **Light**: nothing runs while the screen is off
 - **Android TV**: works with a remote, also as a screensaver
 
 ## Install
@@ -65,6 +66,7 @@ Drizzle looks for a new release once a day when you open it, or with **More > Se
 - **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
 - **Layouts**: save, load, rename, delete, or start with an empty one. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back
 - **Background**: gradient, color, pictures from your gallery, or a folder as a slideshow, also in the TV's screensaver. With size, position, blur, dim and color strength
+- **Widgets**: hold the home screen > Widgets > Drizzle, then choose a skin from its picture. It grows with the widget, and its buttons work. Live means once a second, the most Android's widgets are good for. The [wiki](https://github.com/MikeLBN/drizzle/wiki/Widgets) has the rest
 - **More**: settings, the log, and starting over with the default skins
 
 ### Sizes

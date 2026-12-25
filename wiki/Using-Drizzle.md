@@ -7,7 +7,7 @@
 | **Hold** | Opens its menu |
 | **Tap** | Clicks, as a mouse would |
 
-You do this in the app. On the home screen the wallpaper takes taps.
+You do this in the app. On the home screen the wallpaper takes taps. Skins can also be [widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets).
 
 ## The menu of a skin
 
@@ -55,4 +55,4 @@ If the slideshow's folder is gone, like on a card you took out, the last picture
 
 ## Battery
 
-Skins update only while they show. Nothing runs while the screen is off or an app covers the wallpaper.
+Skins update only while they show. Nothing runs while the screen is off or an app covers the wallpaper. [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets) have a choice of their own.

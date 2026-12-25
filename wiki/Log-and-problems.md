@@ -26,4 +26,6 @@ The log can hold file names and web addresses from your skins. Have a look befor
 
 **I edited a file outside Drizzle and nothing changed.** Tap **Skins > Folders > Read again**.
 
+**A widget lags or stands still.** It may be set to once a minute: [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets). Some phones end apps in the background to save battery, then live widgets drop to once a minute. Android's **Settings > Apps > Drizzle > Battery > Unrestricted** stops that.
+
 **Everything is a mess.** **Layouts > Back to before the last layout** undoes the last load. **More > Start over** loads the default skins.
