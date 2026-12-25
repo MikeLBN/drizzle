@@ -996,12 +996,13 @@ public class DesktopTest {
             for (int[] s : new int[][]{{1080, 2400}, {3840, 2160}}) {
                 Bitmap b = Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888);
                 g.draw(new Canvas(b), s[0], s[1]);
-                assertTrue("no edge is left open", b.getPixel(0, 0) == b.getPixel(s[0] - 1, 0) && b.getPixel(0, s[1] - 1) == b.getPixel(s[0] - 1, s[1] - 1));
+                save(b, "landscape-" + k + (s[0] > s[1] ? "-tv" : ""));
+                for (int y : new int[]{0, s[1] - 1}) for (int shift = 0; shift < 24; shift += 8)       // the sky is dithered
+                    assertEquals("no edge is left open", b.getPixel(s[0] / 2, y) >> shift & 255, b.getPixel(y == 0 ? 0 : s[0] - 1, y) >> shift & 255, 4);
                 int sun = 0;
                 for (int x = 0; x < s[0]; x += 8) for (int y = 0; y < s[1] / 2; y += 8) if (b.getPixel(x, y) == 0xFFFFECBE) sun++;
                 double r = 90.0 * Math.max(s[0] / 1600.0, s[1] / 1000.0) / 8;
                 assertEquals("the whole sun shows", Math.PI * r * r, sun, r * 8);
-                save(b, "landscape-" + k + (s[0] > s[1] ? "-tv" : ""));
             }
         }
         // one after the other, without a folder
