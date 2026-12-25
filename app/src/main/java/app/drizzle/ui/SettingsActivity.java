@@ -100,7 +100,7 @@ public final class SettingsActivity extends Activity {
         head("About");
         row("Drizzle " + BuildConfig.VERSION_NAME, "Made by Claude, directed by MikeLBN", () -> Ui.box(this, "Drizzle " + BuildConfig.VERSION_NAME)
                 .setView(Ui.pad(this, Ui.words(this, "Made by Claude, directed by MikeLBN. Provided as is, without any warranty or liability.\n\nBased on Rainmeter, © Rainmeter Team. GNU GPL v2. Not an official Rainmeter product."))).setPositiveButton("Close", null).show());
-        if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); }
+        if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); } else if (Ui.tv(this)) list.requestFocus();
     }
 
     // ---- rows

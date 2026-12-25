@@ -167,9 +167,11 @@ final class Ui {
     /** The top of a page: the way back if there is one, its name with a line under it, and what it can do. */
     static LinearLayout bar(Activity a, String title, String about, boolean back, View... does) {
         LinearLayout l = row(a), t = column(a);
+        // a remote has its own
+        boolean arrow = back && !tv(a);
         l.setMinimumHeight(dp(a, 64));
-        l.setPadding(dp(a, back ? 6 : 20), dp(a, 8), dp(a, 12), dp(a, 8));
-        if (back) l.addView(iconButton(a, R.drawable.i_back, "Back", a::onBackPressed));
+        l.setPadding(dp(a, arrow ? 6 : 20), dp(a, 8), dp(a, 12), dp(a, 8));
+        if (arrow) l.addView(iconButton(a, R.drawable.i_back, "Back", a::onBackPressed));
         TextView n = medium(text(a, title, back ? 20 : 24, TEXT)), s = text(a, about, 13, FAINT);
         n.setSingleLine();
         n.setEllipsize(TextUtils.TruncateAt.END);
@@ -182,7 +184,7 @@ final class Ui {
         s.setVisibility(about.isEmpty() ? View.GONE : View.VISIBLE);
         t.addView(n);
         t.addView(s);
-        t.setPadding(dp(a, back ? 6 : 0), 0, dp(a, 8), 0);
+        t.setPadding(dp(a, arrow ? 6 : 0), 0, dp(a, 8), 0);
         l.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         for (View v : does) l.addView(v, v.getLayoutParams() == null ? gap(a, -2, -2, 0, 3) : v.getLayoutParams());
         return l;

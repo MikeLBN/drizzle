@@ -131,7 +131,7 @@ public final class SkinsActivity extends Activity {
             // each suite is a card
             for (Node n : e.getValue().in.values()) { into = Ui.card(this, list, ""); add(n, 0); }
         }
-        if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); }
+        if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); } else if (Ui.tv(this)) list.requestFocus();
     }
 
     /** Skin files in a folder and below it: all, loaded, and not fully working. */

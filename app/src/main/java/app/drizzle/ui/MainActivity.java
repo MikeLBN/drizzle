@@ -231,7 +231,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     void layouts() {
         Ui.Menu m = new Ui.Menu(this).add(R.drawable.i_add, "Save as a new layout", () -> Ui.ask(this, "Name", "", s -> saveLayout(s, false)))
-                .add(R.drawable.i_close, "New empty layout", () -> Ui.ask(this, "Name", "", this::emptyLayout));
+                .add(R.drawable.i_layouts, "New empty layout", () -> Ui.ask(this, "Name", "", this::emptyLayout));
         if (desk.layouts.hasBackup()) m.add(R.drawable.i_undo, "Back to before the last layout", () -> loadLayout(desk.layouts.backup));
         List<String> all = desk.layouts.names();
         if (!all.isEmpty()) m.line();

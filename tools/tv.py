@@ -10,6 +10,7 @@ def named(n): return n.get("text") or n.get("content-desc")
 
 def go(text, tries=45):
     """Moves the focus with the arrows until it is on something, then presses OK."""
+    been = []
     for i in range(tries):
         nodes = screen()
         to = find(text, nodes)
@@ -22,7 +23,10 @@ def go(text, tries=45):
             if at["bounds"] == to["bounds"] or named(at) == named(to):
                 key("DPAD_CENTER", 2)
                 return
-            if abs(ty - y) > 24:
+            # up and down between the same two: to the side first
+            stray = at["bounds"] in been and abs(tx - x) > 24
+            been.append(at["bounds"])
+            if abs(ty - y) > 24 and not stray:
                 key("DPAD_DOWN" if ty > y else "DPAD_UP")
             else:
                 key("DPAD_RIGHT" if tx > x else "DPAD_LEFT")
