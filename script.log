@@ -1,0 +1,66 @@
+Performing Streamed Install
+Success
+
+picture tv-home
+picture tv-start
+picture tv
+picture tv-focus
+picture tv-skins
+picture tv-layouts
+picture tv-settings
+picture tv-rest
+focus on: ['Gradient']
+picture tv-background
+picture tv-landscapes
+picture tv-landscape-0
+picture tv-landscape-1
+picture tv-landscape-2
+picture tv-landscape-3
+picture tv-landscape-4
+picture tv-permission
+asked: ['Allow Drizzle to access photos and videos on this device?', 'You can change this later in Settings > Apps', 'Allow', 'Don’t allow']
+picture tv-storage
+picture tv-folder
+picture tv-slideshow
+focus on: ['Shuffle']
+focus on: ['Shuffle']
+Result: Parcel(	00000000    '....')
+
+DREAM MANAGER (dumpsys dreams)
+
+mCurrentDream=DreamRecord{token=android.os.Binder@d36245f, name=ComponentInfo{app.drizzle/app.drizzle.ui.Saver}, userId=0, isPreview=false, canDoze=false, isDozing=false, isWaking=false, dozeScreenState=0, dozeScreenBrightness=-1}
+mForceAmbientDisplayEnabled=false
+mDreamsOnlyEnabledForDockUser=false
+mDreamsEnabledSetting=true
+mDreamsActivatedOnDockByDefault=true
+mDreamsActivatedOnChargeByDefault=false
+mIsDocked=false
+mIsCharging=true
+mWhenToDream=1
+mKeepDreamingWhenUnpluggingDefault=false
+getDozeComponent()=null
+
+Dreamland:
+  mCurrentDream:
+    mToken=android.os.Binder@d36245f
+    mName=ComponentInfo{app.drizzle/app.drizzle.ui.Saver}
+    mIsPreviewMode=false
+    mCanDoze=false
+    mUserId=0
+    mBound=true
+    mService=android.service.dreams.IDreamService$Stub$Proxy@f9c9eac
+    mWakingGently=false
+  mSentStartBroadcast=true
+
+in front: ['  mCurrentFocus=Window{c369e7c u0 app.drizzle/android.service.dreams.DreamActivity}']
+picture tv-saver-0
+picture tv-saver-1
+picture tv-saver-2
+picture tv-saver-3
+picture tv-saver-4
+picture tv-saver-5
+picture tv-saver-6
+new one: Row: 0 _data=/storage/emulated/0/Pictures/Holiday/zz-new.png, media_type=1
+
+
+[]
