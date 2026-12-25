@@ -41,6 +41,9 @@ final class PhoneInfo extends Measure {
         if (k != null && k.length > 3) skin.asks(k[3]);
     }
 
+    /** The same as !Android. */
+    @Override void command(String c) { skin.host.android(skin, name, skin.words(c)); }
+
     @Override void measure() {
         Phone.Fact f = type.isEmpty() ? null : skin.phone().fact(type);
         known = f != null;

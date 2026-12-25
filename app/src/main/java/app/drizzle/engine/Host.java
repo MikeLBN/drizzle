@@ -63,4 +63,6 @@ public interface Host {
     void asksMusic(Skin s);
     /** A skin shows something that needs a permission: "steps", "nearby" or "sound". */
     default void asks(Skin s, String what) {}
+    /** !Android with its words: something the phone does. */
+    default void android(Skin s, String section, java.util.List<String> words) {}
 }

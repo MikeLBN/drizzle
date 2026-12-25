@@ -661,6 +661,8 @@ public final class Skin {
         host.run(this, program, rest.trim());
     }
 
+    List<String> words(String s) { return args(s, null); }
+
     /** Splits at spaces; "quoted" and """quoted "twice"""" parts stay whole. */
     List<String> args(String s, Section at) {
         List<String> out = new ArrayList<>();
@@ -709,7 +711,7 @@ public final class Skin {
 
     private void bang(String name, List<String> a, Section at) {
         String b = Text.low(name), first = a.isEmpty() ? "" : a.get(0), second = a.size() > 1 ? a.get(1) : "";
-        if (looking && (b.equals("writekeyvalue") || b.equals("log") || b.startsWith("commandmeasure") || b.equals("pluginbang") || b.equals("sendkey") || b.indexOf(':') > 0)) return;
+        if (looking && (b.equals("writekeyvalue") || b.equals("log") || b.startsWith("commandmeasure") || b.equals("pluginbang") || b.equals("sendkey") || b.equals("android") || b.indexOf(':') > 0)) return;
         if (b.indexOf(':') > 0) { if (named(b, name, a)) return; error(null, "Invalid bang: !" + name); return; }
         switch (b) {
             case "writekeyvalue": write(a); return;
@@ -727,6 +729,7 @@ public final class Skin {
             case "loadlayout": if (!a.isEmpty()) host.loadLayout(first); return;
             case "setwallpaper": if (!a.isEmpty()) wallpaper(first, second); return;
             case "setclip": host.copy(first); return;
+            case "android": host.android(this, at == null ? null : at.name, a); return;
             case "manage": host.manage(); return;
             case "skinmenu": {
                 Skin s = a.isEmpty() ? this : host.skin(this, first);

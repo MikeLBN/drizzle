@@ -1,0 +1,150 @@
+package app.drizzle.ui;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
+import android.media.AudioManager;
+import android.provider.Settings;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.io.File;
+import java.nio.file.Files;
+
+import app.drizzle.App;
+import app.drizzle.engine.Skin;
+
+/** What [!Android ...] has the phone do. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 34)
+public class ActionsTest {
+    private final App app = (App) RuntimeEnvironment.getApplication();
+    private Desktop d;
+    private Desktop.Placed p;
+
+    private void skin(String more) throws Exception {
+        d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        d.setSuiteZoom("Do", 200);
+        File f = new File(d.skinsDir(), "Do/It/it.ini");
+        assertTrue(f.getParentFile().isDirectory() || f.getParentFile().mkdirs());
+        Files.write(f.toPath(), ("[Rainmeter]\nUpdate=1000\n[Phone]\nMeasure=Plugin\nPlugin=Android\nAndroidType=Ringer\n[M]\nMeter=Image\nSolidColor=1,2,3\nW=50\nH=50\n" + more).getBytes());
+        p = d.add("Do\\It", "it.ini");
+    }
+    private void run(String s) { p.skin.run("[!Android " + s + "]", null); ShadowLooper.idleMainLooper(); }
+    private String last() { return d.log.entries().get(0).toString(); }
+    private void writes(int mode) { Shadows.shadowOf(app.getSystemService(android.app.AppOpsManager.class)).setMode(android.app.AppOpsManager.OPSTR_WRITE_SETTINGS, android.os.Process.myUid(), app.getPackageName(), mode); }
+    private Intent next() { return Shadows.shadowOf(app).getNextStartedActivity(); }
+
+    @Test public void soundAndRinger() throws Exception {
+        skin("");
+        AudioManager a = app.getSystemService(AudioManager.class);
+        Shadows.shadowOf(a).setStreamMaxVolume(20);
+        run("VolumeMedia 50");
+        assertEquals(10, a.getStreamVolume(AudioManager.STREAM_MUSIC));
+        run("VolumeMedia +10");
+        assertEquals(12, a.getStreamVolume(AudioManager.STREAM_MUSIC));
+        run("volumemedia -1");
+        assertEquals("a small step still moves it", 11, a.getStreamVolume(AudioManager.STREAM_MUSIC));
+        run("VolumeAlarm 100%");
+        assertEquals(20, a.getStreamVolume(AudioManager.STREAM_ALARM));
+        run("VolumeAlarm loud");
+        assertTrue(last(), last().contains("loud needs a number"));
+        // the same words for a measure
+        p.skin.run("[!CommandMeasure Phone \"Ringer Vibrate\"]", null);
+        ShadowLooper.idleMainLooper();
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, a.getRingerMode());
+        run("Ringer Toggle");
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, a.getRingerMode());
+
+        // silence has to be allowed, and only a tap opens the page for that
+        NotificationManager m = app.getSystemService(NotificationManager.class);
+        Shadows.shadowOf(m).setNotificationPolicyAccessGranted(false);
+        run("Ringer Silent");
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, a.getRingerMode());
+        assertTrue(last(), last().contains("Do Not Disturb access"));
+        assertNull(next());
+        d.tapped = android.os.SystemClock.uptimeMillis();
+        run("Ringer Silent");
+        assertEquals(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS, next().getAction());
+        Shadows.shadowOf(m).setNotificationPolicyAccessGranted(true);
+        run("Ringer Silent");
+        assertEquals(AudioManager.RINGER_MODE_SILENT, a.getRingerMode());
+        run("DoNotDisturb On");
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, m.getCurrentInterruptionFilter());
+        run("DoNotDisturb");
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, m.getCurrentInterruptionFilter());
+    }
+
+    @Test public void lightAndScreen() throws Exception {
+        skin("");
+        run("Flashlight");
+        assertTrue(last(), last().contains("no flashlight"));
+        CameraManager m = app.getSystemService(CameraManager.class);
+        CameraCharacteristics k = org.robolectric.shadows.ShadowCameraCharacteristics.newCameraCharacteristics();
+        Shadows.shadowOf(k).set(CameraCharacteristics.FLASH_INFO_AVAILABLE, true);
+        Shadows.shadowOf(k).set(CameraCharacteristics.LENS_FACING, CameraCharacteristics.LENS_FACING_BACK);
+        Shadows.shadowOf(m).addCamera("0", k);
+        run("Flashlight On");
+        assertTrue(Shadows.shadowOf(m).getTorchMode("0"));
+        run("Flashlight Toggle");
+        assertTrue(!Shadows.shadowOf(m).getTorchMode("0"));
+
+        writes(android.app.AppOpsManager.MODE_IGNORED);
+        run("Brightness 40");
+        assertTrue(last(), last().contains("Modify system settings"));
+        writes(android.app.AppOpsManager.MODE_ALLOWED);
+        run("Brightness 40");
+        assertEquals(102, Settings.System.getInt(app.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS));
+        run("Brightness Auto");
+        assertEquals(1, Settings.System.getInt(app.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE));
+        run("AutoRotate On");
+        assertEquals(1, Settings.System.getInt(app.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION));
+        run("AutoRotate");
+        assertEquals(0, Settings.System.getInt(app.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION));
+        run("ScreenTimeout 120");
+        assertEquals(120000, Settings.System.getInt(app.getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT));
+        run("Vibrate 200");
+        assertEquals(200, Shadows.shadowOf(app.getSystemService(android.os.Vibrator.class)).getMilliseconds());
+        run("Message \"Tea is ready\"");
+        assertEquals("Tea is ready", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test public void appsAndPages() throws Exception {
+        skin("");
+        String[][] want = {{"Settings", "android.settings.SETTINGS"}, {"Settings Wifi", "WIFI_SETTINGS"}, {"Settings \"Dark mode\"", "DARK_THEME_SETTINGS"}, {"Wifi", "panel.action.WIFI"}, {"Bluetooth Toggle", "BLUETOOTH_SETTINGS"}, {"Home", "category.HOME"}, {"Camera", "STILL_IMAGE_CAMERA"},
+                {"Dial 123", "tel:123"}, {"Sms 123 Hello", "smsto:123"}, {"Map \"Main Square\"", "geo:0,0?q=Main%20Square"}, {"Search rain", "WEB_SEARCH"}, {"Share \"a b\"", "CHOOSER"}, {"Alarm 7:30 \"Get up\"", "SET_ALARM"}, {"Alarm", "SHOW_ALARMS"}, {"Timer 300 Tea", "SET_TIMER"}};
+        for (String[] w : want) {
+            run(w[0]);
+            Intent i = next();
+            assertNotNull(w[0] + ": " + last(), i);
+            assertTrue(w[0] + ": " + i, (i + " " + i.getDataString() + " " + i.getCategories()).contains(w[1]));
+        }
+        run("Timer 300 Tea");
+        Intent i = next();
+        assertEquals(300, i.getIntExtra(android.provider.AlarmClock.EXTRA_LENGTH, 0));
+        assertEquals("Tea", i.getStringExtra(android.provider.AlarmClock.EXTRA_MESSAGE));
+        for (String[] w : new String[][]{{"Alarm 25:00", "isn't a time"}, {"Settings Nothing", "no page Nothing"}, {"App Nothing", "no app Nothing"}, {"Fly", "Unknown: Fly"}, {"", "needs to know what to do"}, {"Flashlight Maybe", "no flashlight"}}) {
+            run(w[0]);
+            assertNull(w[0], next());
+            assertTrue(w[0] + ": " + last(), last().contains(w[1]));
+        }
+        // a look at a skin does nothing on the phone
+        Skin.look(d, d.folders().get(0), "Do\\It", "it.ini");
+        assertNull(next());
+    }
+}

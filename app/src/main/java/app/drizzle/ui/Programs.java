@@ -102,7 +102,7 @@ final class Programs {
     }
 
     /** The app with a program's name: "Firefox" for firefox.exe, or com.discord for discord.exe. */
-    private static Intent app(Desktop d, String p) {
+    static Intent app(Desktop d, String p) {
         if (p.length() < 3) return null;
         PackageManager m = d.c.getPackageManager();
         List<ResolveInfo> all = m.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);

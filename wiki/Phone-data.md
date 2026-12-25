@@ -164,6 +164,43 @@ Drizzle asks only when a skin uses one of these, and only once. Later you find t
 | **Steps:** `Steps`, `StepsToday` | Android calls it physical activity (Android 10 and newer) |
 | **Bluetooth devices:** `BluetoothDevices` | Android calls it nearby devices (Android 12 and newer) |
 
+## Having the phone do something
+
+`!Android` does what an app may do on a phone. It works in every action:
+
+```ini
+LeftMouseUpAction=[!Android Flashlight Toggle]
+RightMouseUpAction=[!Android Settings Battery]
+```
+
+The same words can go to a measure with `Plugin=Android`: `[!CommandMeasure MeasureLight "Flashlight Toggle"][!UpdateMeasure MeasureLight]`. Texts with spaces need quotes.
+
+| `!Android` | | |
+|---|---|---|
+| `Flashlight` | `On`, `Off`, `Toggle`, or how bright in percent on phones that can (Android 13 and newer) |  |
+| `VolumeMedia`, `VolumeRing`, `VolumeNotification`, `VolumeAlarm`, `VolumeCall` | Percent like `50`, a step like `+5` or `-5`, or `Mute`, `Unmute`, `Toggle` | Muting the ringer or notifications: **Do Not Disturb access** |
+| `Ringer` | `Ring`, `Vibrate`, `Silent`, or `Toggle` between the first two | `Silent`: **Do Not Disturb access** |
+| `DoNotDisturb` | `On`, `Off`, `Toggle`, `Alarms` (only alarms) or `Silence` | **Do Not Disturb access** |
+| `Brightness` | Percent, a step like `+10`, or `Auto` | **Backlight** in Settings |
+| `AutoBrightness`, `AutoRotate` | `On`, `Off` or `Toggle` | **Backlight** in Settings |
+| `ScreenTimeout` | Seconds, like `120` | **Backlight** in Settings |
+| `Vibrate` | Milliseconds, 50 if there is no number |  |
+| `Message` | Shows a text for a moment: `[!Android Message "Tea is ready"]` |  |
+| `Speak` | Says a text. Without one, it stops |  |
+| `App` | Opens an app by its name or package: `[!Android App "YouTube Music"]` |  |
+| `Settings` | Opens Android's settings, or a page: `Wifi`, `Internet`, `Bluetooth`, `Mobile`, `DataUsage`, `Hotspot`, `Vpn`, `Nfc`, `Location`, `AirplaneMode`, `Sound`, `Volume`, `DoNotDisturb`, `Display`, `DarkMode`, `NightLight`, `Battery`, `Storage`, `Apps`, `Date`, `Language`, `Keyboard`, `Accessibility`, `Security`, `Accounts`, `Cast`, `Screensaver`, `Developer`, `About` |  |
+| `Wifi`, `Bluetooth`, `Internet`, `Nfc`, `Location`, `AirplaneMode`, `Hotspot`, `PowerSave`, `DarkMode`, `Vpn` | Opens the switch for it. Android lets only the user turn these on and off |  |
+| `Alarm` | Sets one: `[!Android Alarm 7:30 "Get up"]`. Without a time, it shows the alarms |  |
+| `Timer` | Seconds and a name: `[!Android Timer 300 Tea]`. Without, it shows the timers |  |
+| `Camera` | Opens it. `Video` for videos |  |
+| `Dial` | Opens the phone with a number in it, without calling |  |
+| `Sms` | Opens a message to a number, with a text if there is one, without sending |  |
+| `Map`, `Search` | A place on the map, or words on the web |  |
+| `Share` | Hands a text to an app you pick |  |
+| `Assistant`, `Home` | The assistant, or the home screen |  |
+
+The last column is what Android has to allow first. A tap on something that needs it opens the right page once, and the log says what is missing or what a phone refused. From the home screen, whatever opens another app wants **Open apps from it** in **Settings > Live wallpaper**.
+
 ## Battery use
 
 Nothing runs before a skin asks for it. Sensors, the flashlight and Bluetooth stop 10 seconds after the last skin asked, also when the screen goes off. Give values that change slowly an `UpdateDivider`.

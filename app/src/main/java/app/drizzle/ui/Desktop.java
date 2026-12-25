@@ -1220,6 +1220,7 @@ public class Desktop implements Host {
 
     public void tap(float px, float py) {
         Placed hit = at(px, py);
+        root.tapped = SystemClock.uptimeMillis();
         for (Placed p : new ArrayList<>(placed)) if (p != hit && p.skin != null) { p.skin.leave(); if (p.skin != null) p.skin.focus(false); }
         if (hit == null || hit.skin == null) return;
         Skin s = hit.skin;
@@ -1350,6 +1351,9 @@ public class Desktop implements Host {
     }
     /** What loaded skins show that Android doesn't let them, with the skin's name. */
     final java.util.Map<String, String> wants = new java.util.LinkedHashMap<>();
+    @Override public void android(Skin s, String section, List<String> words) { main.post(() -> Actions.run(this, s.config + "\\" + s.file + (section == null ? "" : " - [" + section + "]"), words)); }
+    /** When a skin was tapped last. */
+    long tapped;
     @Override public void asks(Skin s, String what) {
         if (phone.allows(what)) return;
         wants.put(what, s.config);
