@@ -1,0 +1,72 @@
+Performing Streamed Install
+Success
+
+picture do
+brightness: 102
+picture do-log
+log: ['Log', 'Log', 'Skins', 'Copy', 'Share', 'Type', 'Debug mode', 'Notice', '21:00:25.175  Do\\It\\It.ini', 'Refreshing skin', 'Notice', '21:00:19.334  Do\\It\\It.ini', 'Refreshing skin', 'Notice', '20:59:18.615', 'Fonts folder: none', 'Notice', '20:59:18.615', 'SkinPath: /data/user/0/app.drizzle/files/Skins', 'Notice', '20:59:18.615', 'Screen: 1080x2209, 420 dpi', 'Notice', '20:59:18.615', 'OS: Android 14 (34), Google sdk_gphone64_x86_64', 'Notice', '20:59:18.615', 'Drizzle 1.0.65']
+picture few-page
+picture few-wallpaper-0
+wallpaper: VolumeMedia 20 -> 3
+picture few-wallpaper-1
+wallpaper: VolumeMedia 80 -> 12
+picture few-wallpaper-2
+wallpaper: Flashlight Toggle -> Torch for camera id 1 turned on for client PID 3275
+picture few-wallpaper-3
+wallpaper: Vibrate 150 ->     createTime: 12-25 21:02:16.746, startTime: 12-25 21:02:16.747, endTime: 12-25 21:02:16.897, durationMs: 150, status: finished, effect: Mono{mEffect=Composed{segments=[Step{amplitude=1.0, frequencyHz=0.0, duration=150}], repeat=-1}}, originalEffect: Mono{mEffect=Composed{segments=[Step{amplitude=-1.0, frequencyHz=0.0, duration=150}], repeat=-1}}, scale: 0.00, callerInfo: CallerInfo{ attrs=VibrationAttributes: Usage=PHYSICAL_EMULATION Audio Usage= USAGE_UNKNOWN Flags=0, uid=10192, displayId=-1, opPkg=app.drizzle, reason=null}
+picture few-wallpaper-4
+wallpaper: Message "Tea is ready" -> app.drizzle/.ui.MessageActivity
+picture few-wallpaper-5
+wallpaper: Settings Battery -> com.android.settings/.Settings$BatterySaverSettingsActivity
+picture few-wallpaper-5-later
+      ['Save power to help your phone battery last longer between charges', 'Use Battery Saver', 'Standard Battery Saver', 'Limits visual effects and background activity, like app updates. Turns on Dark theme, if not already on.', 'Extreme Battery Saver', 'Includes all changes listed above. Also pauses non-essential apps and their notifications.']
+picture few-wallpaper-6
+wallpaper: App Chrome -> com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity
+picture few-wallpaper-7
+wallpaper: Brightness 60 -> com.android.settings/.spa.SpaActivity
+picture few-wallpaper-7-later
+      ['Drizzle', '1.0.65', 'Allow modifying system settings', 'This permission allows an app to modify system settings.', 'Modify system settings']
+picture few-wallpaper-allowed-0
+wallpaper-allowed: VolumeMedia 20 -> 3
+picture few-wallpaper-allowed-1
+wallpaper-allowed: VolumeMedia 80 -> 12
+picture few-wallpaper-allowed-2
+wallpaper-allowed: Flashlight Toggle -> Torch for camera id 1 turned off for client PID 3275Torch for camera id 1 turned on for client PID 3275
+picture few-wallpaper-allowed-3
+wallpaper-allowed: Vibrate 150 ->     createTime: 12-25 21:03:06.340, startTime: 12-25 21:03:06.340, endTime: 12-25 21:03:06.491, durationMs: 152, status: finished, effect: Mono{mEffect=Composed{segments=[Step{amplitude=1.0, frequencyHz=0.0, duration=150}], repeat=-1}}, originalEffect: Mono{mEffect=Composed{segments=[Step{amplitude=-1.0, frequencyHz=0.0, duration=150}], repeat=-1}}, scale: 0.00, callerInfo: CallerInfo{ attrs=VibrationAttributes: Usage=PHYSICAL_EMULATION Audio Usage= USAGE_UNKNOWN Flags=0, uid=10192, displayId=-1, opPkg=app.drizzle, reason=null}
+picture few-wallpaper-allowed-4
+wallpaper-allowed: Message "Tea is ready" -> app.drizzle/.ui.MessageActivity
+picture few-wallpaper-allowed-5
+wallpaper-allowed: Settings Battery -> com.android.settings/.Settings$BatterySaverSettingsActivity
+picture few-wallpaper-allowed-5-later
+      ['Save power to help your phone battery last longer between charges', 'Use Battery Saver', 'Standard Battery Saver', 'Limits visual effects and background activity, like app updates. Turns on Dark theme, if not already on.', 'Extreme Battery Saver', 'Includes all changes listed above. Also pauses non-essential apps and their notifications.']
+picture few-wallpaper-allowed-6
+wallpaper-allowed: App Chrome -> com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity
+picture few-wallpaper-allowed-7
+wallpaper-allowed: Brightness 60 -> com.android.settings/.spa.SpaActivity
+picture few-wallpaper-allowed-7-later
+      ['Drizzle', '1.0.65', 'Allow modifying system settings', 'This permission allows an app to modify system settings.', 'Modify system settings']
+widget 2: [{'w': 966, 'h': 585, 'skins': {'do\\few': [0, 0, 262]}, 'held': 0}]
+picture few-widget-0
+widget: VolumeMedia 20 -> 3
+picture few-widget-1
+widget: VolumeMedia 80 -> 12
+picture few-widget-2
+widget: Flashlight Toggle -> Torch for camera id 1 turned on for client PID 3275Torch for camera id 1 turned off for client PID 3275Torch for camera id 1 turned on for client PID 3275
+picture few-widget-3
+widget: Vibrate 150 ->     createTime: 12-25 21:05:11.363, startTime: 12-25 21:05:11.363, endTime: 12-25 21:05:11.514, durationMs: 150, status: finished, effect: Mono{mEffect=Composed{segments=[Step{amplitude=1.0, frequencyHz=0.0, duration=150}], repeat=-1}}, originalEffect: Mono{mEffect=Composed{segments=[Step{amplitude=-1.0, frequencyHz=0.0, duration=150}], repeat=-1}}, scale: 0.00, callerInfo: CallerInfo{ attrs=VibrationAttributes: Usage=PHYSICAL_EMULATION Audio Usage= USAGE_UNKNOWN Flags=0, uid=10192, displayId=-1, opPkg=app.drizzle, reason=null}
+picture few-widget-4
+widget: Message "Tea is ready" -> app.drizzle/.ui.MessageActivity
+picture few-widget-5
+widget: Settings Battery -> com.android.settings/.Settings$BatterySaverSettingsActivity
+picture few-widget-5-later
+      ['Save power to help your phone battery last longer between charges', 'Use Battery Saver', 'Standard Battery Saver', 'Limits visual effects and background activity, like app updates. Turns on Dark theme, if not already on.', 'Extreme Battery Saver', 'Includes all changes listed above. Also pauses non-essential apps and their notifications.']
+picture few-widget-6
+widget: App Chrome -> com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity
+picture few-widget-7
+widget: Brightness 60 -> com.android.settings/.spa.SpaActivity
+picture few-widget-7-later
+      ['Drizzle', '1.0.65', 'Allow modifying system settings', 'This permission allows an app to modify system settings.', 'Modify system settings']
+picture few-log
+log: ['Log', 'Log', 'Skins', 'Copy', 'Share', 'Type', 'Debug mode', 'Warning ×3', '21:05:48.578  Do\\Few\\Few.ini - [B7]', '!Android: Android has to allow Drizzle "Modify system settings" first', 'Notice', '21:04:23.284  Do\\Few\\Few.ini', 'Refreshing skin', 'Notice', '21:01:17.317  Do\\Few\\Few.ini', 'Refreshing skin', 'Notice', '21:00:25.175  Do\\It\\It.ini', 'Refreshing skin', 'Notice', '21:00:19.334  Do\\It\\It.ini', 'Refreshing skin', 'Notice', '20:59:18.615', 'Fonts folder: none', 'Notice', '20:59:18.615', 'SkinPath: /data/user/0/app.drizzle/files/Skins', 'Notice', '20:59:18.615', 'Screen: 1080x2209, 420 dpi', 'Notice', '20:59:18.615', 'OS: Android 14 (34), Google sdk_gphone64_x86_64', 'Notice', '20:59:18.615', 'Drizzle 1.0.65']
+crashes:
