@@ -95,7 +95,7 @@ public final class MainActivity extends Activity {
         for (DeskPicture p : pictures) p.desk.show(p);
     }
 
-    private int picture() { return Ui.dp(this, 168); }
+    private int picture() { return Ui.dp(this, 136); }
 
     private static String names(Desktop d) {
         StringBuilder b = new StringBuilder();
