@@ -122,8 +122,8 @@ public class DesktopTest {
         assertTrue(app.desktop().placed.get(0).zoom > 150);
         save(draw(v, 1080, 2400), "app");
         assertNotNull(find(v, "Set wallpaper"));
-        for (String s : new String[]{"Layouts", "More"}) {
-            find(v, s).performClick();
+        for (String s : new String[]{"Layouts"}) {
+            press(find(v, s));
             ShadowLooper.idleMainLooper();
             assertTrue(s, dialog().isShowing());
             dialog().dismiss();
@@ -136,12 +136,12 @@ public class DesktopTest {
         ShadowLooper.idleMainLooper();
         View menu = dialog().getWindow().getDecorView();
         save(draw(menu, 960, 1100), "menu");
-        ViewGroup box = (ViewGroup) find(menu, "Next color").getParent();
+        ViewGroup box = (ViewGroup) find(menu, "Next color").getParent().getParent().getParent();
         assertNotNull(find(box, "Skin"));
         assertNotNull(find(box, "Reset"));
         assertEquals("a label, two entries and the line between them", 4, box.getChildCount());
         for (String s : new String[]{"App", "Edit skin.ini", "Refresh", "Unload"}) { assertNotNull(s, find(menu, s)); assertNull(s, find(box, s)); }
-        find(menu, "Next color").performClick();
+        press(find(menu, "Next color"));
         assertEquals("1", d.find("Own\\Menu").skin.evaluate("#C#", false));
         assertTrue(!dialog().isShowing());
         // nothing to tell apart
@@ -157,7 +157,7 @@ public class DesktopTest {
         SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
         View v = a.getWindow().getDecorView();
         save(draw(v, 1080, 2400), "settings");
-        ((View) find(v, "User name").getParent().getParent()).performClick();
+        press(find(v, "User name"));
         android.widget.EditText e = field(dialog().getWindow().getDecorView());
         e.setText("Alex");
         dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
@@ -165,14 +165,14 @@ public class DesktopTest {
         assertNotNull(find(v, "Alex"));
         assertEquals("Alex", d.phone.userName());
         for (String s : new String[]{"Drives", "User name"}) {
-            ((View) find(v, s).getParent().getParent()).performClick();
+            press(find(v, s));
             ShadowLooper.idleMainLooper();
             assertTrue(s, dialog().isShowing());
             dialog().dismiss();
         }
-        ((View) find(v, "Keep the screen on").getParent().getParent()).performClick();
+        press(find(v, "Keep the screen on"));
         assertTrue(d.prefs.getBoolean("stayOn", false));
-        ((View) find(v, "Backlight").getParent().getParent()).performClick();
+        press(find(v, "Backlight"));
         assertEquals(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS, Shadows.shadowOf(app).getNextStartedActivity().getAction());
     }
 
@@ -187,27 +187,27 @@ public class DesktopTest {
         save(draw(v, 1080, 2400), "log");
         assertNotNull(find(v, "Android has no C:\\Tools\\program.exe"));
         assertNotNull(find(v, "!HideMeter: [Nothing] not found"));
-        find(v, "Copy").performClick();
+        press(find(v, "Copy"));
         String copied = app.getSystemService(android.content.ClipboardManager.class).getPrimaryClip().getItemAt(0).getText().toString();
         assertTrue(copied, copied.startsWith("Drizzle 1.0.") && copied.contains("\nDebug mode: on\n") && copied.contains("ERRO (") && copied.contains("HistogramW11\\CPU\\skin.ini: !HideMeter"));
-        find(v, "Share").performClick();
+        press(find(v, "Share"));
         assertEquals(Intent.ACTION_CHOOSER, Shadows.shadowOf(a).getNextStartedActivity().getAction());
-        find(v, "Log file ▾").performClick();
-        find(dialog().getWindow().getDecorView(), "Start logging").performClick();
+        press(find(v, "Log file"));
+        press(find(dialog().getWindow().getDecorView(), "Start logging"));
         assertTrue(new Desktop(app).log.toFile());
 
         a.onNewIntent(new Intent().putExtra("page", "Skin").putExtra("skin", "HistogramW11\\Time"));
-        find(v, "Add watch").performClick();
+        press(find(v, "Add watch"));
         field(dialog().getWindow().getDecorView()).setText("#CURRENTCONFIG# is #Width# wide");
         dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         ShadowLooper.idleMainLooper();
         save(draw(v, 1080, 2400), "values");
         assertNotNull(find(v, "HistogramW11\\Time is 482 wide"));
-        assertNotNull(find(v, "HistogramW11\\Time ▾"));
+        assertNotNull(find(v, "HistogramW11\\Time"));
         assertNotNull(find(v, "Measures"));
         d.clearLog();
         assertTrue(d.log.entries().isEmpty());
-        for (String s : new String[]{"Add watch", "HistogramW11\\Time ▾"}) { find(v, s).performClick(); assertTrue(dialog().isShowing()); dialog().dismiss(); }
+        for (String s : new String[]{"Add watch", "HistogramW11\\Time"}) { press(find(v, s)); assertTrue(dialog().isShowing()); dialog().dismiss(); }
         a.finish();
         d.setDebug(false);
         d.setLogFile(false);
@@ -235,8 +235,8 @@ public class DesktopTest {
         until(() -> done[0]);
         assertEquals("Selawik", d.placed.get(0).skin.standIns().get("BlinkMacSystemFont"));
         SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
-        ((View) find(a.getWindow().getDecorView(), "Fonts folder").getParent().getParent()).performClick();
-        find(dialog().getWindow().getDecorView(), "Don't use one").performClick();
+        press(find(a.getWindow().getDecorView(), "Fonts folder"));
+        press(find(dialog().getWindow().getDecorView(), "Don't use one"));
         assertNull(d.fontsDir());
         assertNull(d.fontFolder());
     }
@@ -392,11 +392,11 @@ public class DesktopTest {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         View v = a.getWindow().getDecorView();
-        find(v, "Background").performClick();
+        press(find(v, "Background"));
         d.background.dim = 35;
         d.background.blur = 12;
         save(draw(v, 1080, 2400), "background");
-        find(v, "Done").performClick();
+        press(find(v, "Done"));
         assertNotNull(find(v, "Skins"));
 
         Bitmap all = Bitmap.createBitmap(1080, 480, Bitmap.Config.ARGB_8888);
@@ -496,22 +496,22 @@ public class DesktopTest {
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_MEDIA_IMAGES);
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         View v = a.getWindow().getDecorView();
-        find(v, "Background").performClick();
+        press(find(v, "Background"));
         ShadowLooper.idleMainLooper();
-        assertNotNull(find(v, "● Slideshow"));
-        assertNotNull(find(v, "Shuffle: on"));
+        assertTrue(find(v, "Slideshow").isSelected());
+        assertTrue(find(v, "Shuffle").isSelected());
         assertNotNull(find(v, "Change: minute"));
         save(draw(v, 1080, 2400), "slideshow");
-        find(v, "Folder").performClick();
+        press(find(v, "Folder"));
         ShadowLooper.idleMainLooper();
         android.app.Dialog b = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         View w = b.getWindow().getDecorView();
         until(() -> find(w, "5 pictures") != null);
         for (int i = 0; i < 15; i++) { draw(w, 1080, 2400); Thread.sleep(20); ShadowLooper.idleMainLooper(); }
         save(draw(w, 1080, 2400), "browser");
-        find(w, "Use this folder").performClick();
+        press(find(w, "Use this folder"));
         assertTrue(!b.isShowing());
-        find(v, "Cancel").performClick();
+        press(find(v, "Cancel"));
         assertNotNull(find(v, "Skins"));
     }
 
@@ -522,8 +522,8 @@ public class DesktopTest {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         View v = a.getWindow().getDecorView();
-        find(v, "Background").performClick();
-        find(v, "Pictures").performClick();
+        press(find(v, "Background"));
+        press(find(v, "Pictures"));
         android.content.Intent i = org.robolectric.Shadows.shadowOf(a).getNextStartedActivityForResult().intent;
         assertEquals("android.provider.action.PICK_IMAGES", i.getAction());
         android.content.Intent got = new android.content.Intent();
@@ -539,15 +539,15 @@ public class DesktopTest {
         v.findViewsWithText(small, "Picture 1", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
         small.get(0).performClick();
         assertEquals(0xFFFF0000, middle(d.background));
-        find(v, "Done").performClick();
+        press(find(v, "Done"));
         assertEquals(2, d.background.dir.list().length);
         // Cancel brings back what was there, and keeps no copies
-        find(v, "Background").performClick();
-        find(v, "Remove").performClick();
+        press(find(v, "Background"));
+        press(find(v, "Remove"));
         assertEquals(1, d.background.pictures.size());
         a.onActivityResult(BackgroundPanel.PICTURES, android.app.Activity.RESULT_OK, new android.content.Intent().setData(android.net.Uri.fromFile(two)));
         until(() -> d.background.pictures.size() == 2);
-        find(v, "Cancel").performClick();
+        press(find(v, "Cancel"));
         assertEquals(java.util.List.of("1", "2"), d.background.pictures);
         assertEquals(2, d.background.dir.list().length);
         assertEquals(0xFFFF0000, middle(d.background));
@@ -567,10 +567,10 @@ public class DesktopTest {
         ShadowLooper.idleMainLooper();
         View v = a.getWindow().getDecorView();
         find(v, "HistogramW11").getClass();
-        ((View) find(v, "Player").getParent()).performClick();
+        press(find(v, "Player"));
         assertNotNull(find(v, "Not on Android: RecycleManager, AudioLevel"));
-        ((View) find(v, "NET").getParent()).performClick();
-        ((View) find(v, "Drive").getParent()).performClick();
+        press(find(v, "NET"));
+        press(find(v, "Drive"));
         save(draw(v, 1080, 2400), "tree");
         assertNotNull(find(v, "ethernet.ini"));
         a.details("Example\\Media\\Player", "player.ini");
@@ -580,8 +580,7 @@ public class DesktopTest {
         a.details("HistogramW11\\Time", "skin.ini");
         save(draw(dialog().getWindow().getDecorView(), 960, 1000), "details");
         dialog().dismiss();
-        View file = (View) find(v, "ethernet.ini").getParent().getParent();
-        file.performClick();
+        press(find(v, "ethernet.ini"));
         assertEquals("ethernet.ini", d.find("HistogramW11\\NET").file);
     }
 
@@ -852,9 +851,9 @@ public class DesktopTest {
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         dialog().dismiss();
         View v = a.getWindow().getDecorView();
-        find(v, "Layouts").performClick();
+        press(find(v, "Layouts"));
         ShadowLooper.idleMainLooper();
-        ((View) find(dialog().getWindow().getDecorView(), "New empty layout")).performClick();
+        press(find(dialog().getWindow().getDecorView(), "New empty layout"));
         ShadowLooper.idleMainLooper();
         field(dialog().getWindow().getDecorView()).setText("Blank");
         dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
@@ -877,6 +876,8 @@ public class DesktopTest {
         assertEquals("", problems(d));
     }
 
+    /** Taps what has this text, or what it is in. */
+    private static void press(View v) { while (!v.hasOnClickListeners()) v = (View) v.getParent(); v.performClick(); }
     private static TextView find(View v, String text) {
         if (v instanceof TextView && text.contentEquals(((TextView) v).getText())) return (TextView) v;
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { TextView t = find(((ViewGroup) v).getChildAt(i), text); if (t != null) return t; }
@@ -935,7 +936,7 @@ public class DesktopTest {
         View sheet = dialog().getWindow().getDecorView();
         save(draw(sheet, 960, 620), "folder");
         assertNotNull(find(sheet, "Unload"));
-        find(sheet, "Delete").performClick();
+        press(find(sheet, "Delete"));
         ShadowLooper.idleMainLooper();
         dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         ShadowLooper.idleMainLooper();
@@ -983,7 +984,18 @@ public class DesktopTest {
         dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         ShadowLooper.idleMainLooper();
         assertTrue(Shadows.shadowOf(a).getNextStartedActivity().getAction().contains("NOTIFICATION_LISTENER"));
-        assertTrue("only once", d.prefs.getBoolean("musicAsked", false));
+        // back without it: once more, about what may be in the way, and then never again
+        a.onPause();
+        a.onResume();
+        ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
+        assertNotNull(find(dialog().getWindow().getDecorView(), "Did Android block it?"));
+        save(draw(dialog().getWindow().getDecorView(), 960, 900), "music-blocked");
+        dialog().dismiss();
+        android.app.Dialog last = dialog();
+        a.onPause();
+        a.onResume();
+        ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue("only once", last == dialog() && !last.isShowing());
     }
 
     @Test public void landscapes() throws Exception {
@@ -1014,11 +1026,11 @@ public class DesktopTest {
         g.next();
         for (int i = 0; i < 50 && g.scene != 0; i++) { Thread.sleep(50); ShadowLooper.idleMainLooper(); }
         assertEquals(0, g.scene);
-        find(v, "Background").performClick();
+        press(find(v, "Background"));
         ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
         save(draw(v, 1080, 2400), "landscape-panel");
         assertNotNull(find(v, "Change: 10 seconds"));
-        find(v, "Done").performClick();
+        press(find(v, "Done"));
         assertEquals("landscape", new Background(d.prefs, app.getFilesDir()).kind);
     }
 
@@ -1163,10 +1175,10 @@ public class DesktopTest {
         WidgetActivity a = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup().get();
         View page = a.getWindow().getDecorView();
         save(draw(page, 1080, 2400), "widget-empty");
-        for (String s : new String[]{"Skins", "Layouts", "Background", "Updates", "Done"}) assertNotNull(s, find(page, s));
+        for (String s : new String[]{"Skins", "Layouts", "Background", "Live"}) assertNotNull(s, find(page, s));
 
         SkinsActivity l = Robolectric.buildActivity(SkinsActivity.class, w.page(SkinsActivity.class)).setup().get();
-        assertNotNull(find(l.getWindow().getDecorView(), "Skins in the widget"));
+        assertNotNull(find(l.getWindow().getDecorView(), "In the widget"));
         w.add("Drizzle\\Clock", "Clock.ini");
         w.add("Drizzle\\System", "System.ini");
         assertEquals("the wallpaper keeps its own", on, d.placed.size());
@@ -1176,13 +1188,20 @@ public class DesktopTest {
         // drag one
         DeskView v = a.view;
         Desktop.Placed p = w.find("Drizzle\\System");
-        float x0 = p.x * w.width, y0 = p.y * w.height, left = (1080 - w.width) / 2f, top = v.above;
+        float x0 = p.x * w.width, y0 = p.y * w.height, left = (v.getWidth() - w.width) / 2f, top = (v.getHeight() - w.height) / 2f;
         long t = android.os.SystemClock.uptimeMillis();
         float fx = left + x0 + 30, fy = top + y0 + 30;
         v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, fx, fy, 0));
         v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 50, android.view.MotionEvent.ACTION_MOVE, fx + 137, fy - 91, 0));
         v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, fx + 137, fy - 91, 0));
         assertTrue("it went along", Math.abs(p.x * w.width - x0 - 137) < 60 && Math.abs(p.y * w.height - y0 + 91) < 60);
+        save(draw(page, 1080, 2400), "widget-chosen");
+        // the dot at its corner changes its size
+        float zoom = p.zoom, cx = left + p.x * w.width + p.shownWidth(), cy = top + p.y * w.height + p.shownHeight();
+        v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 100, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0));
+        v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 150, android.view.MotionEvent.ACTION_MOVE, cx - p.shownWidth() / 2, cy - p.shownHeight() / 2, 0));
+        v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 160, android.view.MotionEvent.ACTION_UP, cx - p.shownWidth() / 2, cy - p.shownHeight() / 2, 0));
+        assertEquals("half as big", zoom / 2, p.zoom, 1);
         // hold one: the same menu as on the wallpaper
         a.open(p);
         String all = "";
@@ -1207,19 +1226,36 @@ public class DesktopTest {
         sized(id, 340, 120);
         w.fit();
         assertTrue(p.y > 1);
-        v.size();
         save(draw(page, 1080, 2400), "widget-smaller");
-        find(page, "Background").performClick();
+        press(find(page, "Background"));
         wait(1);
         save(draw(page, 1080, 2400), "widget-background");
-        find(page, "Landscapes").performClick();
-        find(page, "Done").performClick();
+        press(find(page, "Landscapes"));
+        press(find(page, "Done"));
         wait(1);
         a.onPause();
         wait(2);
         assertEquals("the area's own background", 0xFF, picture(home.getViewFor(id)).getPixel(w.width - 5, 5) >>> 24);
         assertEquals("gradient", d.background.kind);
         save(picture(home.getViewFor(id)), "widget-picture");
+
+        // all of them are listed, with their pace
+        w.background.kind = "none";
+        sized(id, 340, 260);
+        int two = home.createWidget(WidgetProvider.class, R.layout.widget);
+        sized(two, 340, 100);
+        WidgetsActivity all2 = Robolectric.buildActivity(WidgetsActivity.class).setup().get();
+        View page2 = all2.getWindow().getDecorView();
+        save(draw(page2, 1080, 2400), "widgets");
+        assertNotNull(find(page2, "Clock, System"));
+        assertNotNull(find(page2, "Empty"));
+        press(find(page2, "Live"));
+        press(find(dialog().getWindow().getDecorView(), "Once a minute"));
+        assertTrue(!w.live);
+        press(find(page2, "Clock, System"));
+        Intent to = Shadows.shadowOf(all2).getNextStartedActivity();
+        assertEquals(WidgetActivity.class.getName(), to.getComponent().getClassName());
+        assertEquals(w, Desktop.of(Robolectric.buildActivity(WidgetActivity.class, to).setup().get()));
     }
 
     private static java.util.List<View> views(View v) {

@@ -2,10 +2,8 @@
 package app.drizzle.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.provider.MediaStore;
@@ -54,21 +52,24 @@ final class BackgroundPanel {
         this.close = close;
         b = desk.background;
         view = Ui.column(a);
-        view.setBackground(Ui.back(a, 0xF0161B24, 16));
+        view.setBackground(Ui.shape(a, Ui.CARD, Ui.ROUND));
         view.setClickable(true);
-        view.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 6));
+        view.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 8));
         LinearLayout top = Ui.row(a);
-        top.addView(Ui.text(a, "Background", 18, Ui.TEXT), new LinearLayout.LayoutParams(0, -2, 1));
+        top.setPadding(Ui.dp(a, 4), 0, 0, Ui.dp(a, 6));
+        top.addView(Ui.medium(Ui.text(a, "Background", 18, Ui.TEXT)), new LinearLayout.LayoutParams(0, -2, 1));
         top.addView(Ui.button(a, "Cancel", this::cancel), Ui.gap(a, -2, -2, 0, 2));
-        top.addView(Ui.button(a, "Done", this::done), Ui.gap(a, -2, -2, 0, 2));
+        top.addView(Ui.primary(a, "Done", this::done), Ui.gap(a, -2, -2, 0, 2));
         view.addView(top);
         before = b.json().toString();
         rows = Ui.column(a);
         ScrollView s = new ScrollView(a) {
-            @Override protected void onMeasure(int w, int h) { super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(Math.round(Math.max(View.MeasureSpec.getSize(h) * 0.38f, Math.min(View.MeasureSpec.getSize(h) * 0.7f, Ui.dp(this, 240)))), View.MeasureSpec.AT_MOST)); }
+            /** On a phone half of the screen stays for the preview. */
+            @Override protected void onMeasure(int w, int h) { super.onMeasure(w, Ui.wide(a) ? h : View.MeasureSpec.makeMeasureSpec(Math.round(View.MeasureSpec.getSize(h) * 0.4f), View.MeasureSpec.AT_MOST)); }
         };
         s.addView(rows);
-        view.addView(s);
+        s.setVerticalScrollBarEnabled(false);
+        view.addView(s, new LinearLayout.LayoutParams(-1, Ui.wide(a) ? 0 : -2, Ui.wide(a) ? 1 : 0));
         b.adjusting(true);
         b.read = this::tell;
         fill();
@@ -91,7 +92,10 @@ final class BackgroundPanel {
     private void buttons(Object... namesAndWork) {
         LinearLayout r = Ui.row(a);
         r.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
-        for (int i = 0; i < namesAndWork.length; i += 2) r.addView(Ui.button(a, (String) namesAndWork[i], (Runnable) namesAndWork[i + 1]), Ui.gap(a, -2, -2, 0, 2));
+        for (int i = 0; i < namesAndWork.length; i += 2) {
+            String n = (String) namesAndWork[i];
+            r.addView(Ui.chip(a, n.replace(ON, ""), n.startsWith(ON), (Runnable) namesAndWork[i + 1]), Ui.gap(a, -2, -2, 0, 3));
+        }
         HorizontalScrollView s = new HorizontalScrollView(a);
         s.setHorizontalScrollBarEnabled(false);
         s.addView(r);
@@ -119,11 +123,13 @@ final class BackgroundPanel {
 
     private void rows() {
         rows.removeAllViews();
-        if (b.clear) buttons(mark("None", "none"), (Runnable) () -> set(() -> b.kind = "none"));
-        buttons(mark("Gradient", "gradient"), (Runnable) () -> set(() -> b.kind = "gradient"), mark("Color", "color"), (Runnable) () -> set(() -> b.kind = "color"),
-                mark("Landscapes", "landscape"), (Runnable) () -> set(() -> b.kind = "landscape"));
-        buttons(mark("Pictures", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); },
-                mark("Slideshow", "folder"), (Runnable) () -> { if (b.folder.isEmpty()) folder(); else set(() -> b.kind = "folder"); });
+        List<Object> kinds = new ArrayList<>();
+        if (b.clear) kinds.addAll(Arrays.asList(mark("None", "none"), (Runnable) () -> set(() -> b.kind = "none")));
+        kinds.addAll(Arrays.asList(mark("Gradient", "gradient"), (Runnable) () -> set(() -> b.kind = "gradient"), mark("Color", "color"), (Runnable) () -> set(() -> b.kind = "color"),
+                mark("Landscapes", "landscape"), (Runnable) () -> set(() -> b.kind = "landscape"),
+                mark("Pictures", "picture"), (Runnable) () -> { if (b.pictures.isEmpty()) pick(); else set(() -> b.kind = "picture"); },
+                mark("Slideshow", "folder"), (Runnable) () -> { if (b.folder.isEmpty()) folder(); else set(() -> b.kind = "folder"); }));
+        buttons(kinds.toArray());
         about = null;
         if (b.kind.equals("none")) return;
         if (b.kind.equals("gradient")) {
@@ -141,7 +147,7 @@ final class BackgroundPanel {
                 tell();
                 l.add("Folder"); l.add((Runnable) this::folder);
                 l.add("Next"); l.add((Runnable) b::next);
-                l.add("Shuffle: " + (b.mixed ? "on" : "off")); l.add((Runnable) () -> set(() -> b.mixed = !b.mixed));
+                l.add((b.mixed ? ON : "") + "Shuffle"); l.add((Runnable) () -> set(() -> b.mixed = !b.mixed));
             } else if (own) strip(Landscape.NAMES.length, b.scene);
             else {
                 strip(b.pictures.size(), Math.min(b.at, b.pictures.size() - 1));
@@ -152,7 +158,7 @@ final class BackgroundPanel {
             buttons(l.toArray());
             int fit = Math.max(0, Arrays.asList(FITS).indexOf(b.fit));
             buttons(FIT_NAMES[fit] + " ▾", (Runnable) () -> Ui.choose(a, "Placement", Arrays.asList(FIT_NAMES), fit, i -> set(() -> b.fit = FITS[i])), "Turn", (Runnable) () -> set(() -> b.turn = (b.turn + 90) % 360),
-                    "Mirror", (Runnable) () -> set(() -> b.mirror = !b.mirror), "Color behind", (Runnable) () -> color("Color behind the picture", b.color, c -> b.color = c),
+                    (b.mirror ? ON : "") + "Mirror", (Runnable) () -> set(() -> b.mirror = !b.mirror), "Color behind", (Runnable) () -> color("Color behind the picture", b.color, c -> b.color = c),
                     "Reset", (Runnable) () -> set(() -> { b.fit = "fill"; b.x = b.y = 50; b.zoom = b.saturation = 100; b.turn = b.blur = b.dim = 0; b.mirror = false; b.color = 0xFF000000; }));
             slider("Size", 10, 400, 5, Math.min(400, b.zoom), "%", v -> b.zoom = v);
             slider("Left, right", 0, 100, 1, b.x, "%", v -> b.x = v);
@@ -173,12 +179,12 @@ final class BackgroundPanel {
             int k = i;
             ImageView v = new ImageView(a);
             v.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            v.setBackground(Ui.back(a, Ui.BUTTON, 8));
+            v.setBackground(Ui.back(a, Ui.HIGH, 11));
             v.setClipToOutline(true);
             if (own) v.setImageBitmap(Landscape.picture(i, size, size)); else Thumbs.into(v, new File(b.dir, b.pictures.get(i)), size);
             FrameLayout f = new FrameLayout(a);
             f.setPadding(Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3));
-            f.setBackground(Ui.back(a, i == now ? Ui.ACCENT : 0, 11));
+            f.setBackground(Ui.back(a, i == now ? Ui.ACCENT : 0, 14));
             f.setFocusable(true);
             f.setContentDescription((own ? Landscape.NAMES[i] : "Picture " + (i + 1)) + (i == now ? ", shown" : ""));
             f.setOnClickListener(x -> set(() -> b.show(k)));
@@ -201,7 +207,9 @@ final class BackgroundPanel {
         about.setTextColor(wrong != null ? Ui.WARN : Ui.FAINT);
     }
 
-    private String mark(String name, String kind) { return b.kind.equals(kind) ? "● " + name : name; }
+    /** In front of the name of what is chosen. */
+    private static final String ON = "\u0001";
+    private String mark(String name, String kind) { return b.kind.equals(kind) ? ON + name : name; }
     private String every() { for (int i = 0; i < EVERY.length; i++) if (EVERY[i] == b.every) return EVERY_NAMES[i]; return EVERY_NAMES[0]; }
 
     private void color(String title, int now, IntConsumer done) {
@@ -209,14 +217,14 @@ final class BackgroundPanel {
         l.setPadding(Ui.dp(a, 22), Ui.dp(a, 8), Ui.dp(a, 22), 0);
         View show = new View(a);
         int[] c = {now | 0xFF000000};
-        show.setBackground(new ColorDrawable(c[0]));
+        show.setBackground(Ui.shape(a, c[0], 14));
         l.addView(show, new LinearLayout.LayoutParams(-1, Ui.dp(a, 48)));
         String[] names = {"Red", "Green", "Blue"};
         for (int i = 0; i < 3; i++) {
             int shift = 16 - 8 * i;
-            l.addView(Ui.slider(a, names[i], 0, 255, 1, c[0] >> shift & 255, "", v -> { c[0] = c[0] & ~(255 << shift) | v << shift; show.setBackground(new ColorDrawable(c[0])); }));
+            l.addView(Ui.slider(a, names[i], 0, 255, 1, c[0] >> shift & 255, "", v -> { c[0] = c[0] & ~(255 << shift) | v << shift; show.setBackground(Ui.shape(a, c[0], 14)); }));
         }
-        new AlertDialog.Builder(a).setTitle(title).setView(l).setPositiveButton("OK", (d, w) -> set(() -> done.accept(c[0]))).setNegativeButton("Cancel", null)
+        Ui.box(a, title).setView(l).setPositiveButton("OK", (d, w) -> set(() -> done.accept(c[0]))).setNegativeButton("Cancel", null)
                 .setNeutralButton("RRGGBB", (d, w) -> Ui.ask(a, title, String.format("%06X", c[0] & 0xFFFFFF), s -> {
                     if (s.matches("#?[0-9a-fA-F]{6}")) set(() -> done.accept(0xFF000000 | Integer.parseInt(s.replace("#", ""), 16))); else Ui.say(a, "Six digits, like 1B2735");
                 })).show();

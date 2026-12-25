@@ -9,7 +9,6 @@ import android.text.InputType;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.FrameLayout;
 
 import java.util.function.Consumer;
 
@@ -28,7 +27,7 @@ public final class AskActivity extends Activity {
         Object[] o = desk.questions.get(number);
         if (o == null) { finish(); return; }        // Android ended the app meanwhile, and the skin started anew
         Host.Question q = (Host.Question) o[0];
-        EditText e = new EditText(this);
+        EditText e = Ui.field(this, "");
         int type = q.numbers ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED | InputType.TYPE_NUMBER_FLAG_DECIMAL | (q.password ? InputType.TYPE_NUMBER_VARIATION_PASSWORD : 0)
                 : InputType.TYPE_CLASS_TEXT | (q.password ? InputType.TYPE_TEXT_VARIATION_PASSWORD : q.lines ? InputType.TYPE_TEXT_FLAG_MULTI_LINE : 0);
         e.setInputType(type);
@@ -37,11 +36,8 @@ public final class AskActivity extends Activity {
         e.setHint(q.hint);
         e.setId(android.R.id.edit);
         e.selectAll();
-        FrameLayout f = new FrameLayout(this);
-        f.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
-        f.addView(e);
         String config = (String) o[2];
-        AlertDialog d = new AlertDialog.Builder(this).setTitle(config.substring(config.lastIndexOf('\\') + 1)).setView(f)
+        AlertDialog d = Ui.box(this, config.substring(config.lastIndexOf('\\') + 1)).setView(Ui.pad(this, e))
                 .setPositiveButton("OK", (x, w) -> answer = e.getText().toString()).setNegativeButton("Cancel", null)
                 .setOnDismissListener(x -> {
                     if (isChangingConfigurations()) return;

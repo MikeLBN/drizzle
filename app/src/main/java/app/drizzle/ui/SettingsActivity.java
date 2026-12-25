@@ -3,7 +3,6 @@ package app.drizzle.ui;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -11,13 +10,10 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.format.DateUtils;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
-import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,39 +21,41 @@ import java.util.Map;
 
 import app.drizzle.App;
 import app.drizzle.BuildConfig;
+import app.drizzle.R;
 
 /** What is set once and then left alone. */
 public final class SettingsActivity extends Activity {
     private Desktop desk;
     private Updates updates;
-    private LinearLayout list;
+    private LinearLayout list, card;
+    private ScrollView scroll;
     private long asked;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         desk = ((App) getApplication()).desktop();
         updates = new Updates(this, desk, this::show);
-        LinearLayout all = Ui.column(this);
-        all.setBackgroundColor(Ui.PANEL);
-        // not wider than it's easy to read, for tablets and TVs
-        int wide = Math.min(getResources().getDisplayMetrics().widthPixels, Ui.dp(this, 640));
-        TextView title = Ui.text(this, "Settings", 20, Ui.TEXT);
-        title.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 4));
-        LinearLayout.LayoutParams t = new LinearLayout.LayoutParams(wide, -2);
-        t.gravity = Gravity.CENTER_HORIZONTAL;
-        all.addView(title, t);
-        list = Ui.column(this);
-        list.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), Ui.dp(this, 24));
-        FrameLayout middle = new FrameLayout(this);
-        middle.addView(list, new FrameLayout.LayoutParams(wide, -2, Gravity.CENTER_HORIZONTAL));
-        ScrollView s = new ScrollView(this);
-        s.addView(middle);
-        all.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
-        Ui.clear(all);
-        setContentView(all);
+        build();
     }
 
-    @Override protected void onResume() { super.onResume(); show(); }
+    private void build() {
+        LinearLayout page = Ui.column(this);
+        page.addView(Ui.bar(this, "Settings", "", false));
+        list = Ui.column(this);
+        scroll = Ui.scroll(this, list);
+        page.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        Nav.with(this, page);
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); build(); show(); }
+
+    @Override protected void onResume() {
+        super.onResume();
+        show();
+        if (desk.prefs.getInt("music", 0) != 1) return;       // back from Android's page
+        desk.prefs.edit().putInt("music", 3).apply();
+        if (!desk.phone.music().allowed() && android.os.Build.VERSION.SDK_INT >= 33) Music.blocked(this, () -> { });
+    }
 
     private void show() {
         View f = getCurrentFocus();
@@ -68,17 +66,14 @@ public final class SettingsActivity extends Activity {
         row("User name", desk.phone.userName(), () -> Ui.ask(this, "User name", desk.phone.userName(), s -> { desk.prefs.edit().putString("user", s.isEmpty() ? "User" : s).apply(); desk.refreshAll(); show(); }));
         row("Drives", driveNames(), this::drives);
         row("Fonts folder", fontsText(), this::fonts);
-
-        if (desk.widgets.manager != null) {
-            head("Widgets");
-            for (Widget w : desk.widgets.all()) row(w.name(), w.live ? "Live" : "Once a minute", () -> startActivity(w.page(WidgetActivity.class)));
-            if (desk.widgets.manager.isRequestPinAppWidgetSupported()) row("Add a widget", "An area on the home screen for any skins", () -> WidgetActivity.add(this));
-        }
+        row("Start over", "Only the default skins on the wallpaper", () -> Ui.sure(this, "Unload all skins on the wallpaper and load the default ones? Default files that are missing come back.", "Start over", () -> {
+            try { desk.layouts.save(Layouts.BACKUP, true); desk.startOver(); Ui.say(this, "Done"); } catch (java.io.IOException e) { Ui.say(this, Ui.why(e)); }
+        }));
 
         head("Permissions");
         flag("Wi-Fi name", "Android counts it as location", may(Manifest.permission.ACCESS_FINE_LOCATION), this::location);
         flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
-        flag("Music info", "What is playing. Android calls it notification access", desk.phone.music().allowed(), () -> app.drizzle.phone.AndroidMusic.ask(this));
+        flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));
         flag("Open apps from the wallpaper", "Android calls it \"display over other apps\"", Settings.canDrawOverlays(this), () -> system(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
 
         head("Screen");
@@ -103,32 +98,19 @@ public final class SettingsActivity extends Activity {
         if (updates.hasToken() || updates.needsToken()) row("GitHub token", updates.hasToken() ? "Saved" : "None", updates::token);
 
         head("About");
-        row("Drizzle " + BuildConfig.VERSION_NAME, "Made by Claude, directed by MikeLBN", () -> new AlertDialog.Builder(this).setTitle("Drizzle " + BuildConfig.VERSION_NAME)
-                .setMessage("Made by Claude, directed by MikeLBN. Provided as is, without any warranty or liability.\n\nBased on Rainmeter, © Rainmeter Team. GNU GPL v2. Not an official Rainmeter product.").setPositiveButton("Close", null).show());
+        row("Drizzle " + BuildConfig.VERSION_NAME, "Made by Claude, directed by MikeLBN", () -> Ui.box(this, "Drizzle " + BuildConfig.VERSION_NAME)
+                .setView(Ui.pad(this, Ui.words(this, "Made by Claude, directed by MikeLBN. Provided as is, without any warranty or liability.\n\nBased on Rainmeter, © Rainmeter Team. GNU GPL v2. Not an official Rainmeter product."))).setPositiveButton("Close", null).show());
         if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); }
     }
 
     // ---- rows
 
-    private void head(String s) {
-        TextView t = Ui.text(this, s, 13, Ui.ACCENT);
-        t.setPadding(Ui.dp(this, 10), Ui.dp(this, 18), Ui.dp(this, 10), Ui.dp(this, 4));
-        t.setAccessibilityHeading(true);
-        list.addView(t);
-    }
+    private void head(String s) { card = Ui.card(this, list, s); }
 
     private LinearLayout row(String name, String about, Runnable r) {
-        LinearLayout l = Ui.row(this), t = Ui.column(this);
-        l.setPadding(Ui.dp(this, 10), Ui.dp(this, 9), Ui.dp(this, 10), Ui.dp(this, 9));
-        l.setMinimumHeight(Ui.dp(this, 52));
-        l.setBackground(Ui.back(this, 0, 8));
-        l.setFocusable(true);
+        LinearLayout l = Ui.item(this, 0, name, about, r);
         l.setTag(name.replaceAll("\\d.*", ""));
-        l.setOnClickListener(v -> r.run());
-        t.addView(Ui.text(this, name, 16, Ui.TEXT));
-        t.addView(Ui.text(this, about, 13, Ui.FAINT));
-        l.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        list.addView(l);
+        card.addView(l);
         return l;
     }
 
@@ -137,6 +119,7 @@ public final class SettingsActivity extends Activity {
         s.setChecked(on);
         s.setClickable(false);      // the row is, and a permission is only Android's to change
         s.setFocusable(false);
+        Ui.tint(s);
         row(name, about, r).addView(s);
     }
 
@@ -172,8 +155,8 @@ public final class SettingsActivity extends Activity {
 
     private void fonts() {
         if (desk.fontsDir() == null) { pickFonts(); return; }
-        Ui.sheet(this, "Fonts folder", fontsText(), List.of("Choose another folder", "Read again", "Don't use one"),
-                List.of(this::pickFonts, () -> desk.checkFonts(this::fontsReady), () -> desk.setFontsDir(null, this::show)));
+        new Ui.Menu(this).words(fontsText()).add(R.drawable.i_folder, "Choose another folder", this::pickFonts).add(R.drawable.i_refresh, "Read again", () -> desk.checkFonts(this::fontsReady))
+                .add(R.drawable.i_close, "Don't use one", () -> desk.setFontsDir(null, this::show)).show("Fonts folder");
     }
 
     private void pickFonts() {

@@ -28,6 +28,7 @@ import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import app.drizzle.R;
 import app.drizzle.engine.Files;
 import app.drizzle.engine.Ini;
 import app.drizzle.engine.Package;
@@ -50,7 +51,8 @@ public final class SkinsActivity extends Activity {
     private Desktop desk;
     private LinearLayout list;
     private ScrollView scroll;
-    private TextView path;
+    /** Where rows go now. */
+    private LinearLayout into;
     private final Set<String> open = new HashSet<>();
     /** One tree for each skins folder. */
     private final java.util.LinkedHashMap<Files, Node> trees = new java.util.LinkedHashMap<>();
@@ -60,22 +62,13 @@ public final class SkinsActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         desk = Desktop.of(this);
-        LinearLayout all = Ui.column(this), bar = Ui.row(this);
-        all.setBackgroundColor(Ui.PANEL);
-        bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 4));
-        LinearLayout title = Ui.column(this);
-        title.addView(Ui.text(this, desk.isWidget() ? "Skins in the widget" : "Skins", 20, Ui.TEXT));
-        path = Ui.text(this, "", 12, Ui.FAINT);
-        title.addView(path);
-        bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        bar.addView(Ui.button(this, "Folders", this::folders), Ui.gap(this, -2, -2, 0, 2));
-        bar.addView(Ui.button(this, "Install", this::pickPackage), Ui.gap(this, -2, -2, 0, 2));
+        LinearLayout all = Ui.column(this), bar = Ui.bar(this, "Skins", desk.isWidget() ? "In the widget" : "", true, Ui.iconButton(this, R.drawable.i_folder, "Folders", this::folders), Ui.withIcon(Ui.button(this, "Install", this::pickPackage), R.drawable.i_install));
         all.addView(bar);
-        ScrollView s = scroll = new ScrollView(this);
         list = Ui.column(this);
-        list.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 6), Ui.dp(this, 24));
-        s.addView(list);
-        all.addView(s, new LinearLayout.LayoutParams(-1, 0, 1));
+        scroll = Ui.scroll(this, list);
+        all.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        all.setBackgroundColor(Ui.BACK);
+        Ui.whole(this);
         Ui.clear(all);
         setContentView(all);
         for (Desktop.Placed p : desk.placed) for (int i = p.config.indexOf('\\'); i > 0; i = p.config.indexOf('\\', i + 1)) open.add(Desktop.id(p.config.substring(0, i), Desktop.folder(p.id())));
@@ -86,7 +79,7 @@ public final class SkinsActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); opened(i); }
     @Override protected void onResume() { super.onResume(); if (desk.isWidget()) ((Widget) desk).front = this; show(); }
     @Override protected void onPause() { if (desk.isWidget()) ((Widget) desk).front = null; super.onPause(); }
-    @Override protected void onDestroy() { work.shutdownNow(); super.onDestroy(); }
+    @Override protected void onDestroy() { looks.stop(); work.shutdownNow(); super.onDestroy(); }
 
     // ---- the tree
 
@@ -105,8 +98,6 @@ public final class SkinsActivity extends Activity {
             }
             if (tree.in.size() == 1) open.add(tree.in.firstEntry().getValue().id);
         }
-        path.setVisibility(trees.size() > 1 ? View.GONE : View.VISIBLE);
-        path.setText("In the app");
         show();
         if (todo.isEmpty()) return;
         work.execute(() -> {
@@ -127,17 +118,18 @@ public final class SkinsActivity extends Activity {
         for (Map.Entry<Files, Node> e : trees.entrySet()) {
             Files in = e.getKey();
             if (trees.size() > 1) {
-                TextView t = Ui.text(this, where(in), 12, Ui.FAINT);
-                t.setPadding(Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 2));
+                TextView t = Ui.medium(Ui.text(this, where(in), 13, Ui.FAINT));
+                t.setPadding(Ui.dp(this, 14), Ui.dp(this, 18), Ui.dp(this, 14), 0);
                 t.setTag("folder " + in.id);
                 list.addView(t);
             }
             if (e.getValue().in.isEmpty()) {
                 TextView t = Ui.text(this, in.there() ? "No skins in this folder" : "This folder isn't there now", 15, Ui.FAINT);
-                t.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), 0, Ui.dp(this, 8));
+                t.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 6));
                 list.addView(t);
             }
-            for (Node n : e.getValue().in.values()) add(n, 0);
+            // each suite is a card
+            for (Node n : e.getValue().in.values()) { into = Ui.card(this, list, ""); add(n, 0); }
         }
         if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); }
     }
@@ -159,19 +151,30 @@ public final class SkinsActivity extends Activity {
         boolean is = open.contains(n.id);
         int[] c = count(n);
         LinearLayout r = line(depth, n.id, () -> { if (!open.remove(n.id)) open.add(n.id); show(); });
-        TextView arrow = Ui.text(this, is ? "▾" : "▸", 16, Ui.FAINT);
-        arrow.setGravity(Gravity.CENTER);
-        r.addView(arrow, new LinearLayout.LayoutParams(Ui.dp(this, 32), -2));
-        r.addView(Ui.text(this, n.name, 16, c[2] > 0 ? Ui.WARN : Ui.TEXT), new LinearLayout.LayoutParams(0, -2, 1));
-        if (c[1] > 0) r.addView(Ui.text(this, c[1] + " loaded", 12, Ui.FAINT));
-        r.addView(dots(n.id, "About " + n.name, () -> folder(n)), new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        ImageView arrow = Ui.icon(this, R.drawable.i_chevron, Ui.FAINT);
+        arrow.setRotation(is ? 90 : 0);
+        r.addView(arrow, Ui.gap(this, Ui.dp(this, 18), Ui.dp(this, 18), 0, 6));
+        TextView name = Ui.text(this, n.name, depth == 0 ? 17 : 16, Ui.TEXT);
+        if (depth == 0) Ui.medium(name);
+        name.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 8), 0);
+        r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        if (c[1] > 0) {
+            TextView on = Ui.medium(Ui.text(this, depth == 0 ? c[1] + " on" : "On", 12, Ui.ACCENT));
+            on.setPadding(Ui.dp(this, 9), Ui.dp(this, 4), Ui.dp(this, 9), Ui.dp(this, 4));
+            on.setBackground(Ui.shape(this, 0x24A1C6EA, 12));
+            r.addView(on, Ui.gap(this, -2, -2, 0, 4));
+        }
+        if (c[2] > 0) r.addView(warn(), Ui.gap(this, Ui.dp(this, 18), Ui.dp(this, 18), 0, 6));
+        r.addView(dots(n.id, "About " + n.name, () -> folder(n)));
         r.setOnLongClickListener(v -> { folder(n); return true; });
         r.setContentDescription(n.name + ", folder");
-        list.addView(r);
+        into.addView(r);
         if (!is) return;
         for (Node x : n.in.values()) add(x, depth + 1);
         for (String f : n.files) file(n, f, depth + 1);
     }
+
+    private ImageView warn() { ImageView v = Ui.icon(this, R.drawable.i_warn, Ui.WARN); v.setContentDescription("Not all of it works on Android"); return v; }
 
     private void file(Node n, String f, int depth) {
         Desktop.Placed p = desk.find(n.id);
@@ -183,49 +186,54 @@ public final class SkinsActivity extends Activity {
             if (now != null && now.file.equalsIgnoreCase(f)) desk.remove(now); else desk.add(n.id, f);
             show();
         });
-        CheckBox b = new CheckBox(this);
-        b.setChecked(on);
+        ImageView look = new ImageView(this);
+        look.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        look.setBackground(Ui.shape(this, Ui.HIGH, 10));
+        int in = Ui.dp(this, 4);
+        look.setPadding(in, in, in, in);
+        looks.into(look, n.id, f);
+        r.addView(look, Ui.gap(this, Ui.dp(this, 84), Ui.dp(this, 56), 0, 4));
+        LinearLayout t = Ui.column(this);
+        t.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+        boolean bad = l != null && !l.missing.isEmpty();
+        t.addView(Ui.text(this, f, 15, Ui.TEXT));
+        TextView about = bad ? Ui.text(this, "Not on Android: " + String.join(", ", l.missing), 12, Ui.WARN) : l != null && l.error != null ? Ui.text(this, l.error, 12, Ui.BAD) : null;
+        if (about != null) { about.setPadding(0, Ui.dp(this, 4), 0, 0); t.addView(about); }
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        CheckBox b = Ui.check(this, "", on);
+        b.setPadding(0, 0, 0, 0);
         b.setClickable(false);
         b.setFocusable(false);
-        r.addView(b, new LinearLayout.LayoutParams(Ui.dp(this, 32), -2));
-        LinearLayout t = Ui.column(this);
-        boolean bad = l != null && !l.missing.isEmpty();
-        t.addView(Ui.text(this, f, 15, bad ? Ui.WARN : Ui.TEXT));
-        if (bad) t.addView(Ui.text(this, "Not on Android: " + String.join(", ", l.missing), 12, Ui.WARN));
-        else if (l != null && l.error != null) t.addView(Ui.text(this, l.error, 12, Ui.FAINT));
-        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(dots(n.id + "\\" + f, "About " + f, () -> details(n.id, f)), new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        r.addView(b);
+        r.addView(dots(n.id + "\\" + f, "About " + f, () -> details(n.id, f)));
         r.setOnLongClickListener(v -> { details(n.id, f); return true; });
-        list.addView(r);
+        into.addView(r);
     }
 
-    private TextView dots(String tag, String about, Runnable click) {
-        TextView t = Ui.text(this, "⋮", 20, Ui.FAINT);
-        t.setGravity(Gravity.CENTER);
-        t.setBackground(Ui.back(this, 0, 20));
-        t.setFocusable(true);
-        t.setContentDescription(about);
-        t.setTag(tag + "/more");
-        t.setOnClickListener(v -> click.run());
-        return t;
+    private final Looks looks = new Looks(this);
+
+    private View dots(String tag, String about, Runnable click) {
+        ImageView v = Ui.iconButton(this, R.drawable.i_more, about, click);
+        v.setImageTintList(android.content.res.ColorStateList.valueOf(Ui.FAINT));
+        v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        v.setTag(tag + "/more");
+        return v;
     }
 
     /** A folder can be unloaded or deleted as a whole, the skins that came with the app like any other. */
     void folder(Node n) {
         int[] c = count(n);
-        List<String> names = new ArrayList<>();
-        List<Runnable> r = new ArrayList<>();
-        if (c[1] > 0) { names.add("Unload"); r.add(() -> { for (Desktop.Placed p : desk.below(n.id)) desk.remove(p); show(); }); }
-        names.add("Delete");
-        r.add(() -> Ui.sure(this, "Delete " + Desktop.shown(n.id) + " with all its files? This can't be undone.", "Delete", () -> { try { desk.delete(n.id); } catch (IOException e) { Ui.say(this, Ui.why(e)); } read(); }));
-        Ui.sheet(this, n.name, c[0] + (c[0] == 1 ? " skin file" : " skin files") + (c[1] > 0 ? ", " + c[1] + " loaded" : ""), names, r);
+        Ui.Menu m = new Ui.Menu(this).words(c[0] + (c[0] == 1 ? " skin file" : " skin files") + (c[1] > 0 ? ", " + c[1] + " on" : ""));
+        if (c[1] > 0) m.add(R.drawable.i_close, "Unload", () -> { for (Desktop.Placed p : desk.below(n.id)) desk.remove(p); show(); });
+        m.add(R.drawable.i_delete, "Delete", () -> Ui.sure(this, "Delete " + Desktop.shown(n.id) + " with all its files? This can't be undone.", "Delete", () -> { try { desk.delete(n.id); } catch (IOException e) { Ui.say(this, Ui.why(e)); } read(); }));
+        m.show(n.name);
     }
 
     private LinearLayout line(int depth, String tag, Runnable click) {
         LinearLayout r = Ui.row(this);
-        r.setPadding(Ui.dp(this, 6 + 22 * depth), Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4));
-        r.setMinimumHeight(Ui.dp(this, 46));
-        r.setBackground(Ui.back(this, 0, 8));
+        r.setPadding(Ui.dp(this, 6 + 16 * depth), Ui.dp(this, 5), Ui.dp(this, 2), Ui.dp(this, 5));
+        r.setMinimumHeight(Ui.dp(this, 52));
+        r.setBackground(Ui.back(this, 0, 16));
         r.setFocusable(true);
         r.setTag(tag);
         r.setOnClickListener(v -> click.run());
@@ -251,14 +259,11 @@ public final class SkinsActivity extends Activity {
         if (fonts) { b.append("\n\nFonts that aren't here:"); for (Map.Entry<String, String> e : s.standIns().entrySet()) b.append("\n").append(e.getKey()).append(", shown in ").append(e.getValue()); }
         if (s != null && !s.messages().isEmpty()) b.append("\n\nMessages:\n").append(String.join("\n", s.messages()));
 
-        List<String> n = new ArrayList<>();
-        List<Runnable> r = new ArrayList<>();
-        if (fonts) { n.add("Add the font to " + Desktop.suite(config)); r.add(() -> { fontFor = Desktop.suite(id); pick(FONT, ACCESS_FONT); }); }
-        n.add(s != null ? "Unload" : "Load");
-        r.add(() -> { if (s != null) desk.remove(p); else desk.add(id, file); show(); });
-        n.add("Edit");
-        r.add(() -> desk.edit(id, file));
-        Ui.sheet(this, file, b, n, r);
+        Ui.Menu m = new Ui.Menu(this).words(b);
+        if (fonts) m.add(R.drawable.i_add, "Add the font to " + Desktop.suite(config), () -> { fontFor = Desktop.suite(id); pick(FONT, ACCESS_FONT); });
+        m.add(s != null ? R.drawable.i_close : R.drawable.i_check, s != null ? "Unload" : "Load", () -> { if (s != null) desk.remove(p); else desk.add(id, file); show(); });
+        m.add(R.drawable.i_edit, "Edit", () -> desk.edit(id, file));
+        m.show(file);
     }
 
     // ---- the skins folders
@@ -267,14 +272,10 @@ public final class SkinsActivity extends Activity {
 
     /** The one in the app is always there. Others are added and removed, and their files stay as they are. */
     private void folders() {
-        List<String> n = new ArrayList<>();
-        List<Runnable> r = new ArrayList<>();
-        n.add("Add a folder");
-        r.add(() -> { if (Storage.allowed(this)) choose(); else Storage.ask(this, ACCESS_FOLDER); });
-        for (Files in : desk.folders()) if (!in.id.isEmpty()) { n.add("Remove " + where(in)); r.add(() -> remove(in)); }
-        n.add("Read again");
-        r.add(() -> { desk.refreshAll(); read(); });
-        Ui.sheet(this, "Skins folders", "", n, r);
+        Ui.Menu m = new Ui.Menu(this).add(R.drawable.i_add, "Add a folder", () -> { if (Storage.allowed(this)) choose(); else Storage.ask(this, ACCESS_FOLDER); });
+        for (Files in : desk.folders()) if (!in.id.isEmpty()) m.add(R.drawable.i_close, "Remove " + where(in), () -> remove(in));
+        m.add(R.drawable.i_refresh, "Read again", () -> { looks.clear(); desk.refreshAll(); read(); });
+        m.show("Skins folders");
     }
 
     private void remove(Files in) {
@@ -363,16 +364,13 @@ public final class SkinsActivity extends Activity {
         String about = (p.author.isEmpty() ? "" : "By " + p.author) + (p.version.isEmpty() ? "" : (p.author.isEmpty() ? "Version " : ", version ") + p.version);
         if (!about.isEmpty()) all.addView(Ui.text(this, about, 14, Ui.FAINT));
         for (boolean skins : new boolean[]{true, false}) for (String n : new ArrayList<>(skins ? p.skins : p.layouts)) {
-            CheckBox b = new CheckBox(this);
+            CheckBox b = Ui.check(this, "", true);
             boolean there = skins && home.find(Files.ROOT + n).isDirectory();
             b.setText((skins ? n : "Layout: " + n) + (there ? p.replaces() ? " (the old one goes to @Backup)" : " (added to yours)" : ""));
-            b.setChecked(true);
             b.setOnCheckedChangeListener((v, on) -> { Set<String> to = skins ? p.skins : p.layouts; if (on) to.add(n); else to.remove(n); });
             all.addView(b);
         }
-        CheckBox load = new CheckBox(this);
-        load.setText(p.loadLayout.isEmpty() ? "Load the skin" : "Load the layout");
-        load.setChecked(true);
+        CheckBox load = Ui.check(this, p.loadLayout.isEmpty() ? "Load the skin" : "Load the layout", true);
         if (!p.loadLayout.isEmpty() || !p.loadSkins.isEmpty()) all.addView(load);
         if (!p.plugins.isEmpty()) {
             TextView t = Ui.text(this, "Plugins are Windows programs and stay out: " + String.join(", ", p.plugins), 13, Ui.WARN);
@@ -381,13 +379,14 @@ public final class SkinsActivity extends Activity {
         }
         ScrollView s = new ScrollView(this);
         s.addView(all);
-        new AlertDialog.Builder(this).setTitle(p.name.isEmpty() ? "Install skins" : p.name).setView(s).setNegativeButton("Cancel", null)
+        Ui.box(this, p.name.isEmpty() ? "Install skins" : p.name).setView(s).setNegativeButton("Cancel", null)
                 .setPositiveButton("Install", (d, w) -> busy(() -> p.install(home.dir, desk.layoutsDir()), () -> installed(p, home.id, load.isChecked())))
                 .setOnDismissListener(d -> { }).show();
     }
 
     private void installed(Package p, String folder, boolean load) {
         try { p.close(); } catch (IOException e) { /* only a copy */ }
+        looks.clear();
         desk.refreshAll();
         if (load) {
             try {
@@ -407,7 +406,7 @@ public final class SkinsActivity extends Activity {
     private interface Work { void run() throws IOException; }
 
     private void busy(Work w, Runnable done) {
-        AlertDialog d = new AlertDialog.Builder(this).setMessage("One moment").setCancelable(false).show();
+        AlertDialog d = Ui.box(this, "One moment").setCancelable(false).show();
         new Thread(() -> {
             String error = null;
             try { w.run(); } catch (IOException | RuntimeException e) { error = Ui.why(e); }

@@ -75,21 +75,30 @@ public class TvTest {
         assertTrue(m.isShowing() && m != q);
         java.util.ArrayList<View> found = new java.util.ArrayList<>();
         m.getWindow().getDecorView().findViewsWithText(found, "Move", View.FIND_VIEWS_WITH_TEXT);
-        assertTrue("a remote can reach it", found.get(0).isFocusable());
-        found.get(0).performClick();
+        assertTrue("a remote can reach it", ((View) found.get(0).getParent().getParent()).isFocusable());
+        ((View) found.get(0).getParent().getParent()).performClick();
         ShadowLooper.idleMainLooper();
         float x = d.placed.get(1).x;
         key(k, KeyEvent.KEYCODE_DPAD_RIGHT);
         assertTrue(d.placed.get(1).x > x);
         assertTrue(k.back());
 
-        // down past the lowest skin are the buttons, and up from them the skins again
+        // down past the lowest skin are the buttons, left of them the skins again, and left of those the app's places
         java.util.ArrayList<View> b2 = new java.util.ArrayList<>();
-        v.findViewsWithText(b2, "Set", View.FIND_VIEWS_WITH_TEXT);
-        View first = b2.get(0);
-        for (int i = 0; i < 30 && !first.isFocused(); i++) key(k, KeyEvent.KEYCODE_DPAD_DOWN);
-        assertTrue(first.isFocused());
-        assertEquals(k, first.focusSearch(View.FOCUS_UP));
+        v.findViewsWithText(b2, "Layouts", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        ViewGroup tiles = (ViewGroup) b2.get(0).getParent();
+        for (int i = 0; i < 30 && !tiles.hasFocus(); i++) key(k, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertTrue(tiles.hasFocus());
+        assertEquals(k, b2.get(0).focusSearch(View.FOCUS_LEFT));
+        View place = k.focusSearch(View.FOCUS_LEFT);
+        assertNotNull(place);
+        // after a while only the skins are there, as big as the screen
+        assertTrue(k.getWidth() < 1920);
+        k.requestFocus();
+        ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.SECONDS);
+        v.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, 1920, 1080);
+        assertEquals(1920, k.getWidth());
     }
 
     @Test public void settings() throws Exception {
@@ -104,7 +113,7 @@ public class TvTest {
         java.util.List<Object> rows = new java.util.ArrayList<>();
         View f = v.findViewWithTag("User name");
         while (f != null && rows.size() < 50) { assertTrue(f.requestFocus()); rows.add(f.getTag()); f = f.focusSearch(View.FOCUS_DOWN); if (f != null && rows.contains(f.getTag())) break; }
-        assertEquals("[User name, Drives, Fonts folder, Wi-Fi name, Backlight, Music info, Open apps from the wallpaper, Keep the screen on, When the screen turns, Screensaver, Log, Debug mode, Log to a file, Check for updates, Drizzle ]", rows.toString());
+        assertEquals("[User name, Drives, Fonts folder, Start over, Wi-Fi name, Backlight, Music info, Open apps from the wallpaper, Keep the screen on, When the screen turns, Screensaver, Log, Debug mode, Log to a file, Check for updates, Drizzle ]", rows.toString());
         v.findViewWithTag("Backlight").requestFocus();
         Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(b));

@@ -9,16 +9,23 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Build;
 import android.os.Bundle;
-import android.view.WindowInsets;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.List;
 
+import app.drizzle.R;
+
 /** A widget in its real size, where its skins are added, moved and sized like those on the wallpaper. */
 public final class WidgetActivity extends MainActivity {
-    /** Asks the home screen for a new one. Its page opens once it's there. */
-    static void add(Activity a) {
+    private TextView pace;
+
+    /** Asks the home screen for a new one. Its page opens once it's there. False when it can't be asked. */
+    static boolean add(Activity a) {
+        AppWidgetManager m = a.getSystemService(AppWidgetManager.class);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-        a.getSystemService(AppWidgetManager.class).requestPinAppWidget(new ComponentName(a, WidgetProvider.class), null, PendingIntent.getActivity(a, 0, new Intent(a, WidgetActivity.class), flags));
+        return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(a, WidgetProvider.class), null, PendingIntent.getActivity(a, 0, new Intent(a, WidgetActivity.class), flags));
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -30,19 +37,27 @@ public final class WidgetActivity extends MainActivity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED);
     }
 
-    @Override void buttons() {
-        button("Skins", () -> startActivity(desk.page(SkinsActivity.class)));
-        button("Layouts", this::layouts);
-        button("Background", this::background);
-        button("Updates", this::updates);
-        button("Done", this::finish);
+    /** The wallpaper shows between the top and the buttons. */
+    @Override void show(LinearLayout page) {
+        Ui.whole(this);
+        View top = page.getChildAt(0), bottom = page.getChildAt(page.getChildCount() - 1);
+        int t = top.getPaddingTop(), b = bottom.getPaddingBottom();
+        page.setOnApplyWindowInsetsListener((v, i) -> {
+            top.setPadding(top.getPaddingLeft(), t + i.getSystemWindowInsetTop(), top.getPaddingRight(), top.getPaddingBottom());
+            bottom.setPadding(0, 0, 0, b + i.getSystemWindowInsetBottom());
+            page.setPadding(i.getSystemWindowInsetLeft(), 0, i.getSystemWindowInsetRight(), 0);
+            return i;
+        });
+        setContentView(page);
     }
 
-    @Override void insets(WindowInsets i) {
-        view.above = i.getSystemWindowInsetTop() + dp(20);
-        view.below = i.getSystemWindowInsetBottom() + dp(76);
-        view.size();
+    @Override LinearLayout header() {
+        pace = Ui.withIcon(Ui.button(this, "", this::updates), R.drawable.i_clock);
+        name();
+        return Ui.bar(this, "Widget", "", true, pace);
     }
+
+    private void name() { pace.setText(!desk.isWidget() || ((Widget) desk).live ? "Live" : "Once a minute"); }
 
     @Override protected void onResume() {
         if (desk.isWidget()) { ((Widget) desk).fit(); ((Widget) desk).front = this; }
@@ -51,9 +66,9 @@ public final class WidgetActivity extends MainActivity {
 
     @Override protected void onPause() { if (desk.isWidget()) ((Widget) desk).front = null; super.onPause(); }
 
-    private void updates() {
-        if (!desk.isWidget()) return;
-        Widget w = (Widget) desk;
-        Ui.choose(this, "Updates", List.of("Live\nOnce a second", "Once a minute\nUses less battery"), w.live ? 0 : 1, i -> w.live(i == 0));
+    private void updates() { if (desk.isWidget()) pace(this, (Widget) desk, this::name); }
+
+    static void pace(Activity a, Widget w, Runnable then) {
+        Ui.choose(a, "Updates", List.of("Live\nOnce a second", "Once a minute\nUses less battery"), w.live ? 0 : 1, i -> { w.live(i == 0); then.run(); });
     }
 }

@@ -19,7 +19,6 @@ import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -32,7 +31,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 
-import app.drizzle.App;
+import app.drizzle.R;
 import app.drizzle.engine.Log;
 import app.drizzle.engine.Skin;
 
@@ -71,13 +70,14 @@ public final class LogActivity extends Activity {
         super.onCreate(b);
         desk = Desktop.of(this);
         LinearLayout all = Ui.column(this);
-        all.setBackgroundColor(Ui.PANEL);
+        all.setBackgroundColor(Ui.BACK);
         tabs = Ui.row(this);
-        tabs.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 4));
+        tabs.setPadding(Ui.dp(this, 3), Ui.dp(this, 3), Ui.dp(this, 3), Ui.dp(this, 3));
+        tabs.setBackground(Ui.shape(this, Ui.CARD, 21));
         tools = Ui.row(this);
-        tools.setPadding(Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8), Ui.dp(this, 6));
-        filter = new EditText(this);
-        filter.setHint("Filter");
+        tools.setPadding(Ui.dp(this, 11), Ui.dp(this, 2), Ui.dp(this, 11), Ui.dp(this, 10));
+        filter = Ui.field(this, "Filter");
+        filter.setBackground(Ui.back(this, Ui.CARD, 14));
         filter.setSingleLine(true);
         filter.setTextSize(15);
         filter.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -90,17 +90,15 @@ public final class LogActivity extends Activity {
         list.setAdapter(rows);
         list.setDivider(new ColorDrawable(0x14FFFFFF));
         list.setDividerHeight(1);
-        list.setSelector(new ColorDrawable(0x308FB4FF));
+        list.setSelector(new ColorDrawable(0x30A1C6EA));
         list.setOnItemClickListener((p, v, i, id) -> { Runnable r = rows.all.get(i).tap; if (r != null) r.run(); });
-        all.addView(tabs);
-        HorizontalScrollView s = new HorizontalScrollView(this);
-        s.setHorizontalScrollBarEnabled(false);
-        s.addView(tools);
-        all.addView(s);
+        all.addView(Ui.bar(this, "Log", "", true, tabs));
+        all.addView(Ui.strip(this, tools));
         LinearLayout.LayoutParams f = new LinearLayout.LayoutParams(-1, -2);
-        f.setMargins(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+        f.setMargins(Ui.dp(this, 14), 0, Ui.dp(this, 14), Ui.dp(this, 8));
         all.addView(filter, f);
         all.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
+        Ui.whole(this);
         Ui.clear(all);
         setContentView(all);
         list.requestFocus();
@@ -148,56 +146,56 @@ public final class LogActivity extends Activity {
         Object focus = f == null ? null : f.getTag();
         tabs.removeAllViews();
         tools.removeAllViews();
-        add(tabs, (values ? "" : "● ") + "Log", "tab 0", () -> page(false));
-        add(tabs, (values ? "● " : "") + "Skins", "tab 1", () -> page(true));
+        add(tabs, 0, "Log", !values, "tab 0", () -> page(false));
+        add(tabs, 0, "Skins", values, "tab 1", () -> page(true));
         if (values) {
-            add(tools, (skin() == null ? "Select skin" : Desktop.shown(config)) + " ▾", "skin", this::pickSkin);
-            add(tools, "Add watch", "watch", () -> watch(null));
-            add(tools, "Edit", "edit", () -> { Desktop.Placed p = desk.find(config); if (p != null) desk.edit(config, p.file); });
-            add(tools, "Refresh", "refresh", () -> { Skin s = skin(); if (s != null) desk.refresh(s); });
+            add(tools, R.drawable.i_skins, skin() == null ? "Select skin" : Desktop.shown(config), false, "skin", this::pickSkin);
+            add(tools, R.drawable.i_add, "Add watch", false, "watch", () -> watch(null));
+            add(tools, R.drawable.i_edit, "Edit", false, "edit", () -> { Desktop.Placed p = desk.find(config); if (p != null) desk.edit(config, p.file); });
+            add(tools, R.drawable.i_refresh, "Refresh", false, "refresh", () -> { Skin s = skin(); if (s != null) desk.refresh(s); });
         } else {
-            add(tools, "Copy", "copy", () -> copy(report()));
-            add(tools, "Share", "share", () -> share(report()));
-            add(tools, "Type ▾", "type", this::types);
-            add(tools, "Debug mode: " + (desk.log.debug ? "on" : "off"), "debug", () -> { desk.setDebug(!desk.log.debug); bars(); });
-            add(tools, "Log file ▾", "file", this::file);
-            add(tools, "Clear", "clear", () -> { desk.clearLog(); fill(); });
+            add(tools, R.drawable.i_copy, "Copy", false, "copy", () -> copy(report()));
+            add(tools, R.drawable.i_share, "Share", false, "share", () -> share(report()));
+            add(tools, R.drawable.i_filter, "Type", false, "type", this::types);
+            add(tools, R.drawable.i_debug, "Debug mode", desk.log.debug, "debug", () -> { desk.setDebug(!desk.log.debug); bars(); });
+            add(tools, R.drawable.i_log, "Log file", false, "file", this::file);
+            add(tools, R.drawable.i_delete, "Clear", false, "clear", () -> { desk.clearLog(); fill(); });
         }
         for (LinearLayout l : new LinearLayout[]{tabs, tools}) { View v = focus == null ? null : l.findViewWithTag(focus); if (v != null) v.requestFocus(); }
     }
 
-    private void add(LinearLayout to, String name, String tag, Runnable r) {
-        TextView t = Ui.button(this, name, r);
+    private void add(LinearLayout to, int icon, String name, boolean on, String tag, Runnable r) {
+        TextView t = Ui.chip(this, name, on, r);
+        if (icon != 0) Ui.withIcon(t, icon); else if (!on) t.setBackground(Ui.back(this, 0, 18));
         t.setTag(tag);
-        to.addView(t, Ui.gap(this, -2, -2, 0, 2));
+        to.addView(t, Ui.gap(this, -2, -2, 0, icon == 0 ? 0 : 3));
     }
 
     // ---- the log
 
-    private static int color(Log.Level l) { return l == Log.Level.ERROR ? 0xFFFF7A70 : l == Log.Level.WARNING ? Ui.WARN : l == Log.Level.NOTICE ? Ui.ACCENT : Ui.FAINT; }
+    private static int color(Log.Level l) { return l == Log.Level.ERROR ? Ui.BAD : l == Log.Level.WARNING ? Ui.WARN : l == Log.Level.NOTICE ? Ui.ACCENT : Ui.FAINT; }
 
     private void types() {
         Log.Level[] all = Log.Level.values();
         String[] names = new String[all.length];
         boolean[] on = new boolean[all.length];
         for (int i = 0; i < all.length; i++) { names[i] = all[i].shown; on[i] = levels.contains(all[i]); }
-        new AlertDialog.Builder(this).setTitle("Type").setMultiChoiceItems(names, on, (d, i, is) -> { if (is) levels.add(all[i]); else levels.remove(all[i]); fill(); }).setPositiveButton("Done", null).show();
+        Ui.box(this, "Type").setMultiChoiceItems(names, on, (d, i, is) -> { if (is) levels.add(all[i]); else levels.remove(all[i]); fill(); }).setPositiveButton("Done", null).show();
     }
 
     private void file() {
-        List<String> n = new ArrayList<>();
-        List<Runnable> r = new ArrayList<>();
-        n.add(desk.log.toFile() ? "Stop logging" : "Start logging"); r.add(() -> desk.setLogFile(!desk.log.toFile()));
+        Ui.Menu m = new Ui.Menu(this).words(desk.log.toFile() ? "Logging to Drizzle.log" : "");
+        m.add(desk.log.toFile() ? R.drawable.i_close : R.drawable.i_check, desk.log.toFile() ? "Stop logging" : "Start logging", () -> desk.setLogFile(!desk.log.toFile()));
         if (desk.log.hasFile()) {
-            n.add("Show log file"); r.add(() -> { String t = fileText(20_000); if (t != null) new AlertDialog.Builder(this).setTitle("Drizzle.log").setMessage(t).setPositiveButton("Close", null).show(); });
-            n.add("Share log file"); r.add(() -> { String t = fileText(MOST); if (t != null) share(t); });
-            n.add("Save a copy"); r.add(() -> {
+            m.add(R.drawable.i_log, "Show log file", () -> { String t = fileText(20_000); if (t != null) Ui.box(this, "Drizzle.log").setView(Ui.pad(this, Ui.words(this, t))).setPositiveButton("Close", null).show(); });
+            m.add(R.drawable.i_share, "Share log file", () -> { String t = fileText(MOST); if (t != null) share(t); });
+            m.add(R.drawable.i_install, "Save a copy", () -> {
                 try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(Intent.EXTRA_TITLE, "Drizzle log.txt"), SAVE); }
                 catch (RuntimeException e) { Ui.say(this, "This device has no file picker"); }
             });
-            n.add("Delete log file"); r.add(() -> Ui.sure(this, "Delete the log file?", "Delete", () -> { desk.log.deleteFile(); desk.setLogFile(false); }));
+            m.add(R.drawable.i_delete, "Delete log file", () -> Ui.sure(this, "Delete the log file?", "Delete", () -> { desk.log.deleteFile(); desk.setLogFile(false); }));
         }
-        Ui.sheet(this, "Log file", desk.log.toFile() ? "Logging to Drizzle.log" : "", n, r);
+        m.show("Log file");
     }
 
     private String fileText(int most) { try { return desk.log.fileText(most); } catch (IOException e) { Ui.say(this, Ui.why(e)); return null; } }
@@ -238,17 +236,14 @@ public final class LogActivity extends Activity {
     }
 
     private void watch(Watch old) {
-        EditText e = new EditText(this);
+        EditText e = Ui.field(this, "#Variable# [Measure]");
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        e.setHint("#Variable# [Measure]");
-        CheckBox f = new CheckBox(this);
-        f.setText("Formula");
+        CheckBox f = Ui.check(this, "Formula", false);
         if (old != null) { e.setText(old.text); f.setChecked(old.formula); }
         LinearLayout l = Ui.column(this);
-        l.setPadding(Ui.dp(this, 20), Ui.dp(this, 8), Ui.dp(this, 20), 0);
         l.addView(e);
         l.addView(f);
-        AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle(old == null ? "Add watch" : "Edit watch").setView(l).setNegativeButton("Cancel", null).setPositiveButton(old == null ? "Add" : "Save", (x, w) -> {
+        AlertDialog.Builder d = Ui.box(this, old == null ? "Add watch" : "Edit watch").setView(Ui.pad(this, l)).setNegativeButton("Cancel", null).setPositiveButton(old == null ? "Add" : "Save", (x, w) -> {
             if (e.length() == 0) return;
             Watch n = old == null ? new Watch() : old;
             n.text = e.getText().toString();
@@ -285,7 +280,7 @@ public final class LogActivity extends Activity {
                 r.color = color(e.level);
                 r.right = Log.clock(e.time) + (e.source.isEmpty() ? "" : "  " + e.source);
                 r.text = e.message.replace("\t", "    ");
-                r.tap = () -> new AlertDialog.Builder(this).setTitle(e.level.shown).setMessage(Log.clock(e.time) + "\n" + (e.source.isEmpty() ? "" : e.source + "\n") + "\n" + e.message).setPositiveButton("Copy", (d, w) -> copy(e.toString())).setNegativeButton("Close", null).show();
+                r.tap = () -> Ui.box(this, e.level.shown).setView(Ui.pad(this, Ui.words(this, Log.clock(e.time) + "\n" + (e.source.isEmpty() ? "" : e.source + "\n") + "\n" + e.message))).setPositiveButton("Copy", (d, w) -> copy(e.toString())).setNegativeButton("Close", null).show();
                 to.add(r);
             }
             if (to.isEmpty()) { Row r = new Row(); r.text = "Nothing logged"; r.color = Ui.FAINT; to.add(r); }
@@ -328,13 +323,12 @@ public final class LogActivity extends Activity {
     }
 
     private void value(Skin.Value v) {
-        List<String> n = new ArrayList<>();
-        List<Runnable> r = new ArrayList<>();
         boolean measure = !v.number.isEmpty();
-        n.add(measure ? "Copy text" : "Copy value"); r.add(() -> copy(v.text));
-        if (measure) { n.add("Copy number"); r.add(() -> copy(v.number)); }
-        n.add("Copy name"); r.add(() -> copy(measure ? "[" + v.name + "]" : "#" + v.name + "#"));
-        Ui.sheet(this, v.name, (measure ? "Number: " + v.number + "\nText: " : "") + v.text + (v.more.isEmpty() ? "" : "\n" + v.more), n, r);
+        Ui.Menu m = new Ui.Menu(this).words((measure ? "Number: " + v.number + "\nText: " : "") + v.text + (v.more.isEmpty() ? "" : "\n" + v.more));
+        m.add(R.drawable.i_copy, measure ? "Copy text" : "Copy value", () -> copy(v.text));
+        if (measure) m.add(R.drawable.i_copy, "Copy number", () -> copy(v.number));
+        m.add(R.drawable.i_copy, "Copy name", () -> copy(measure ? "[" + v.name + "]" : "#" + v.name + "#"));
+        m.show(v.name);
     }
 
     private final class Rows extends BaseAdapter {
@@ -349,7 +343,7 @@ public final class LogActivity extends Activity {
             LinearLayout l = (LinearLayout) old;
             if (l == null) {
                 l = Ui.column(LogActivity.this);
-                l.setPadding(Ui.dp(LogActivity.this, 14), Ui.dp(LogActivity.this, 7), Ui.dp(LogActivity.this, 14), Ui.dp(LogActivity.this, 7));
+                l.setPadding(Ui.dp(LogActivity.this, 20), Ui.dp(LogActivity.this, 10), Ui.dp(LogActivity.this, 20), Ui.dp(LogActivity.this, 10));
                 LinearLayout top = new LinearLayout(LogActivity.this);
                 top.addView(Ui.text(LogActivity.this, "", 12, Ui.TEXT));
                 TextView right = Ui.text(LogActivity.this, "", 12, Ui.FAINT);
@@ -357,6 +351,7 @@ public final class LogActivity extends Activity {
                 top.addView(right, new LinearLayout.LayoutParams(0, -2, 1));
                 l.addView(top);
                 TextView text = Ui.text(LogActivity.this, "", 14, Ui.TEXT);
+                text.setPadding(0, Ui.dp(LogActivity.this, 3), 0, 0);
                 text.setMaxLines(6);
                 text.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 l.addView(text);

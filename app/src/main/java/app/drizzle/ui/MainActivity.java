@@ -2,21 +2,19 @@
 package app.drizzle.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.WallpaperInfo;
 import android.app.WallpaperManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -24,17 +22,25 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.drizzle.R;
 
-/** Shows the wallpaper as it will look, with a few buttons to change it. */
+
+/**
+ * The wallpaper as it will look, a little smaller, with its skins to move and size in it, and below it what else there is to do.
+ * On a TV everything but the skins leaves after a while.
+ */
 public class MainActivity extends Activity implements DeskView.Menu {
     Desktop desk;
     DeskView view;
-    private FrameLayout all;
-    LinearLayout bar;
-    private HorizontalScrollView row;
+    private LinearLayout page;
+    private View header, nav;
+    private FrameLayout stage;
+    /** The tiles, or the background's settings in their place. */
+    private FrameLayout tools;
+    private LinearLayout tiles;
     private TextView set, update;
     private BackgroundPanel panel;
-    private boolean tv, asking;
+    private boolean tv, asking, resting;
     private final Runnable rest = this::rest;
     private Updates updates;
 
@@ -42,83 +48,115 @@ public class MainActivity extends Activity implements DeskView.Menu {
         super.onCreate(b);
         desk = Desktop.of(this);
         updates = new Updates(this, desk.root, this::showUpdate);
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-        tv = getPackageManager().hasSystemFeature("android.software.leanback");
-        all = new FrameLayout(this);
+        tv = Ui.tv(this);
         view = new DeskView(this, desk, this);
         view.setId(View.generateViewId());
-        all.addView(view);
-        bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER);
-        buttons();
-        row = new HorizontalScrollView(this);
-        row.setFillViewport(true);
-        row.setHorizontalScrollBarEnabled(false);
-        row.addView(bar);
-        all.addView(row, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        bar.setOnApplyWindowInsetsListener((v, i) -> { v.setPadding(0, dp(8), 0, dp(12) + i.getSystemWindowInsetBottom()); insets(i); return i; });
-        setContentView(all);
-        if (tv) bar.requestFocus();
+        build();
     }
 
-    void insets(android.view.WindowInsets i) { }
+    private void build() {
+        boolean wide = Ui.wide(this);
+        if (view.getParent() != null) ((ViewGroup) view.getParent()).removeView(view);
+        header = header();
+        header.setBackgroundColor(Ui.BACK);
+        stage = new FrameLayout(this);
+        int m = dp(desk.isWidget() ? 0 : 12);
+        stage.setPadding(m, desk.isWidget() ? 0 : dp(2), m, desk.isWidget() ? 0 : dp(wide ? 14 : 8));
+        stage.addView(view);
+        tiles = new LinearLayout(this);
+        tiles.setOrientation(wide ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        tile(R.drawable.i_skins, "Skins", () -> startActivity(desk.page(SkinsActivity.class)));
+        tile(R.drawable.i_layouts, "Layouts", this::layouts);
+        tile(R.drawable.i_background, "Background", this::background);
+        tools = new FrameLayout(this);
+        tools.setBackgroundColor(Ui.BACK);
+        tools.addView(tiles, new FrameLayout.LayoutParams(-1, -2, wide ? Gravity.CENTER : Gravity.TOP));
+        tiles.setPadding(dp(wide ? 6 : 11), dp(6), dp(wide ? 14 : 11), dp(6));
+        page = Ui.column(this);
+        page.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        if (wide) {
+            LinearLayout both = new LinearLayout(this);
+            both.addView(stage, new LinearLayout.LayoutParams(0, -1, 1));
+            both.addView(tools, new LinearLayout.LayoutParams(-2, -1));
+            tiles.getLayoutParams().width = dp(140);
+            page.addView(both, new LinearLayout.LayoutParams(-1, 0, 1));
+        } else {
+            page.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
+            page.addView(tools, new LinearLayout.LayoutParams(-1, -2));
+        }
+        show(page);
+        if (panel != null) place();
+        if (tv && !resting) tiles.requestFocus();
+        chrome(!resting);
+    }
 
-    /** What is at the bottom. */
-    void buttons() {
-        set = button(wallpapers() ? "Set wallpaper" : "Set screensaver", () -> { if (wallpapers()) setWallpaper(); else Saver.set(this, desk); });
-        button("Skins", () -> startActivity(desk.page(SkinsActivity.class)));
-        button("Layouts", this::layouts);
-        button("Background", this::background);
-        button("More", this::more);
-        update = button("Update", () -> updates.go());
+    /** With the app's places around it. */
+    void show(LinearLayout page) { nav = Nav.with(this, page); }
+
+    LinearLayout header() {
+        set = Ui.primary(this, "Set " + (wallpapers(this) ? "wallpaper" : "screensaver"), () -> { if (wallpapers(this)) setWallpaper(); else Saver.set(this, desk); });
+        update = Ui.button(this, "Update", () -> updates.go());
+        return Ui.bar(this, wallpapers(this) ? "Wallpaper" : "Screensaver", "", false, update, set);
+    }
+
+    private void tile(int icon, String name, Runnable r) {
+        boolean wide = tiles.getOrientation() == LinearLayout.VERTICAL;
+        LinearLayout.LayoutParams p = wide ? new LinearLayout.LayoutParams(-1, dp(76)) : new LinearLayout.LayoutParams(0, -2, 1);
+        if (wide) p.setMargins(0, dp(4), 0, dp(4)); else p.setMargins(dp(4), 0, dp(4), 0);
+        tiles.addView(Ui.tile(this, icon, name, r), p);
     }
 
     int dp(float v) { return Ui.dp(this, v); }
 
-    TextView button(String s, Runnable r) {
-        TextView t = Ui.button(this, s, r);
-        t.setNextFocusUpId(view.getId());
-        bar.addView(t, Ui.gap(this, -2, -2, 0, 2));
-        return t;
-    }
-
     /** Many TVs have no live wallpapers, but a screensaver. */
-    private boolean wallpapers() { return getPackageManager().hasSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER) || !tv; }
+    static boolean wallpapers(android.content.Context c) { return c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LIVE_WALLPAPER) || !Ui.tv(c); }
 
     @Override protected void onResume() {
         super.onResume();
         desk.show(view);
         view.size();
         view.invalidate();
-        if (set != null) set.setVisibility(wallpapers() && isSet() ? View.GONE : View.VISIBLE);
         if (desk.root.prefs.getBoolean("stayOn", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         view.post(this::askSize);
         awake();
-        if (update == null) return;
+        if (set == null) return;
         showUpdate();
         updates.daily();
     }
 
-    private void showUpdate() { update.setVisibility(Updates.found == null ? View.GONE : View.VISIBLE); }
+    private void showUpdate() {
+        if (set == null) return;
+        set.setVisibility(wallpapers(this) && isSet() ? View.GONE : View.VISIBLE);
+        update.setVisibility(Updates.found == null ? View.GONE : View.VISIBLE);
+    }
 
     @Override protected void onPause() { desk.gone(view); view.removeCallbacks(rest); super.onPause(); }
 
-    @Override public void below() { bar.requestFocus(); }
-    @Override public void moving(boolean on) { if (panel == null) row.animate().alpha(on ? 0 : 1).setDuration(150); }
+    @Override public void below() { tiles.requestFocus(); }
+    @Override public void moving(boolean on) { }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration k) { super.onConfigurationChanged(k); build(); showUpdate(); }
 
     // ---- a TV shows only the skins after a while
 
+    private void chrome(boolean on) {
+        resting = !on;
+        header.setVisibility(on ? View.VISIBLE : View.GONE);
+        tools.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (nav != null) nav.setVisibility(on && panel == null ? View.VISIBLE : View.GONE);
+        if (!desk.isWidget() && tv) { int m = on ? dp(12) : 0; stage.setPadding(m, 0, m, on ? dp(14) : 0); }
+    }
+
     private void awake() {
         view.removeCallbacks(rest);
-        if (row.getVisibility() != View.VISIBLE && panel == null) { row.setVisibility(View.VISIBLE); if (tv) bar.requestFocus(); }
+        if (resting && panel == null) { chrome(true); if (tv) tiles.requestFocus(); }
         if (tv) view.postDelayed(rest, 15000);
     }
 
-    private void rest() { if (panel == null && view.quiet()) { row.setVisibility(View.GONE); view.requestFocus(); view.unmark(); } }
+    private void rest() { if (panel == null && view.quiet()) { chrome(false); view.requestFocus(); view.unmark(); } }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        boolean asleep = row.getVisibility() != View.VISIBLE && panel == null;
+        boolean asleep = resting && panel == null;
         awake();
         return asleep && e.getKeyCode() != KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(e);
     }
@@ -135,8 +173,8 @@ public class MainActivity extends Activity implements DeskView.Menu {
         int fit = Math.round(desk.fitZoom(suite)), wide = 0;
         for (Desktop.Placed p : desk.placed) if (Desktop.suite(p.id()).equalsIgnoreCase(suite)) wide = Math.max(wide, p.width());
         int[] zoom = {100};
-        new AlertDialog.Builder(this).setTitle("Size of " + Desktop.shown(suite))
-                .setMessage("It is " + wide + " pixels wide and this " + desk.place() + " " + desk.width + ".")
+        Ui.box(this, "Size of " + Desktop.shown(suite))
+                .setView(Ui.pad(this, Ui.words(this, "It is " + wide + " pixels wide and this " + desk.place() + " " + desk.width + ".")))
                 .setPositiveButton("Fit this " + desk.place() + ", " + fit + "%", (d, w) -> zoom[0] = fit)
                 .setNegativeButton("Its own pixels, 100%", null)
                 .setOnDismissListener(d -> {
@@ -149,11 +187,14 @@ public class MainActivity extends Activity implements DeskView.Menu {
     /** Once, when a skin shows what is playing. */
     private void askMusic() {
         String skin = desk.wantsMusic;
-        if (asking || isFinishing() || skin == null || desk.root.prefs.getBoolean("musicAsked", false) || desk.phone.music().allowed()) return;
+        if (asking || isFinishing() || skin == null || desk.phone.music().allowed()) return;
+        int asked = desk.root.prefs.getInt("music", desk.root.prefs.getBoolean("musicAsked", false) ? 2 : 0);
+        if (asked > 1) return;
         asking = true;
-        new AlertDialog.Builder(this).setTitle("Music info").setMessage(skin + " shows what is playing. Android gives that only to apps with notification access. Drizzle doesn't read your notifications.")
-                .setPositiveButton("Allow", (d, w) -> app.drizzle.phone.AndroidMusic.ask(this)).setNegativeButton("Not now", null)
-                .setOnDismissListener(d -> { asking = false; desk.root.prefs.edit().putBoolean("musicAsked", true).apply(); }).show();
+        // the second time is right after Android's page, when nothing came of it
+        desk.root.prefs.edit().putInt("music", asked == 0 ? 2 : 3).apply();
+        if (asked == 1) { if (android.os.Build.VERSION.SDK_INT < 33) asking = false; else Music.blocked(this, () -> asking = false); return; }
+        Music.ask(this, skin.substring(skin.lastIndexOf('\\') + 1), () -> asking = false);
     }
 
     private void size(Desktop.Placed p) {
@@ -189,28 +230,26 @@ public class MainActivity extends Activity implements DeskView.Menu {
     // ---- layouts
 
     void layouts() {
-        List<String> n = new ArrayList<>();
-        List<Runnable> r = new ArrayList<>();
-        n.add("Save as a new layout"); r.add(() -> Ui.ask(this, "Name", "", s -> saveLayout(s, false)));
-        n.add("New empty layout"); r.add(() -> Ui.ask(this, "Name", "", this::emptyLayout));
-        for (String l : desk.layouts.names()) { n.add(l); r.add(() -> layout(l)); }
-        if (desk.layouts.hasBackup()) { n.add("Back to before the last layout"); r.add(() -> loadLayout(desk.layouts.backup)); }
-        Ui.sheet(this, "Layouts", "", n, r);
+        Ui.Menu m = new Ui.Menu(this).add(R.drawable.i_add, "Save as a new layout", () -> Ui.ask(this, "Name", "", s -> saveLayout(s, false)))
+                .add(R.drawable.i_close, "New empty layout", () -> Ui.ask(this, "Name", "", this::emptyLayout));
+        if (desk.layouts.hasBackup()) m.add(R.drawable.i_undo, "Back to before the last layout", () -> loadLayout(desk.layouts.backup));
+        List<String> all = desk.layouts.names();
+        if (!all.isEmpty()) m.line();
+        for (String l : all) m.add(R.drawable.i_layouts, l, () -> layout(l));
+        m.show("Layouts");
     }
 
     private void layout(String l) {
-        Ui.sheet(this, l, "", List.of("Load", "Save over it", "Rename", "Delete"), List.of(() -> loadLayout(l), () -> saveLayout(l, true),
-                () -> Ui.ask(this, "Name", l, s -> { String wrong = Layouts.wrong(s); if (wrong != null) { say(wrong); return; } try { desk.layouts.rename(l, s); } catch (IOException e) { say(Ui.why(e)); } }),
-                () -> Ui.sure(this, "Delete the layout " + l + "?", "Delete", () -> desk.layouts.delete(l))));
+        new Ui.Menu(this).add(R.drawable.i_check, "Load", () -> loadLayout(l)).add(R.drawable.i_install, "Save over it", () -> saveLayout(l, true))
+                .add(R.drawable.i_edit, "Rename", () -> Ui.ask(this, "Name", l, s -> { String wrong = Layouts.wrong(s); if (wrong != null) { say(wrong); return; } try { desk.layouts.rename(l, s); } catch (IOException e) { say(Ui.why(e)); } }))
+                .add(R.drawable.i_delete, "Delete", () -> Ui.sure(this, "Delete the layout " + l + "?", "Delete", () -> desk.layouts.delete(l))).show(l);
     }
 
     private void saveLayout(String name, boolean over) {
         String wrong = Layouts.wrong(name);
         if (wrong != null) { say(wrong); return; }
         for (String l : desk.layouts.names()) if (!over && l.equalsIgnoreCase(name)) { Ui.sure(this, "Replace the layout " + l + "?", "Replace", () -> saveLayout(l, true)); return; }
-        new AlertDialog.Builder(this).setTitle(name).setItems(new String[]{"Skins and background", "Skins only"}, (d, i) -> {
-            try { desk.layouts.save(name, i == 0); say("Saved"); } catch (IOException e) { say(Ui.why(e)); }
-        }).show();
+        Ui.list(this, name, List.of("Skins and background", "Skins only"), i -> { try { desk.layouts.save(name, i == 0); say("Saved"); } catch (IOException e) { say(Ui.why(e)); } });
     }
 
     /** Nothing on the screen but the background, under a name. What was there can be brought back. */
@@ -227,66 +266,51 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     /** Hold a skin: its own menu first, then the rest. */
     @Override public void open(Desktop.Placed p) {
-        List<String> names = new ArrayList<>();
-        List<Runnable> what = new ArrayList<>();
-        List<String> skins = new ArrayList<>();
-        List<Runnable> skinDoes = new ArrayList<>();
-        if (p.skin != null) for (String[] m : p.skin.menu()) {
-            boolean line = m[0].replace("-", "").isEmpty();
-            // no line at the top, and never two of them
-            if (line ? skins.isEmpty() || skins.get(skins.size() - 1).equals("-") : m[1].isEmpty()) continue;
-            skins.add(line ? "-" : m[0]);
-            skinDoes.add(() -> { if (p.skin != null) p.skin.run(m[1], null); });
+        Ui.Menu m = new Ui.Menu(this);
+        List<String[]> own = new ArrayList<>();
+        // no line at the top or the end, and never two of them
+        if (p.skin != null) for (String[] k : p.skin.menu()) {
+            boolean line = k[0].replace("-", "").isEmpty();
+            if (line ? !own.isEmpty() && own.get(own.size() - 1) != null : !k[1].isEmpty()) own.add(line ? null : k);
         }
-        if (!skins.isEmpty() && skins.get(skins.size() - 1).equals("-")) { skins.remove(skins.size() - 1); skinDoes.remove(skinDoes.size() - 1); }
-        String[] parts = p.config.split("\\\\");
-        for (String f : desk.variants(p.id())) if (!f.equalsIgnoreCase(p.file)) { names.add("Switch to " + noExt(f)); what.add(() -> desk.add(p.id(), f)); }
+        if (!own.isEmpty() && own.get(own.size() - 1) == null) own.remove(own.size() - 1);
+        if (!own.isEmpty()) {
+            m.box("Skin");
+            for (String[] k : own) if (k == null) m.line(); else m.add(0, k[0], () -> { if (p.skin != null) p.skin.run(k[1], null); });
+            m.unbox("App");
+        }
+        for (String f : desk.variants(p.id())) if (!f.equalsIgnoreCase(p.file)) m.add(R.drawable.i_swap, "Switch to " + noExt(f), () -> desk.add(p.id(), f));
         if (view.byKeys()) {      // what fingers do otherwise
-            names.add("Move"); what.add(() -> view.startMove(p));
+            m.add(R.drawable.i_move, "Move", () -> view.startMove(p));
             if (p.skin != null) {
-                names.add("Click"); what.add(() -> desk.tap((p.x + p.shownWidth() / desk.width / 2) * desk.width, p.y * desk.height + p.shownHeight() / 2));
-                if (p.skin.scrolls()) for (int side = 0; side < 2; side++) { int k = side; names.add(k == 0 ? "Scroll up" : "Scroll down"); what.add(() -> { desk.tap(p.x * desk.width + p.shownWidth() * (k == 0 ? 0.95f : 0.05f), p.y * desk.height + p.shownHeight() / 2); view.post(() -> open(p)); }); }
+                m.add(R.drawable.i_tap, "Click", () -> desk.tap((p.x + p.shownWidth() / desk.width / 2) * desk.width, p.y * desk.height + p.shownHeight() / 2));
+                if (p.skin.scrolls()) for (int side = 0; side < 2; side++) { int k = side; m.add(R.drawable.i_move, k == 0 ? "Scroll up" : "Scroll down", () -> { desk.tap(p.x * desk.width + p.shownWidth() * (k == 0 ? 0.95f : 0.05f), p.y * desk.height + p.shownHeight() / 2); view.post(() -> open(p)); }); }
             }
         }
-        names.add("Size: " + Math.round(p.zoom) + "%");
-        what.add(() -> size(p));
-        names.add("Edit " + p.file);
-        what.add(() -> { if (p.skin != null) desk.run(p.skin, app.drizzle.engine.Files.ROOT + p.config + "\\" + p.file, ""); });
-        if (p.skin != null) { names.add("Debug"); what.add(() -> desk.about("Skin", p.skin)); }
-        names.add("Refresh");
-        what.add(desk::refreshAll);
-        names.add("Unload");
-        what.add(() -> desk.remove(p));
-        Ui.menu(this, parts[parts.length - 1], skins, skinDoes, names, what);
+        m.add(R.drawable.i_size, "Size: " + Math.round(p.zoom) + "%", () -> size(p));
+        m.add(R.drawable.i_edit, "Edit " + p.file, () -> { if (p.skin != null) desk.run(p.skin, app.drizzle.engine.Files.ROOT + p.config + "\\" + p.file, ""); });
+        if (p.skin != null) m.add(R.drawable.i_debug, "Debug", () -> desk.about("Skin", p.skin));
+        m.add(R.drawable.i_refresh, "Refresh", desk::refreshAll);
+        m.add(R.drawable.i_close, "Unload", () -> desk.remove(p));
+        m.show(p.config.substring(p.config.lastIndexOf('\\') + 1));
     }
 
     // ---- background
 
-    private int panelWidth() { return dp(Math.min(560, getResources().getConfiguration().screenWidthDp - 12)); }
-
-    @Override public void onConfigurationChanged(android.content.res.Configuration k) {
-        super.onConfigurationChanged(k);
-        if (panel != null) { panel.view.getLayoutParams().width = panelWidth(); panel.view.requestLayout(); }
-    }
-
+    /** Its settings take the place of the tiles, so that all of the screen stays in view above them. */
     void background() {
         if (panel != null) return;
-        row.setVisibility(View.GONE);
-        panel = new BackgroundPanel(this, desk, () -> { all.removeView(panel.view); panel = null; row.setVisibility(View.VISIBLE); awake(); });
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(panelWidth(), -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        p.bottomMargin = bar.getPaddingBottom();
-        all.addView(panel.view, p);
+        panel = new BackgroundPanel(this, desk, () -> { tools.removeView(panel.view); panel = null; tiles.setVisibility(View.VISIBLE); chrome(true); awake(); });
+        place();
         view.post(() -> { if (panel != null) panel.focus(); });      // once it has a size
     }
 
-    // ---- more
-
-    private void more() {
-        List<String> n = List.of("Settings", "Log", "Start over");
-        List<Runnable> r = List.of(() -> startActivity(new Intent(this, SettingsActivity.class)),
-                () -> desk.about("Log", null),
-                () -> Ui.sure(this, "Unload all skins and load the default ones? Default files that are missing come back.", "Start over", () -> { try { desk.layouts.save(Layouts.BACKUP, true); desk.startOver(); } catch (IOException e) { say(Ui.why(e)); return; } askSize(); }));
-        Ui.list(this, "More", n, i -> r.get(i).run());
+    private void place() {
+        if (panel.view.getParent() != null) ((ViewGroup) panel.view.getParent()).removeView(panel.view);
+        tiles.setVisibility(View.GONE);
+        boolean wide = Ui.wide(this);
+        tools.addView(panel.view, new FrameLayout.LayoutParams(wide ? dp(380) : -1, wide ? -1 : -2));
+        chrome(true);
     }
 
     // ---- files

@@ -20,6 +20,7 @@ import android.view.WindowManager;
 /**
  * The same skins as on the wallpaper, which can be moved here: drag one, pinch one to change its size, hold one for its menu.
  * With a remote, the arrows go from skin to skin and OK opens the menu.
+ * The one touched last has a dot at its corner to change its size.
  * A widget shows in its real size on the home screen's wallpaper, with what is outside of it faint.
  */
 final class DeskView extends View implements Desktop.Screen {
@@ -29,7 +30,7 @@ final class DeskView extends View implements Desktop.Screen {
     private final Menu menu;
     private final ScaleGestureDetector pinch;
     private Desktop.Placed held;
-    private float downX, downY, startX, startY;
+    private float downX, downY, startX, startY, startZoom;
     private boolean moved, pinched, longDone;
     private Float lineX, lineY;
     private final int slop;
@@ -47,7 +48,7 @@ final class DeskView extends View implements Desktop.Screen {
                 one = held != null ? held : desk.at(d.getFocusX(), d.getFocusY());
                 pinched = true;
                 stop();
-                if (one != null) zoom = one.zoom;
+                if (one != null) { zoom = one.zoom; chosen = one; }
                 return one != null;
             }
             @Override public boolean onScale(ScaleGestureDetector d) { desk.setZoom(one, zoom = Desktop.limit(zoom * d.getScaleFactor())); return true; }
@@ -61,45 +62,50 @@ final class DeskView extends View implements Desktop.Screen {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { size(); }
 
-    /** In split screen the whole screen shows smaller, as the wallpaper will have it. */
+    /** The whole screen or widget, as much smaller as it has to be to fit into this view. */
     private final Matrix shown = new Matrix(), back = new Matrix();
+    private float scale = 1;
+
+    /** The screen as the wallpaper has it. */
+    private Point screen() {
+        if (!(getContext() instanceof Activity)) return new Point(getWidth(), getHeight());       // the screensaver, which has all of it
+        Point all = new Point();
+        WindowManager m = getContext().getSystemService(WindowManager.class);
+        if (Build.VERSION.SDK_INT >= 30) { Rect r = m.getMaximumWindowMetrics().getBounds(); all.set(r.width(), r.height()); } else m.getDefaultDisplay().getRealSize(all);
+        return all;
+    }
 
     void size() {
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
-        if (desk.isWidget()) { widget(w, h); return; }
-        Point all = new Point(w, h);
-        if (getContext() instanceof Activity && ((Activity) getContext()).isInMultiWindowMode()) {
-            WindowManager m = getContext().getSystemService(WindowManager.class);
-            if (Build.VERSION.SDK_INT >= 30) { Rect r = m.getMaximumWindowMetrics().getBounds(); all.set(r.width(), r.height()); } else m.getDefaultDisplay().getRealSize(all);
+        Point all = desk.isWidget() ? new Point(desk.width, desk.height) : screen();
+        int side = desk.isWidget() ? Ui.dp(this, 14) : 0;
+        scale = Math.min(1, Math.min((w - 2 * side) / (float) all.x, (h - 2 * side) / (float) all.y));
+        // a widget as wide as the screen shows in its real size, without a margin
+        if (desk.isWidget() && all.x <= w && all.y <= h) scale = 1;
+        float left = Math.round((w - all.x * scale) / 2), top = Math.round((h - all.y * scale) / 2);
+        shown.setScale(scale, scale);
+        shown.postTranslate(left, top);
+        shown.invert(back);
+        if (!desk.isWidget()) {
+            Rect r = new Rect((int) left, (int) top, Math.round(left + all.x * scale), Math.round(top + all.y * scale));
+            float round = scale < 1 ? Ui.dp(this, 22) : 0;
+            setOutlineProvider(new android.view.ViewOutlineProvider() { @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(r, round); } });
+            setClipToOutline(round > 0);
+            desk.size(all.x, all.y);
         }
-        float s = Math.min(1, Math.min(w / (float) all.x, h / (float) all.y));
-        shown.setScale(s, s);
-        shown.postTranslate((w - all.x * s) / 2, (h - all.y * s) / 2);
-        shown.invert(back);
-        desk.size(all.x, all.y);
-    }
-
-    /** Above and below the widget: the status bar with some room, and the buttons. */
-    int above, below;
-
-    private void widget(int w, int h) {
-        int side = Ui.dp(this, 12);
-        float s = Math.min(1, Math.min((w - 2 * side) / (float) desk.width, Math.max(1, h - above - below) / (float) desk.height));
-        // as wide as the screen is fine, only not wider
-        if (desk.width <= w && desk.height <= h - above - below) s = 1;
-        shown.setScale(s, s);
-        shown.postTranslate(Math.round((w - desk.width * s) / 2), above);
-        shown.invert(back);
         invalidate();
     }
+
+    /** So many of the view's dps on the canvas, which may be smaller. */
+    private float dp(float v) { return Ui.dp(this, 100) * v / 100 / scale; }
 
     private void drawWidget(Canvas c) {
         boolean out = false;
         for (Desktop.Placed p : desk.shown()) { float x = p.x * desk.width, y = p.y * desk.height; out |= x < 0 || y < 0 || x + p.shownWidth() > desk.width + 1 || y + p.shownHeight() > desk.height + 1; }
         c.save();
         c.clipOutRect(0, 0, desk.width, desk.height);
-        c.drawColor(0xB0000000);
+        c.drawColor(0xA0000000);
         if (out) { int k = c.saveLayerAlpha(null, 90); desk.skins(c); c.restoreToCount(k); }
         c.restore();
         c.save();
@@ -109,13 +115,13 @@ final class DeskView extends View implements Desktop.Screen {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(0xB0FFFFFF);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(Ui.dp(this, 1));
+        p.setStrokeWidth(dp(1));
         c.drawRect(0, 0, desk.width, desk.height, p);
         if (!desk.placed.isEmpty()) return;
         p.setStyle(Paint.Style.FILL);
-        p.setTextSize(Ui.dp(this, 15));
+        p.setTextSize(dp(15));
         p.setTextAlign(Paint.Align.CENTER);
-        p.setShadowLayer(Ui.dp(this, 3), 0, 0, 0xFF000000);
+        p.setShadowLayer(dp(3), 0, 0, 0xFF000000);
         c.drawText("No skins yet", desk.width / 2f, desk.height / 2f, p);
     }
 
@@ -124,22 +130,50 @@ final class DeskView extends View implements Desktop.Screen {
         if (desk.isWidget()) drawWidget(c); else desk.draw(c);
         if (marked != null && !desk.shown().contains(marked)) marked = null;
         if (marked != null) frame(c, marked, moving ? 0xFFF2B84B : Ui.ACCENT);
-        if (held == null || !moved) return;
-        Paint p = new Paint();
-        p.setColor(0x80FFFFFF);
-        p.setStrokeWidth(2);
-        if (lineX != null) c.drawLine(lineX, 0, lineX, desk.height, p);
-        if (lineY != null) c.drawLine(0, lineY, desk.width, lineY, p);
-        frame(c, held, 0x80FFFFFF);
+        if (chosen != null && !desk.shown().contains(chosen)) chosen = null;
+        if (held != null && moved) {
+            Paint p = new Paint();
+            p.setColor(0x90FFFFFF);
+            p.setStrokeWidth(dp(1));
+            if (lineX != null) c.drawLine(lineX, 0, lineX, desk.height, p);
+            if (lineY != null) c.drawLine(0, lineY, desk.width, lineY, p);
+        }
+        if (chosen == null || marked != null) return;
+        frame(c, chosen, Ui.ACCENT);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float[] at = corner(chosen);
+        p.setColor(0xFFFFFFFF);
+        c.drawCircle(at[0], at[1], dp(10), p);
+        p.setColor(Ui.ACCENT);
+        c.drawCircle(at[0], at[1], dp(8), p);
+        if (!sizing && !pinched) return;
+        String s = Math.round(chosen.zoom) + "%";
+        p.setTextSize(dp(14));
+        p.setTextAlign(Paint.Align.CENTER);
+        float w = p.measureText(s) + dp(20), x = Math.max(w / 2, Math.min(desk.width - w / 2, chosen.x * desk.width + chosen.shownWidth() / 2)), y = Math.max(dp(4), chosen.y * desk.height - dp(36));
+        p.setColor(0xE00D1015);
+        c.drawRoundRect(x - w / 2, y, x + w / 2, y + dp(28), dp(14), dp(14), p);
+        p.setColor(0xFFFFFFFF);
+        c.drawText(s, x, y + dp(19), p);
+    }
+
+    /** The one that was touched last. The dot at its corner changes its size. */
+    private Desktop.Placed chosen;
+    private boolean sizing;
+
+    /** Where the dot is: at the lower right corner, but always on the screen. */
+    private float[] corner(Desktop.Placed d) {
+        float m = dp(desk.isWidget() ? 0 : 12);
+        return new float[]{Math.max(m, Math.min(desk.width - m, d.x * desk.width + d.shownWidth() + dp(3))), Math.max(m, Math.min(desk.height - m, d.y * desk.height + d.shownHeight() + dp(3)))};
     }
 
     private void frame(Canvas c, Desktop.Placed d, int color) {
-        Paint p = new Paint();
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(color);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(Ui.dp(this, 1.5f));
-        float x = d.x * desk.width, y = d.y * desk.height, m = Ui.dp(this, 4);
-        c.drawRect(x - m, y - m, x + d.shownWidth() + m, y + d.shownHeight() + m, p);
+        p.setStrokeWidth(dp(1.5f));
+        float x = d.x * desk.width, y = d.y * desk.height, m = dp(3);
+        c.drawRoundRect(x - m, y - m, x + d.shownWidth() + m, y + d.shownHeight() + m, dp(4), dp(4), p);
     }
 
     // ---- remote and keyboard
@@ -215,7 +249,6 @@ final class DeskView extends View implements Desktop.Screen {
         if (p != null) menu.open(p);
     }
 
-    @Override public boolean performClick() { return super.performClick(); }
 
     @Override public boolean onTouchEvent(MotionEvent real) {
         MotionEvent e = MotionEvent.obtain(real);
@@ -229,31 +262,43 @@ final class DeskView extends View implements Desktop.Screen {
         pinch.onTouchEvent(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                pinched = longDone = moved = false;
+                pinched = longDone = moved = sizing = false;
                 downX = e.getX();
                 downY = e.getY();
+                if (chosen != null) {
+                    float[] at = corner(chosen);
+                    if (Math.hypot(downX - at[0], downY - at[1]) < dp(26)) { sizing = true; startZoom = chosen.zoom; invalidate(); return true; }
+                }
                 held = desk.at(downX, downY);
                 if (held != null) { startX = held.x * desk.width; startY = held.y * desk.height; postDelayed(hold, ViewConfiguration.getLongPressTimeout()); }
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (sizing) {
+                    // along the way from the upper left corner to the lower right one
+                    float w = chosen.width() * startZoom / 100, h = chosen.height() * startZoom / 100;
+                    desk.setZoom(chosen, startZoom * Math.max(0.05f, 1 + ((e.getX() - downX) * w + (e.getY() - downY) * h) / Math.max(1, w * w + h * h)));
+                    return true;
+                }
                 if (pinched || held == null) return true;
-                if (!moved && Math.hypot(e.getX() - downX, e.getY() - downY) < slop) return true;
-                if (!moved) { moved = true; removeCallbacks(hold); menu.moving(true); }
+                if (!moved && Math.hypot(e.getX() - downX, e.getY() - downY) < slop / scale) return true;
+                if (!moved) { moved = true; chosen = held; removeCallbacks(hold); menu.moving(true); }
                 drag(startX + e.getX() - downX, startY + e.getY() - downY);
                 return true;
             case MotionEvent.ACTION_UP:
-                if (moved) desk.save();
-                else if (!pinched && !longDone) { performClick(); desk.tap(downX, downY); }
+                if (sizing) { sizing = false; desk.setZoom(chosen, Math.round(chosen.zoom)); desk.save(); }
+                else if (moved) desk.save();
+                else if (!pinched && !longDone) { performClick(); chosen = held; desk.tap(downX, downY); }
+                pinched = false;
                 stop();
                 return true;
-            case MotionEvent.ACTION_CANCEL: stop(); return true;
+            case MotionEvent.ACTION_CANCEL: if (sizing) { sizing = false; desk.save(); } stop(); return true;
         }
         return true;
     }
 
     /** Skins stick to the edges of the others, to the usual gap between them, and to the middle of the screen. */
     private void drag(float x, float y) {
-        float w = held.shownWidth(), h = held.shownHeight(), near = slop * 1.2f, bestX = near, bestY = near, toX = x, toY = y;
+        float w = held.shownWidth(), h = held.shownHeight(), near = slop * 1.2f / scale, bestX = near, bestY = near, toX = x, toY = y;
         lineX = lineY = null;
         float mid = desk.width / 2f;
         if (Math.abs(x + w / 2 - mid) < bestX) { bestX = Math.abs(x + w / 2 - mid); toX = mid - w / 2; lineX = mid; }

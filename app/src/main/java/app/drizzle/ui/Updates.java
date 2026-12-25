@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.text.InputType;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 
 import java.io.IOException;
 
@@ -61,17 +60,13 @@ final class Updates {
     }
 
     void token() {
-        EditText e = new EditText(a);
-        e.setHint("github_pat_…");
+        EditText e = Ui.field(a, "github_pat_…");
         e.setSingleLine(true);
         e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         LinearLayout f = Ui.column(a);
-        f.setPadding(Ui.dp(a, 22), Ui.dp(a, 10), Ui.dp(a, 22), 0);
-        f.addView(Ui.text(a, "The repository is private, so updates need a read-only GitHub token once:\n\n1. GitHub: Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token\n2. Repository access: Only select repositories > drizzle\n3. Permissions: Contents > Read-only\n4. Generate token, copy it and paste it here", 14, Ui.TEXT));
+        f.addView(Ui.words(a, "The repository is private, so updates need a read-only GitHub token once:\n\n1. GitHub: Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token\n2. Repository access: Only select repositories > drizzle\n3. Permissions: Contents > Read-only\n4. Generate token, copy it and paste it here\n"));
         f.addView(e);
-        ScrollView s = new ScrollView(a);
-        s.addView(f);
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle("GitHub token").setView(s)
+        AlertDialog.Builder b = Ui.box(a, "GitHub token").setView(Ui.pad(a, f))
                 .setPositiveButton("Save", (d, w) -> {
                     String v = e.getText().toString().trim();
                     if (v.isEmpty()) return;

@@ -59,7 +59,7 @@
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:launchMode="singleTop"
-            android:theme="@style/Edit">
+            android:theme="@style/App">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -89,20 +89,22 @@
 
         <activity
             android:name=".ui.SettingsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="false"
-            android:theme="@style/Edit" />
+            android:launchMode="singleTop"
+            android:theme="@style/App" />
 
         <activity
             android:name=".ui.LogActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:launchMode="singleTop"
-            android:theme="@style/Edit" />
+            android:theme="@style/App" />
 
         <activity
             android:name=".ui.EditActivity"
             android:exported="false"
-            android:theme="@style/Edit"
+            android:theme="@style/App"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- what a skin lets the user type -->
@@ -154,6 +156,12 @@
         </service>
 
         <!-- skins as widgets: the page to choose one, what Android tells about them, and what keeps live ones going -->
+        <activity
+            android:name=".ui.WidgetsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
         <activity
             android:name=".ui.WidgetActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"

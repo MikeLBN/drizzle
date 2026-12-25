@@ -57,9 +57,11 @@ public final class Widgets {
     Widgets(Desktop desk) {
         this.desk = desk;
         c = desk.c;
-        manager = c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS) ? AppWidgetManager.getInstance(c) : null;
+        manager = can(c) ? AppWidgetManager.getInstance(c) : null;
         provider = new ComponentName(c, WidgetProvider.class);
     }
+
+    static boolean can(Context c) { return c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS) && !Ui.tv(c); }
 
     // ---- which there are
 
@@ -67,7 +69,7 @@ public final class Widgets {
 
     /** Whether there are any, without loading a skin. */
     public static boolean any(Context c) {
-        AppWidgetManager m = c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS) ? AppWidgetManager.getInstance(c) : null;
+        AppWidgetManager m = can(c) ? AppWidgetManager.getInstance(c) : null;
         return m != null && m.getAppWidgetIds(new ComponentName(c, WidgetProvider.class)).length > 0;
     }
 

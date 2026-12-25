@@ -2,7 +2,6 @@
 package app.drizzle.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.provider.Settings;
 import android.service.dreams.DreamService;
@@ -33,7 +32,7 @@ public final class Saver extends DreamService {
     static void set(Activity a, Desktop desk) {
         Intent page = new Intent(Settings.ACTION_DREAM_SETTINGS);
         if (!a.getPackageManager().hasSystemFeature("android.software.leanback")) { if (!desk.open(page)) desk.open(new Intent(Settings.ACTION_SETTINGS)); return; }
-        new AlertDialog.Builder(a).setTitle("Screensaver").setMessage("In the TV's settings, look for Screen saver and pick Drizzle.\n\nMany Google TVs hide that choice. There it can be set from a computer with adb:\n\nadb shell settings put secure screensaver_components app.drizzle/.ui.Saver")
+        Ui.box(a, "Screensaver").setView(Ui.pad(a, Ui.words(a, "In the TV's settings, look for Screen saver and pick Drizzle.\n\nMany Google TVs hide that choice. There it can be set from a computer with adb:\n\nadb shell settings put secure screensaver_components app.drizzle/.ui.Saver")))
                 .setPositiveButton("Open settings", (d, w) -> { if (!desk.open(page)) desk.open(new Intent(Settings.ACTION_SETTINGS)); }).setNegativeButton("Close", null).show();
     }
 }

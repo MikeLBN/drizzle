@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import app.drizzle.R;
+
 /** Folders and the pictures in them, to pick a folder, or a picture where there is no gallery. Works with a remote. */
 final class PictureBrowser extends Dialog {
     private final Activity a;
@@ -37,27 +39,20 @@ final class PictureBrowser extends Dialog {
     static void open(Activity a, File from, boolean folders, Consumer<File> done) { new PictureBrowser(a, folders, done).start(from); }
 
     private PictureBrowser(Activity a, boolean folders, Consumer<File> done) {
-        super(a, android.R.style.Theme_DeviceDefault_NoActionBar);
+        super(a, R.style.App);
         this.a = a;
         this.folders = folders;
         this.done = done;
         roots = Storage.roots(a);
-        LinearLayout all = Ui.column(a), bar = Ui.row(a), text = Ui.column(a);
-        all.setBackgroundColor(Ui.PANEL);
-        bar.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 10), Ui.dp(a, 6));
-        title = Ui.text(a, "", 20, Ui.TEXT);
-        title.setSingleLine();
-        title.setEllipsize(TextUtils.TruncateAt.START);
-        about = Ui.text(a, "", 13, Ui.FAINT);
-        text.addView(title);
-        text.addView(about);
-        bar.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
-        use = Ui.button(a, "Use this folder", this::use);
-        bar.addView(use, Ui.gap(a, -2, -2, 0, 2));
-        bar.addView(Ui.button(a, "Cancel", this::dismiss), Ui.gap(a, -2, -2, 0, 2));
+        LinearLayout all = Ui.column(a);
+        all.setBackgroundColor(Ui.BACK);
+        use = Ui.primary(a, "Use this folder", this::use);
+        LinearLayout bar = Ui.bar(a, " ", " ", false, Ui.button(a, "Cancel", this::dismiss), use);
+        title = bar.findViewWithTag("title");
+        about = bar.findViewWithTag("about");
         all.addView(bar);
         grid = new GridView(a);
-        int cell = Ui.dp(a, 104), gap = Ui.dp(a, 6);
+        int cell = Ui.dp(a, 104), gap = Ui.dp(a, 8);
         grid.setColumnWidth(cell);
         grid.setNumColumns(GridView.AUTO_FIT);
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
@@ -67,7 +62,7 @@ final class PictureBrowser extends Dialog {
         grid.setClipToPadding(false);
         GradientDrawable mark = new GradientDrawable();
         mark.setStroke(Ui.dp(a, 3), Ui.ACCENT);
-        mark.setCornerRadius(Ui.dp(a, 8));
+        mark.setCornerRadius(Ui.dp(a, Ui.SMALL));
         grid.setSelector(mark);
         grid.setDrawSelectorOnTop(true);
         grid.setAdapter(new Tiles());
@@ -130,9 +125,10 @@ final class PictureBrowser extends Dialog {
             FrameLayout v = (FrameLayout) old;
             if (v == null) {
                 v = new FrameLayout(a) { @Override protected void onMeasure(int w, int h) { super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(View.MeasureSpec.getSize(w), View.MeasureSpec.EXACTLY)); } };
-                v.setBackground(Ui.back(a, Ui.BUTTON, 8));
+                v.setBackground(Ui.back(a, Ui.CARD, Ui.SMALL));
                 v.setClipToOutline(true);
-                ImageView p = new ImageView(a);
+                ImageView p = new ImageView(a), folder = Ui.icon(a, R.drawable.i_folder, Ui.FAINT);
+                v.addView(folder, new FrameLayout.LayoutParams(Ui.dp(a, 32), Ui.dp(a, 32), Gravity.CENTER));
                 p.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 v.addView(p, new FrameLayout.LayoutParams(-1, -1));
                 TextView t = Ui.text(a, "", 13, Ui.TEXT);
@@ -144,8 +140,9 @@ final class PictureBrowser extends Dialog {
             }
             File f = shown.get(i);
             boolean folder = f.isDirectory();
-            Thumbs.into((ImageView) v.getChildAt(0), f, Ui.dp(a, 120));
-            TextView t = (TextView) v.getChildAt(1);
+            Thumbs.into((ImageView) v.getChildAt(1), f, Ui.dp(a, 120));
+            v.getChildAt(0).setVisibility(folder ? View.VISIBLE : View.GONE);
+            TextView t = (TextView) v.getChildAt(2);
             t.setVisibility(folder ? View.VISIBLE : View.GONE);
             t.setText(name(f));
             v.setContentDescription(folder ? name(f) + ", folder" : f.getName());

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- every window of the app -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:insetBottom="12dp" android:insetLeft="12dp" android:insetRight="12dp" android:insetTop="12dp">
+    <shape>
+        <solid android:color="#1B2028" />
+        <corners android:radius="26dp" />
+    </shape>
+</inset>

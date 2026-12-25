@@ -2,10 +2,8 @@
 package app.drizzle.ui;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.Bundle;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import java.io.File;
 import java.io.IOException;
@@ -26,7 +24,6 @@ public final class EditActivity extends Activity {
     private Ini.Doc doc;
     private Desktop desk;
     private LinearLayout all;
-    private TextView name;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -42,17 +39,13 @@ public final class EditActivity extends Activity {
         } catch (IOException e) { Ui.say(this, "Can't open " + file.getName()); finish(); return; }
 
         all = Ui.column(this);
-        LinearLayout bar = Ui.row(this);
-        bar.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
-        name = Ui.text(this, file.getName(), 18, Ui.TEXT);
-        name.setSingleLine();
-        bar.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-        bar.addView(Ui.button(this, "Colors", () -> Ui.choose(this, "RainLexer colors", List.of(SCHEMES), now(), i -> { desk.prefs.edit().putString("scheme", SCHEMES[i]).apply(); paint(); })), Ui.gap(this, -2, -2, 0, 2));
-        bar.addView(Ui.button(this, "Save", this::save), Ui.gap(this, -2, -2, 0, 2));
+        LinearLayout bar = Ui.bar(this, file.getName(), "", true, Ui.button(this, "Colors", () -> Ui.choose(this, "RainLexer colors", List.of(SCHEMES), now(), i -> { desk.prefs.edit().putString("scheme", SCHEMES[i]).apply(); paint(); })), Ui.primary(this, "Save", this::save));
+        bar.setBackgroundColor(Ui.BACK);
         text = new CodeView(this, lexer);
         text.setText(before = doc.text.replace("\r\n", "\n"));
         all.addView(bar);
         all.addView(text, new LinearLayout.LayoutParams(-1, 0, 1));
+        Ui.whole(this);
         Ui.clear(all);
         paint();
         setContentView(all);
@@ -66,8 +59,8 @@ public final class EditActivity extends Activity {
         Lexer.Scheme s;
         try { s = new Lexer.Scheme(asset("LexerStyles-" + SCHEMES[now()] + ".xml")); } catch (IOException e) { return; }
         text.scheme(s);
-        all.setBackgroundColor(s.back);
-        name.setTextColor(s.color[Lexer.DEFAULT]);
+        all.setBackgroundColor(Ui.BACK);
+        text.setBackgroundColor(s.back);
     }
 
     private void save() {
@@ -80,6 +73,6 @@ public final class EditActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (text == null || text.getText().toString().equals(before)) { super.onBackPressed(); return; }
-        new AlertDialog.Builder(this).setMessage("Discard changes?").setPositiveButton("Discard", (x, w) -> finish()).setNegativeButton("Cancel", null).show();
+        Ui.sure(this, "Discard changes?", "Discard", this::finish);
     }
 }
