@@ -610,15 +610,16 @@ public final class Skin {
         FOR_SKINS.addAll(Arrays.asList("redraw update refresh hide show toggle hidefade showfade togglefade fadeduration zpos clickthrough draggable snapedges keeponscreen autoselectscreen settransparency setvariable".split(" ")));
     }
     /** What only Windows' desktop has. Skins use these for their looks there, so they are no error. */
-    private static final Set<String> WINDOWS = new HashSet<>(Arrays.asList("forceenablevisiblemode setanchor clickthrough draggable snapedges keeponscreen autoselectscreen showblur hideblur toggleblur addblur removeblur sendkey traymenu lsboxhook".split(" ")));
+    private static final Set<String> WINDOWS = new HashSet<>(Arrays.asList("forceenablevisiblemode setanchor clickthrough draggable snapedges keeponscreen autoselectscreen showblur hideblur toggleblur addblur removeblur traymenu lsboxhook".split(" ")));
 
     private void bang(String name, List<String> a, Section at) {
         String b = Text.low(name), first = a.isEmpty() ? "" : a.get(0), second = a.size() > 1 ? a.get(1) : "";
-        if (looking && (b.equals("writekeyvalue") || b.equals("log") || b.startsWith("commandmeasure") || b.equals("pluginbang") || b.indexOf(':') > 0)) return;
+        if (looking && (b.equals("writekeyvalue") || b.equals("log") || b.startsWith("commandmeasure") || b.equals("pluginbang") || b.equals("sendkey") || b.indexOf(':') > 0)) return;
         if (b.indexOf(':') > 0) { if (named(b, name, a)) return; error(null, "Invalid bang: !" + name); return; }
         switch (b) {
             case "writekeyvalue": write(a); return;
             case "log": say(a); return;
+            case "sendkey": if (!Extras.key(phone(), first)) error(null, "!SendKey: There is no key " + first); return;
             case "about": host.about(first, null); return;
             case "debug": aboutSkin(a); return;
             case "activateconfig": if (!a.isEmpty()) host.show(this, first, second); return;

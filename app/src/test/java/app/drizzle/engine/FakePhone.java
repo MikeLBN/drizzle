@@ -59,6 +59,10 @@ class FakePhone implements Phone {
         int state = 1, position = 65, tracks = 1, rating = 4;
         final java.util.List<String> done = new java.util.ArrayList<>();
         @Override public boolean allowed() { return allowed; }
+        @Override public boolean sounding() { return state == 1; }
+        @Override public String player() { return "Player"; }
+        @Override public String file() { return ""; }
+        @Override public boolean can(String what) { return !what.equals("rate"); }
         @Override public boolean active() { return active; }
         @Override public String title() { return title; }
         @Override public String artist() { return artist; }

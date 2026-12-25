@@ -116,11 +116,34 @@ public class CompatTest {
         assertEquals("–", s.shown("M"));
         s.run("[!CommandMeasure P Next][!CommandMeasure P PlayPause]", null);
         assertEquals("the keys of a headset work anyway", "[key nexttrack, key playpause]", d.phone.player.done.toString());
+        d.phone.player.state = 1;
+        s = d.write(own + "[M]\nMeter=String\nMeasureName=P");
+        assertEquals("that something plays is known anyway", 1, s.measure("S").value(), 0);
         s = d.write("[K]\nMeasure=MediaKey" + M);
         s.run("[!CommandMeasure K PrevTrack][!CommandMeasure K VolumeUp][!CommandMeasure K Nonsense]", null);
         assertEquals("[key nexttrack, key playpause, key prevtrack]", d.phone.player.done.toString());
         assertEquals(67, d.phone.volume, 0);
         assertTrue(said(), said().contains("Unknown command: Nonsense"));
+        // the plugin's old names, the bang that replaced it, and what skins write for other Windows plugins
+        d.phone.player.done.clear();
+        for (String name : new String[]{"MediaKey", "MediaKey.dll", "Plugins\\MediaKey.dll"}) {
+            s = d.write("[K]\nMeasure=Plugin\nPlugin=" + name + M);
+            s.run("[!CommandMeasure \"K\" \"PlayPause\"][!PluginBang \"K Stop\"]", null);
+        }
+        s.run("[!SendKey MediaNextTrack][!SendKey MediaPlayPause][!SendKey VolumeDown][!SendKey VolumeMute][!SendKey F5]", null);
+        assertEquals("[key playpause, key stop, key playpause, key stop, key playpause, key stop, key nexttrack, key playpause]", d.phone.player.done.toString());
+        assertEquals(60, d.phone.volume, 0);
+        assertTrue(d.phone.muted);
+        assertTrue(said(), said().contains("There is no key F5"));
+        d.phone.player.allowed = true;
+        d.phone.player.position = 65;
+        String web = "\nMeasure=Plugin\nPlugin=WebNowPlaying\nPlayerType=";
+        s = d.write("[A]" + web + "Title\n[B]" + web + "Player\n[C]" + web + "Remaining\n[D]" + web + "SupportsSkipNext\n[E]" + web + "Cover\nDefaultPath=none.png\n[F]\nMeasure=Plugin\nPlugin=MediaPlayer.dll\nPlayerType=Artist" + M);
+        assertEquals("Next Player 03:15 none.png Band", text(s, "A") + " " + text(s, "B") + " " + text(s, "C") + " " + text(s, "E") + " " + text(s, "F"));
+        assertEquals(1, s.measure("D").value(), 0);
+        d.phone.player.done.clear();
+        s.run("[!CommandMeasure A ToggleThumbsUp][!CommandMeasure A Shuffle]", null);
+        assertTrue(d.phone.player.rating == 5 && d.phone.player.mixed);
     }
 
     @Test public void times() throws Exception {

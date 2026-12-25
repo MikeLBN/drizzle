@@ -262,27 +262,37 @@ final class Extras {
         }
     }
 
+    /** The keys of a keyboard for music and volume, by the names of MediaKey and of !SendKey. False when there is no such key. */
+    static boolean key(Phone p, String name) {
+        String k = Text.low(name.trim());
+        switch (k.startsWith("media") ? k.substring(5) : k) {
+            case "nexttrack": p.music().key("nexttrack"); return true;
+            case "prevtrack": p.music().key("prevtrack"); return true;
+            case "stop": p.music().key("stop"); return true;
+            case "playpause": p.music().key("playpause"); return true;
+            case "volumemute": p.setMuted(!p.muted()); return true;
+            case "volumeup": p.setVolume(Math.min(100, p.volume() + 7)); return true;
+            case "volumedown": p.setVolume(Math.max(0, p.volume() - 7)); return true;
+        }
+        return false;
+    }
+
     static final class MediaKey extends Measure {
         MediaKey(Skin s, String n) { super(s, n); }
         @Override void measure() {}
-        @Override void command(String c) {
-            Phone p = skin.phone();
-            switch (Text.low(c.trim())) {
-                case "nexttrack": case "prevtrack": case "stop": case "playpause": p.music().key(Text.low(c.trim())); return;
-                case "volumemute": p.setMuted(!p.muted()); return;
-                case "volumeup": p.setVolume(Math.min(100, p.volume() + 7)); return;
-                case "volumedown": p.setVolume(Math.max(0, p.volume() - 7)); return;
-            }
-            skin.error(name, "Unknown command: " + c);
-        }
+        @Override void command(String c) { if (!key(skin.phone(), c)) skin.error(name, "Unknown command: " + c); }
     }
 
-    /** Whichever player Android says is playing, so PlayerName only matters for telling a measure's parent. */
+    /**
+     * Whichever player Android says is playing, so PlayerName only matters for telling a measure's parent. The plugins WebNowPlaying
+     * and MediaPlayer, which many skins use in its place, have the same options and some more.
+     */
     static final class NowPlaying extends Measure {
-        private String player = "", type = "", change = "";
+        private String player = "", type = "", change = "", instead = "";
         private boolean short0;
+        private final boolean web;
         private int tracks = -1;
-        NowPlaying(Skin s, String n) { super(s, n); }
+        NowPlaying(Skin s, String n, boolean web) { super(s, n); this.web = web; }
 
         private NowPlaying parent() {
             if (!player.startsWith("[") || !player.endsWith("]")) return this;
@@ -296,6 +306,7 @@ final class Extras {
             type = Text.low(r.text("PlayerType", "")).trim();
             change = r.action("TrackChangeAction");
             short0 = r.flag("DisableLeadingZero", false);
+            instead = r.text("DefaultPath", r.text("CoverDefaultPath", ""));
             if (type.equals("progress") || type.equals("volume")) max = 100;
             else if (type.equals("rating")) max = 5;
             skin.asksMusic();
@@ -304,7 +315,7 @@ final class Extras {
         @Override void measure() {
             Music m = skin.phone().music();
             boolean on = m.allowed();
-            known = on || type.equals("volume") || type.equals("status");
+            known = on || type.equals("volume") || type.equals("status") || type.equals("state");
             if (!change.isEmpty() && on) {
                 boolean first = tracks < 0, other = m.tracks() != tracks;
                 tracks = m.tracks();
@@ -313,19 +324,29 @@ final class Extras {
             value = 0;
             switch (type) {
                 case "volume": value = skin.phone().volume(); return;
-                case "status": value = on && m.active() ? 1 : 0; return;
+                // whether something plays is known also when what plays isn't
+                case "status": value = on ? m.active() ? 1 : 0 : m.sounding() ? 1 : 0; return;
+                case "state": value = on ? m.state() : m.sounding() ? 1 : 0; return;
+                case "supportssetvolume": case "isusingnativeapis": value = 1; return;
             }
             if (!on) return;
             switch (type) {
                 case "duration": value = m.duration(); break;
                 case "position": value = m.position(); break;
+                case "remaining": value = Math.max(0, m.duration() - m.position()); break;
                 case "progress": value = m.duration() > 0 ? 100.0 * m.position() / m.duration() : 0; break;
                 case "rating": value = m.rating(); break;
-                case "state": value = m.state(); break;
                 case "shuffle": value = m.shuffle() ? 1 : 0; break;
-                case "repeat": value = m.repeat() ? 1 : 0; break;
+                case "repeat": value = m.repeat() ? web ? 2 : 1 : 0; break;
                 case "number": value = m.number(); break;
                 case "year": value = m.year(); break;
+                case "ratingsystem": value = m.can("rate") ? 3 : 0; break;
+                case "supportsplaypause": value = m.can("play") ? 1 : 0; break;
+                case "supportsskipnext": value = m.can("next") ? 1 : 0; break;
+                case "supportsskipprevious": value = m.can("previous") ? 1 : 0; break;
+                case "supportssetposition": value = m.can("seek") ? 1 : 0; break;
+                case "supportssetrating": value = m.can("rate") ? 1 : 0; break;
+                case "supportstogglerepeatmode": case "supportstoggleshuffleactive": value = m.active() ? 1 : 0; break;
             }
         }
 
@@ -345,8 +366,11 @@ final class Extras {
                 case "title": return substitute(on ? m.title() : NO_DATA);
                 case "album": return substitute(on ? m.album() : NO_DATA);
                 case "genre": return substitute(on ? m.genre() : NO_DATA);
-                case "cover": return substitute(on ? m.cover() : "");
-                case "lyrics": case "file": return substitute("");
+                case "cover": { String f = on ? m.cover() : ""; return substitute(f.isEmpty() ? instead : f); }
+                case "player": return substitute(on ? m.player() : NO_DATA);
+                case "file": return substitute(on ? m.file() : "");
+                case "lyrics": case "coverwebaddress": return substitute("");
+                case "remaining": return on ? substitute(time(Math.max(0, m.duration() - m.position()))) : NO_DATA;
                 case "duration": return on ? substitute(time(m.duration())) : NO_DATA;
                 case "position": return on ? substitute(time(m.position())) : NO_DATA;
             }
@@ -361,7 +385,7 @@ final class Extras {
             double n = Text.number(arg, 0);
             // without access the keys of a headset still work
             if (!m.allowed()) {
-                String key = what.equals("play") || what.equals("pause") || what.equals("playpause") || what.equals("toggleplay") ? "playpause" : what.equals("next") ? "nexttrack" : what.equals("previous") ? "prevtrack" : what.equals("stop") ? "stop" : null;
+                String key = what.equals("play") || what.equals("pause") ? what : what.equals("playpause") || what.equals("toggleplay") ? "playpause" : what.equals("next") ? "nexttrack" : what.equals("previous") ? "prevtrack" : what.equals("stop") ? "stop" : null;
                 if (key != null) { m.key(key); return; }
             }
             switch (what) {
@@ -374,8 +398,12 @@ final class Extras {
                 case "openplayer": case "toggleplayer": m.open(); return;
                 case "closeplayer": m.stop(); return;
                 case "setposition": m.seek((int) Math.max(0, Math.min(m.duration(), (more ? m.position() : 0) + n * m.duration() / 100))); return;
+                case "togglethumbsup": m.rate(m.rating() == 5 ? 0 : 5); return;
+                case "togglethumbsdown": m.rate(m.rating() == 1 ? 0 : 1); return;
                 case "setrating": if (n >= 0 && n <= 5) m.rate((int) n); return;
                 case "setvolume": skin.phone().setVolume(Math.max(0, Math.min(100, (more ? skin.phone().volume() : 0) + n))); return;
+                case "shuffle": case "toggleshuffleactive": m.shuffle(!m.shuffle()); return;
+                case "repeat": case "togglerepeatmode": m.repeat(!m.repeat()); return;
                 case "setshuffle": m.shuffle(n < 0 ? !m.shuffle() : n > 0); return;
                 case "setrepeat": m.repeat(n < 0 ? !m.repeat() : n > 0); return;
             }

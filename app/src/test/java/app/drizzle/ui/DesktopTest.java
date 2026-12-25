@@ -1049,8 +1049,9 @@ public class DesktopTest {
         File f = skin(skins, "W", w);
         skin(skins, "V", w.replace("200,0,0", "0,0,200"));
         // what 1.0.64 left: one skin that filled its widget, and the other widget once a minute
-        app.getSharedPreferences("drizzle", 0).edit().putString("widgets", "{\"" + two + "\":{\"config\":\"W\",\"file\":\"skin.ini\",\"folder\":\"\",\"live\":false}}").commit();
         Widgets all = app.widgets();
+        all.gone(two);
+        app.getSharedPreferences("drizzle", 0).edit().putString("widgets", "{\"" + two + "\":{\"config\":\"W\",\"file\":\"skin.ini\",\"folder\":\"\",\"live\":false}}").commit();
         all.start();
         wait(2);
         assertEquals(2, all.all().size());

@@ -5,8 +5,16 @@ package app.drizzle.engine;
 public interface Music {
     /** Whether Android lets the app see it. */
     boolean allowed();
+    /** Whether the phone plays something now. Android tells that to every app. */
+    boolean sounding();
     /** Whether there is a player with something in it. */
     boolean active();
+    /** The player's name, "" when there is none. */
+    String player();
+    /** The address of what is playing, or "". */
+    String file();
+    /** What the player can do now: "play", "next", "previous", "seek", "rate". */
+    boolean can(String what);
     /** "" when the player doesn't tell. */
     String title();
     String artist();
@@ -39,6 +47,6 @@ public interface Music {
     void repeat(boolean on);
     /** Opens the player, or the page where the user can allow all of this. */
     void open();
-    /** Works without being allowed anything: PlayPause, NextTrack, PrevTrack, Stop. */
+    /** Works without being allowed anything: "playpause", "nexttrack", "prevtrack", "stop", "play", "pause". */
     void key(String name);
 }

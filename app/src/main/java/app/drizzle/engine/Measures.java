@@ -27,7 +27,7 @@ final class Measures {
         String t = kind(type, plugin), shown = type.trim().equalsIgnoreCase("Plugin") ? plugin.trim() : type.trim();
         switch (t) {
             case "cpu": case "physicalmemory": case "memory": case "freediskspace": case "time": case "uptime": case "calc": case "string": case "netin": case "netout": case "nettotal":
-            case "audio": case "win7audioplugin": case "backlight": case "swapmemory": case "virtualmemory": case "webparser": case "nowplaying": case "actiontimer": case "loop": case "quote": case "quoteplugin":
+            case "audio": case "win7audioplugin": case "backlight": case "swapmemory": case "virtualmemory": case "webparser": case "nowplaying": case "webnowplaying": case "mediaplayer": case "actiontimer": case "loop": case "quote": case "quoteplugin":
             case "folderinfo": case "ping": case "pingplugin": case "inputtext": case "mediakey": return null;
             case "sysinfo": {
                 String k = Text.low(r.text("SysInfoType", ""));
@@ -58,7 +58,7 @@ final class Measures {
             case "cpu": return new Cpu(s, name);
             case "physicalmemory": case "memory": case "swapmemory": case "virtualmemory": return new Memory(s, name, t);
             case "webparser": return new Web(s, name);
-            case "nowplaying": return new Extras.NowPlaying(s, name);
+            case "nowplaying": case "webnowplaying": case "mediaplayer": return new Extras.NowPlaying(s, name, t.equals("webnowplaying"));
             case "actiontimer": return new Extras.ActionTimer(s, name);
             case "loop": return new Extras.Loop(s, name);
             case "quote": case "quoteplugin": return new Extras.Quote(s, name);

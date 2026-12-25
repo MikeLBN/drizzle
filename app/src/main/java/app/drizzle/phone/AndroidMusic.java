@@ -100,13 +100,31 @@ public final class AndroidMusic implements Music {
         makeCover();
     }
 
+    @Override public boolean sounding() { return c.getSystemService(AudioManager.class).isMusicActive(); }
+
     private String text(String key) { CharSequence s = data == null ? null : data.getText(key); return s == null ? "" : s.toString(); }
     private String first(String... keys) { for (String k : keys) { String s = text(k); if (!s.isEmpty()) return s; } return ""; }
 
     /** Some players are there all day with nothing in them. */
-    @Override public boolean active() { return now != null && data != null && (plays(now) || !title().isEmpty() || !artist().isEmpty()); }
+    @Override public boolean active() { return now != null && (plays(now) || !title().isEmpty() || !artist().isEmpty()); }
+    @Override public String player() {
+        if (now == null) return "";
+        try { return c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(now.getPackageName(), 0)).toString(); }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return now.getPackageName(); }
+    }
+    @Override public String file() { return first("android.media.metadata.MEDIA_URI"); }
+    @Override public boolean can(String what) {
+        long a = state == null ? 0 : state.getActions();
+        switch (what) {
+            case "play": return (a & (PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE)) != 0;
+            case "next": return (a & PlaybackState.ACTION_SKIP_TO_NEXT) != 0;
+            case "previous": return (a & PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0;
+            case "seek": return (a & PlaybackState.ACTION_SEEK_TO) != 0;
+            default: return (a & PlaybackState.ACTION_SET_RATING) != 0;
+        }
+    }
     @Override public String title() { return first(MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE); }
-    @Override public String artist() { return first(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE); }
+    @Override public String artist() { return first(MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_AUTHOR, MediaMetadata.METADATA_KEY_WRITER, MediaMetadata.METADATA_KEY_COMPOSER, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE); }
     @Override public String album() { return first(MediaMetadata.METADATA_KEY_ALBUM); }
     @Override public String genre() { return first(MediaMetadata.METADATA_KEY_GENRE); }
     @Override public int duration() { return data == null ? 0 : (int) Math.max(0, data.getLong(MediaMetadata.METADATA_KEY_DURATION) / 1000); }
@@ -126,7 +144,7 @@ public final class AndroidMusic implements Music {
         return duration() > 0 ? Math.min(s, duration()) : s;
     }
     @Override public int state() {
-        if (state == null || data == null) return 0;
+        if (state == null || !active()) return 0;
         switch (state.getState()) {
             case PlaybackState.STATE_PAUSED: return 2;
             case PlaybackState.STATE_NONE: case PlaybackState.STATE_STOPPED: case PlaybackState.STATE_ERROR: return 0;
@@ -163,7 +181,7 @@ public final class AndroidMusic implements Music {
         Object key = track + "\n" + (b == null ? uri : b.getWidth() + "x" + b.getHeight() + " " + b.getGenerationId());
         if (key.equals(coverOf)) return;
         coverOf = key;
-        if (b == null && !uri.startsWith("content://") && !uri.startsWith("android.resource://")) { keep("", key); return; }
+        if (b == null && !uri.matches("(content|android\\.resource|https)://.*")) { keep("", key); return; }
         Bitmap picture = b;
         String from = uri, name = "cover" + ++coverNumber + ".png";
         new Thread(() -> {
@@ -172,7 +190,7 @@ public final class AndroidMusic implements Music {
             boolean ok = false;
             try (OutputStream out = new FileOutputStream(f)) {
                 if (picture != null) ok = picture.compress(Bitmap.CompressFormat.PNG, 100, out);
-                else try (InputStream in = c.getContentResolver().openInputStream(Uri.parse(from))) {
+                else try (InputStream in = from.startsWith("https:") ? web(from) : c.getContentResolver().openInputStream(Uri.parse(from))) {
                     byte[] buffer = new byte[16384];
                     int all = 0;
                     for (int n; in != null && (n = in.read(buffer)) > 0 && (all += n) < 20_000_000; ) out.write(buffer, 0, n);
@@ -182,6 +200,14 @@ public final class AndroidMusic implements Music {
             boolean good = ok;
             main.post(() -> { if (good) keep(Files.CACHE + name, key); else { f.delete(); keep("", key); } });
         }, "cover").start();
+    }
+
+    /** Some players only say where the cover is on the web. */
+    private static InputStream web(String from) throws IOException {
+        java.net.URLConnection k = new java.net.URL(from).openConnection();
+        k.setConnectTimeout(10_000);
+        k.setReadTimeout(10_000);
+        return k.getInputStream();
     }
 
     private void keep(String path, Object key) {
@@ -231,9 +257,9 @@ public final class AndroidMusic implements Music {
     }
 
     @Override public void key(String name) {
-        int k = name.equals("nexttrack") ? KeyEvent.KEYCODE_MEDIA_NEXT : name.equals("prevtrack") ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : name.equals("stop") ? KeyEvent.KEYCODE_MEDIA_STOP : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+        int k = name.equals("play") ? KeyEvent.KEYCODE_MEDIA_PLAY : name.equals("pause") ? KeyEvent.KEYCODE_MEDIA_PAUSE : name.equals("nexttrack") ? KeyEvent.KEYCODE_MEDIA_NEXT : name.equals("prevtrack") ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : name.equals("stop") ? KeyEvent.KEYCODE_MEDIA_STOP : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
         AudioManager a = c.getSystemService(AudioManager.class);
-        a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, k));
-        a.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, k));
+        long t = SystemClock.uptimeMillis();
+        for (int on : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) a.dispatchMediaKeyEvent(new KeyEvent(t, t, on, k, 0));
     }
 }
