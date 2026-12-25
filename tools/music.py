@@ -14,7 +14,6 @@ fetch('song.wav').then(r=>r.blob()).then(b=>{a.src=URL.createObjectURL(b);});
 let songs=[['First song','The Testers','Emulated'],['Second song','The Others','Emulated too']],at=0;
 function show(){let s=songs[at];document.title=s[0];navigator.mediaSession.metadata=new MediaMetadata({title:s[0],artist:s[1],album:s[2],artwork:[{src:'photo-'+(at+1)+'.png',sizes:'800x800',type:'image/png'}]});}
 for(let[k,d]of[['nexttrack',1],['previoustrack',-1]])navigator.mediaSession.setActionHandler(k,()=>{at=(at+d+2)%2;a.currentTime=0;show();});
-navigator.mediaSession.setActionHandler('stop',()=>{a.pause();});
 navigator.mediaSession.setActionHandler('seekto',e=>{a.currentTime=e.seekTime;});
 p.onclick=()=>{show();a.play();};</script>""")
 

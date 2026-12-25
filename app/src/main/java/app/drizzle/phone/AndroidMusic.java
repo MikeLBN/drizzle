@@ -224,7 +224,7 @@ public final class AndroidMusic implements Music {
 
     @Override public void play() { tell(MediaController.TransportControls::play); }
     @Override public void pause() { tell(MediaController.TransportControls::pause); }
-    @Override public void stop() { tell(MediaController.TransportControls::stop); }
+    @Override public void stop() { tell(MediaController.TransportControls::stop); silence(); }
     @Override public void next() { tell(MediaController.TransportControls::skipToNext); }
     @Override public void previous() { tell(MediaController.TransportControls::skipToPrevious); }
     @Override public void seek(int seconds) { tell(t -> t.seekTo(seconds * 1000L)); }
@@ -256,10 +256,14 @@ public final class AndroidMusic implements Music {
         try { c.startActivity(all); } catch (RuntimeException e) { /* some TVs have neither */ }
     }
 
+    /** Many players on Android don't know Stop. They get Pause then. */
+    private void silence() { main.postDelayed(() -> { if (sounding()) key("pause"); }, 700); }
+
     @Override public void key(String name) {
         int k = name.equals("play") ? KeyEvent.KEYCODE_MEDIA_PLAY : name.equals("pause") ? KeyEvent.KEYCODE_MEDIA_PAUSE : name.equals("nexttrack") ? KeyEvent.KEYCODE_MEDIA_NEXT : name.equals("prevtrack") ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : name.equals("stop") ? KeyEvent.KEYCODE_MEDIA_STOP : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
         AudioManager a = c.getSystemService(AudioManager.class);
         long t = SystemClock.uptimeMillis();
         for (int on : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) a.dispatchMediaKeyEvent(new KeyEvent(t, t, on, k, 0));
+        if (name.equals("stop")) silence();
     }
 }
