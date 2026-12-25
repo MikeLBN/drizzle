@@ -1,0 +1,57 @@
+Android 14
+Performing Streamed Install
+Success
+
+picture chrome
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture chrome-playing
+picture bar-page
+on the wallpaper at {'config': 'Bar\\Buttons', 'file': 'Buttons.ini', 'folder': '', 'variant': 0, 'x': 0.23314817249774933, 'y': 0.5447108745574951, 'zoom': 262}
+widget 2: [{'w': 966, 'h': 588, 'skins': {'bar\\buttons': [0, 0, 262]}, 'held': 0}]
+picture bar-wallpaper
+picture chrome
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture chrome-playing
+WRONG before wallpaper without play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before wallpaper without play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before wallpaper without next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before wallpaper without prev ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+picture bar-widget
+WRONG before widget without play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before widget without play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before widget without next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before widget without prev ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before wallpaper with access play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before wallpaper with access play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before wallpaper with access next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before wallpaper with access prev ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before widget with access play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before widget with access play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before widget with access next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+WRONG before widget with access prev ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+before: 0 of 16
+picture bar-log-before
+Performing Streamed Install
+Success
+
+picture bar-wallpaper
+ok    now wallpaper without play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PAUSED', '0', 'First song, The Testers, Emulated')
+ok    now wallpaper without play ('PAUSED', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+ok    now wallpaper without next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'Second song, The Others, Emulated too')
+ok    now wallpaper without prev ('PLAYING', '0', 'Second song, The Others, Emulated too') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+picture bar-widget
+ok    now widget without play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PAUSED', '0', 'First song, The Testers, Emulated')
+ok    now widget without play ('PAUSED', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+ok    now widget without next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'Second song, The Others, Emulated too')
+ok    now widget without prev ('PLAYING', '0', 'Second song, The Others, Emulated too') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+ok    now wallpaper with access play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PAUSED', '0', 'First song, The Testers, Emulated')
+ok    now wallpaper with access play ('PAUSED', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+ok    now wallpaper with access next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'Second song, The Others, Emulated too')
+ok    now wallpaper with access prev ('PLAYING', '0', 'Second song, The Others, Emulated too') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+ok    now widget with access play ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PAUSED', '0', 'First song, The Testers, Emulated')
+ok    now widget with access play ('PAUSED', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+ok    now widget with access next ('PLAYING', '0', 'First song, The Testers, Emulated') -> ('PLAYING', '0', 'Second song, The Others, Emulated too')
+ok    now widget with access prev ('PLAYING', '0', 'Second song, The Others, Emulated too') -> ('PLAYING', '0', 'First song, The Testers, Emulated')
+now: 16 of 16
+picture bar-log-now
+crashes:
