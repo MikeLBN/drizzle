@@ -83,7 +83,7 @@ public final class Skin {
         public String error;
     }
 
-    /** A skin only to be looked at: it's read and updated once, and none of its actions run. */
+    /** A skin only to be looked at: it's read and updated a few times, and its actions change nothing but its own looks. */
     public static Skin still(Host host, Files files, String config, String file) throws IOException {
         Skin s = new Skin(host, files, config, file, true);
         s.load();
@@ -509,7 +509,7 @@ public final class Skin {
 
     /** Runs "[!Bang arg "arg 2"][!Bang]", one bang, or a program. */
     public void run(String action, Section at) {
-        if (closed || looking || runDepth > 20) return;
+        if (closed || runDepth > 20) return;
         runDepth++;
         try { command(action, at, true); } finally { runDepth--; }
     }
@@ -623,6 +623,7 @@ public final class Skin {
 
     private void bang(String name, List<String> a, Section at) {
         String b = Text.low(name), first = a.isEmpty() ? "" : a.get(0), second = a.size() > 1 ? a.get(1) : "";
+        if (looking && (b.equals("writekeyvalue") || b.equals("log") || b.startsWith("commandmeasure") || b.equals("pluginbang") || b.indexOf(':') > 0)) return;
         if (b.indexOf(':') > 0) { if (named(b, name, a)) return; error(null, "Invalid bang: !" + name); return; }
         switch (b) {
             case "writekeyvalue": write(a); return;

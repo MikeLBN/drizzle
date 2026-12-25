@@ -1119,6 +1119,15 @@ public class DesktopTest {
             s.close();
         }
         assertEquals("choosing says nothing in the log", before, d.log.entries().size());
+        File ini = new File(d.skinsDir(), "Drizzle/Clock/Clock.ini");
+        byte[] was = Files.readAllBytes(ini.toPath());
+        Skin clock = Skin.still(new Still(d), d.files(""), "Drizzle\\Clock", "Clock.ini");
+        clock.run("[!WriteKeyValue Variables Twelve 1]", null);
+        org.junit.Assert.assertArrayEquals("looking changes no file", was, Files.readAllBytes(ini.toPath()));
+        Skin weather = Skin.still(new Still(d), d.files(""), "Drizzle\\Weather", "Weather.ini");
+        Bitmap w = Bitmap.createBitmap(weather.width, weather.height, Bitmap.Config.ARGB_8888);
+        weather.draw(new Canvas(w));
+        save(w, "still-weather");
         assertTrue("the clock switches between 12 and 24 hours", Skin.still(new Still(d), d.files(""), "Drizzle\\Clock", "Clock.ini").spots(32).size() > 0);
     }
 

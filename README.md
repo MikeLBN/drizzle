@@ -12,12 +12,13 @@ A live wallpaper and widgets that read the skin files as they are: <code>.ini</c
 </p>
 
 <p align="center">
-  <img src="docs/img/drizzle.webp" width="32%" alt="The suite Drizzle on the screen: a clock, the weather, music, system rings, the network and a note">
-  <img src="docs/img/histogram.webp" width="32%" alt="The suite HistogramW11 on the screen">
-  <img src="docs/img/skins.webp" width="32%" alt="The list of skins">
+  <img src="docs/img/drizzle.webp" width="24%" alt="The suite Drizzle on the screen: a clock, the weather, music, system rings, the network and a note">
+  <img src="docs/img/histogram.webp" width="24%" alt="The suite HistogramW11 on the screen">
+  <img src="docs/img/widgets.webp" width="24%" alt="Two skins as widgets on the home screen">
+  <img src="docs/img/skins.webp" width="24%" alt="The list of skins">
 </p>
 
-<p align="center"><sub>Screenshots of Drizzle 1.0.47 on a test phone, an Android emulator, with the two suites that come with it. The readings are the test phone's own. It has no processor counters and plays no music.</sub></p>
+<p align="center"><sub>Screenshots of Drizzle on a test phone, an Android emulator, with the two suites that come with it. The readings are the test phone's own. It has no processor counters and plays no music.</sub></p>
 
 Drizzle has its own engine, written after Rainmeter's source code: the same options, formulas, fonts, positions and rounding. No Windows, no emulator, no account. The app is about half a megabyte.
 
