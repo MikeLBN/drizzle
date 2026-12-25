@@ -1,0 +1,70 @@
+Performing Streamed Install
+Success
+
+['package:com.google.android.providers.media.module', 'package:com.android.providers.media', 'package:com.google.android.apps.youtube.music', 'package:com.android.chrome', 'package:com.android.musicfx']
+picture start-first
+picture first-start
+picture histogram
+picture menu
+menu: ['CPU', 'Skin', 'Edit Main Config', 'Auto Scale ON', '• Auto Scale OFF', 'Middle click', 'App', 'Size: 201%', 'Edit skin.ini', 'Debug', 'Refresh', 'Unload']
+picture skins
+picture empty
+picture skins-drizzle
+picture music-asks
+picture access
+picture drizzle-empty
+[{'config': 'Drizzle\\Clock', 'file': 'Clock.ini', 'folder': '', 'variant': 0, 'x': 0.12395831942558289, 'y': 0.053999997675418854, 'zoom': 225}, {'config': 'Drizzle\\Weather', 'file': 'Weather.ini', 'folder': '', 'variant': 0, 'x': 0.12395831942558289, 'y': 0.22743749618530273, 'zoom': 225}, {'config': 'Drizzle\\Music', 'file': 'Music.ini', 'folder': '', 'variant': 0, 'x': 0.12395831942558289, 'y': 0.406499981880188, 'zoom': 225}, {'config': 'Drizzle\\System', 'file': 'System.ini', 'folder': '', 'variant': 0, 'x': 0.12395831942558289, 'y': 0.5443124771118164, 'zoom': 225}, {'config': 'Drizzle\\Network', 'file': 'Network.ini', 'folder': '', 'variant': 0, 'x': 0.12395831942558289, 'y': 0.6990000009536743, 'zoom': 225}, {'config': 'Drizzle\\Note', 'file': 'Note.ini', 'folder': '', 'variant': 0, 'x': 0.12395831942558289, 'y': 0.8349375128746033, 'zoom': 225}]
+picture ask
+picture drizzle
+picture wallpaper-preview
+picture home
+tap on the degrees of Drizzle\Weather
+picture home-tapped
+still to set: False
+picture wallpaper-set
+picture to-save
+picture save-asks
+picture home-not-saved
+picture to-save-again
+picture saved
+picture home-saved
+picture layouts
+picture no-widgets
+picture settings
+picture settings-2
+picture log
+picture about
+picture editor
+picture gallery
+in the gallery: ['Photo taken on Dec 25, 2026, 3:12:25\u202fPM', 'Photo taken on Dec 25, 2026, 3:12:25\u202fPM', 'Photo taken on Dec 25, 2026, 3:12:24\u202fPM', 'Photo taken on Dec 25, 2026, 3:12:24\u202fPM', 'Photos']
+picture background-picture
+picture background-landscapes
+picture landscape-dusk
+picture landscape-day
+picture landscape-evening
+picture landscape-morning
+picture landscape-night
+picture pictures-permission
+picture folder-storage
+picture folder-pictures
+picture background-slideshow
+slideshow: {'kind': 'folder', 'color1': -14997707, 'color2': -16184817, 'color': -16777216, 'angle': 335, 'fit': 'fill', 'x': 50, 'y': 50, 'zoom': 100, 'turn': 0, 'blur': 0, 'dim': 0, 'saturation': 100, 'mirror': False, 'seconds': 10, 'folder': '/storage/emulated/0/Pictures/Holiday', 'slide': '/storage/emulated/0/Pictures/Holiday/photo-2.png', 'mixed': False, 'pictures': ['1', '2', '3'], 'at': 2, 'scene': 4}
+new one: No result found.
+
+new one: Row: 0 _data=/storage/emulated/0/Pictures/Holiday/zz-new.png, media_type=1
+
+picture slide-0
+picture slide-1
+picture slide-2
+picture slide-3
+picture slide-4
+picture slide-5
+picture folder-away
+picture slideshow-log
+picture folder-added
+picture folder-skin
+picture folder-log
+crashes:
+picture sideways
+picture sideways-skins
+crashes:
