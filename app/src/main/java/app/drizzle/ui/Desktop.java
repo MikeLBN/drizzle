@@ -89,7 +89,13 @@ public final class Desktop implements Host {
     private boolean drawPlanned;
     public int width = 1080, height = 2400;
 
-    public Desktop(Context c) {
+    /** The skins as widgets, which are apart from those on the screen. */
+    public final Widgets widgets;
+
+    public Desktop(Context c) { this(c, true); }
+
+    /** load: whether the skins on the screen are loaded right away. Widgets alone don't need them. */
+    public Desktop(Context c, boolean load) {
         this.c = c;
         prefs = c.getSharedPreferences("drizzle", Context.MODE_PRIVATE);
         phone = new AndroidPhone(c, prefs);
@@ -115,8 +121,19 @@ public final class Desktop implements Host {
             checkFonts(null);
         }
         unpackDefaults();
+        widgets = new Widgets(this);
+        if (load) ready();
+    }
+
+    private boolean ready;
+    /** Loads the skins on the screen, if they aren't yet. */
+    public void ready() {
+        if (ready) return;
+        ready = true;
         if (prefs.contains("layout")) { old = !prefs.contains("arranged"); fromOneSize(); load(); } else firstLayout();
     }
+    /** Whether the skins show somewhere now. */
+    boolean seen() { return !screens.isEmpty(); }
 
     /** 1.0.6 had one size for all skins. They keep it. */
     private void fromOneSize() {
@@ -694,7 +711,7 @@ public final class Desktop implements Host {
         } catch (JSONException e) { firstLayout(); }
     }
 
-    @Override public void refreshAll() { fonts.forget(); looks.clear(); for (Placed p : placed) restart(p); planDraw(); }
+    @Override public void refreshAll() { fonts.forget(); looks.clear(); for (Placed p : placed) restart(p); planDraw(); widgets.refreshAll(); }
 
     void restart(Placed p) { if (p.skin != null) p.skin.close(); start(p); }
 
@@ -831,8 +848,9 @@ public final class Desktop implements Host {
         waiting.clear();
         for (Runnable r : now) main.post(r);
         wake();
+        widgets.wake();
     }
-    public void gone(Screen s) { screens.remove(s); if (screens.isEmpty()) main.removeCallbacks(tick); }
+    public void gone(Screen s) { screens.remove(s); if (screens.isEmpty()) { main.removeCallbacks(tick); widgets.wake(); } }
 
     void wake() { main.removeCallbacks(tick); if (!screens.isEmpty()) main.post(tick); }
 

@@ -29,9 +29,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 
 import app.drizzle.App;
-import app.drizzle.engine.Log;
+import app.drizzle.R;
 import app.drizzle.engine.Log;
 import app.drizzle.engine.PackageTest;
+import app.drizzle.engine.Skin;
 import app.drizzle.phone.Updater;
 
 /** The app itself, on a pretend phone. */
@@ -983,6 +984,105 @@ public class DesktopTest {
         ShadowLooper.idleMainLooper();
         assertTrue(Shadows.shadowOf(a).getNextStartedActivity().getAction().contains("NOTIFICATION_LISTENER"));
         assertTrue("only once", d.prefs.getBoolean("musicAsked", false));
+    }
+
+    @Test public void widgets() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(app);
+        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(m);
+        assertTrue(!Widgets.any(app));
+        int one = home.createWidget(WidgetProvider.class, R.layout.widget), two = home.createWidget(WidgetProvider.class, R.layout.widget);
+        assertTrue(Widgets.any(app));
+        for (int id : new int[]{one, two}) {
+            android.os.Bundle o = new android.os.Bundle();
+            o.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+            o.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 200);
+            m.updateAppWidgetOptions(id, o);
+        }
+        Widgets all = app.widgets();
+        all.start();
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(2, all.all().size());
+        assertEquals("Tap to choose a skin", ((TextView) home.getViewFor(one).findViewById(R.id.text)).getText().toString());
+        assertEquals("the skins on the wallpaper aren't loaded for widgets", 0, all.desk.placed.size());
+
+        // choosing one, from its picture
+        WidgetActivity a = Robolectric.buildActivity(WidgetActivity.class, WidgetActivity.of(app, one)).setup().get();
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        View page = a.getWindow().getDecorView();
+        save(draw(page, 1080, 2000), "widget-page");
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        save(draw(page, 1080, 2000), "widget-page");
+        Desktop d = app.desktop();
+        File f = new File(d.skinsDir(), "W/w.ini");
+        assertTrue(f.getParentFile().mkdirs());
+        Files.write(f.toPath(), ("[Rainmeter]\nUpdate=1000\n[Variables]\nN=0\n[C]\nMeasure=Calc\nFormula=C+1\n[Slow]\nMeasure=Calc\nFormula=Slow+1\nUpdateDivider=30\n"
+                + "[M]\nMeter=Image\nSolidColor=200,0,0\nW=100\nH=50\n"
+                + "[B]\nMeter=Image\nSolidColor=0,200,0\nX=100\nW=50\nH=50\nLeftMouseUpAction=[!SetVariable N (#N#+1)][!UpdateMeter T][!Redraw]\n"
+                + "[T]\nMeter=String\nDynamicVariables=1\nText=#N#\n[S]\nMeter=String\nMeasureName=Slow\nY=30").getBytes());
+        d.add("W", "w.ini");
+        all.set(all.get(one), "W", "w.ini");
+        all.set(all.get(two), "W", "w.ini");
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertNull(all.get(one).message);
+        View v = home.getViewFor(one);
+        android.graphics.drawable.BitmapDrawable b = (android.graphics.drawable.BitmapDrawable) ((android.widget.ImageView) v.findViewById(R.id.picture)).getDrawable();
+        assertEquals("as wide as the widget", 900, b.getBitmap().getWidth());
+        assertEquals("in the skin's own shape", 300, b.getBitmap().getHeight());
+        assertEquals(0xFFC80000, b.getBitmap().getPixel(300, 200));
+        assertEquals(0xFF00C800, b.getBitmap().getPixel(800, 150));
+        View area = v.findViewById(R.id.a0);
+        assertEquals("the button's area is over the button", "600,150,0,150", area.getPaddingLeft() + "," + area.getPaddingTop() + "," + area.getPaddingRight() + "," + area.getPaddingBottom());
+        assertEquals(View.GONE, v.findViewById(R.id.a1).getVisibility());
+
+        // a tap reaches this one's skin only
+        v.findViewById(R.id.t0).performClick();
+        ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals("1", all.get(one).skin.shown("T"));
+        assertEquals("0", all.get(two).skin.shown("T"));
+        assertEquals("0", d.find("W").skin.shown("T"));
+
+        // once a minute, what is due every so many updates still comes
+        all.live(all.get(two), false);
+        String slow = all.get(two).skin.shown("S");
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(60));
+        boolean[] done = {false};
+        all.minute(() -> done[0] = true);
+        ShadowLooper.idleMainLooper(8, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue(done[0]);
+        assertEquals("" + (Integer.parseInt(slow) + 1), all.get(two).skin.shown("S"));
+
+        // its file goes and comes back: a line in the widget and one in the log
+        Files.move(f.toPath(), new File(d.skinsDir(), "W/away").toPath());
+        for (int i = 0; i < 3; i++) { all.minute(() -> {}); ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS); }
+        assertEquals("W isn't there now", ((TextView) home.getViewFor(one).findViewById(R.id.text)).getText().toString());
+        assertEquals("one for each widget", 2, d.log.entries().stream().filter(e -> e.message.contains("back in the widget")).count());
+        assertEquals(0, d.log.entries().stream().filter(e -> e.level == Log.Level.ERROR).count());
+        Files.move(new File(d.skinsDir(), "W/away").toPath(), f.toPath());
+        all.minute(() -> {});
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertNotNull(all.get(one).skin);
+
+        // after a restart they are as they were
+        Widgets again = new Desktop(app, false).widgets;
+        again.start();
+        assertEquals("W", again.get(one).config);
+        assertTrue(again.get(one).live && !again.get(two).live);
+        assertNotNull(again.get(two).skin);
+    }
+
+    /** Everything that ships can be shown in the list and drawn as a widget. */
+    @Test public void stillSkins() throws Exception {
+        Desktop d = app.desktop();
+        int before = d.log.entries().size();
+        for (java.util.Map.Entry<String, java.util.List<String>> e : d.all().entrySet()) for (String f : e.getValue()) {
+            Skin s = Skin.still(new Still(d), d.files(""), e.getKey(), f);
+            assertTrue(e.getKey(), s.width > 0 && s.height > 0);
+            for (Skin.Spot k : s.spots(32)) assertTrue(e.getKey(), k.x >= k.left && k.x < k.right && k.y >= k.top && k.y < k.bottom);
+            s.close();
+        }
+        assertEquals("choosing says nothing in the log", before, d.log.entries().size());
+        assertTrue("the clock switches between 12 and 24 hours", Skin.still(new Still(d), d.files(""), "Drizzle\\Clock", "Clock.ini").spots(32).size() > 0);
     }
 
     @Test public void releases() throws Exception {

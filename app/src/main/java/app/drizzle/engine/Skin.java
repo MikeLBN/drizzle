@@ -83,6 +83,13 @@ public final class Skin {
         public String error;
     }
 
+    /** A skin only to be looked at: it's read and updated once, and none of its actions run. */
+    public static Skin still(Host host, Files files, String config, String file) throws IOException {
+        Skin s = new Skin(host, files, config, file, true);
+        s.load();
+        return s;
+    }
+
     public static Look look(Host host, Files files, String config, String file) {
         Look l = new Look();
         Skin s = new Skin(host, files, config, file, true);
@@ -204,7 +211,7 @@ public final class Skin {
                 Measure m = Measures.create(type, plugin, this, s);
                 measures.add(m);
                 String no = m instanceof Measures.Missing ? null : Measures.missing(type, plugin, new Reader(parser, s, null, true), phone());
-                if (no != null) host.log().warning(source(s), "Android doesn't give " + no);       // the skin's details say it too
+                if (no != null && !looking) host.log().warning(source(s), "Android doesn't give " + no);       // the skin's details say it too
                 continue;
             }
             type = own.text("Meter", "", false);
@@ -282,6 +289,14 @@ public final class Skin {
     }
 
     public void update() { update(false); }
+
+    /** For a skin that isn't updated as often as it asks: what is due only every so many updates counts those it missed. */
+    public void update(int missed) {
+        updates += missed;
+        for (Measure m : measures) m.missed(missed);
+        for (Meter m : meters) m.missed(missed);
+        update(false);
+    }
 
     private void update(boolean all) {
         if (closed) return;
@@ -396,6 +411,48 @@ public final class Skin {
         return act(Mouse.Touch.CLICK, px, py) || pressed;
     }
 
+    /** A place that does something when it's tapped, and a point in it to tap. */
+    public static final class Spot {
+        public final int left, top, right, bottom, x, y;
+        Spot(int left, int top, int right, int bottom, int x, int y) { this.left = left; this.top = top; this.right = right; this.bottom = bottom; this.x = x; this.y = y; }
+    }
+
+    /** Where taps do something, for a home screen that only tells which area was tapped. The ones behind come first; when there are too many, those go. */
+    public List<Spot> spots(int most) {
+        List<Spot> l = new ArrayList<>();
+        if (closed || hidden) return l;
+        if (mouse.clicks() || mouse.hovers()) spot(l, null, 0, 0, width, height);
+        if (mouse.scrolls()) { spot(l, null, 0, 0, width / 3, height); spot(l, null, width - width / 3, 0, width, height); }
+        for (Meter m : meters) {
+            if (!taps(m) || m.w <= 0 || m.h <= 0) continue;
+            int x = m.x(false), y = m.y(false), third = m.w / 3;
+            String does = m instanceof Frames.Button ? ((Frames.Button) m).command : "";
+            for (Mouse.Touch t : Mouse.Touch.values()) does += m.mouse.get(t);
+            does = Text.low(does);
+            // a slider: where the finger is decides, so it gets several
+            int across = does.contains("$mousex") ? 10 : 1, down = does.contains("$mousey") ? 10 : 1;
+            if (across == 1 && down == 1 && m.mouse.scrolls()) {
+                if (m.mouse.clicks() || m.mouse.hovers()) spot(l, m, x + third, y, x + m.w - third, y + m.h);
+                spot(l, m, x, y, x + third, y + m.h);
+                spot(l, m, x + m.w - third, y, x + m.w, y + m.h);
+            } else for (int i = 0; i < across; i++) for (int k = 0; k < down; k++) spot(l, m, x + m.w * i / across, y + m.h * k / down, x + m.w * (i + 1) / across, y + m.h * (k + 1) / down);
+        }
+        return l.size() > most ? new ArrayList<>(l.subList(l.size() - most, l.size())) : l;
+    }
+
+    private static boolean taps(Meter m) { return !m.hidden && (m instanceof Input.TextEdit || m instanceof Frames.Button && !((Frames.Button) m).command.isEmpty() || m.mouse.clicks() || m.mouse.scrolls() || m.mouse.hovers()); }
+
+    /** Finds a point where nothing else is in front: the middle, or one near it. */
+    private void spot(List<Spot> l, Meter m, int left, int top, int right, int bottom) {
+        left = Math.max(0, left); top = Math.max(0, top); right = Math.min(width, right); bottom = Math.min(height, bottom);
+        if (right <= left || bottom <= top) return;
+        for (int i : new int[]{4, 3, 5, 2, 6, 1, 7}) for (int k : new int[]{4, 3, 5, 2, 6, 1, 7}) {
+            int x = left + (right - left) * k / 8, y = top + (bottom - top) * i / 8;
+            if (front(x, y) == m) { l.add(new Spot(left, top, right, bottom, x, y)); return; }
+        }
+    }
+    private Meter front(int x, int y) { for (int i = meters.size() - 1; i >= 0; i--) { Meter m = meters.get(i); if (taps(m) && m.touched(x, y)) return m; } return null; }
+
     private void hover(Meter m, Mouse.Touch t) {
         String a = (m == null ? mouse : m.mouse).get(t);
         if (a.isEmpty()) return;
@@ -450,7 +507,7 @@ public final class Skin {
 
     /** Runs "[!Bang arg "arg 2"][!Bang]", one bang, or a program. */
     public void run(String action, Section at) {
-        if (closed || runDepth > 20) return;
+        if (closed || looking || runDepth > 20) return;
         runDepth++;
         try { command(action, at, true); } finally { runDepth--; }
     }

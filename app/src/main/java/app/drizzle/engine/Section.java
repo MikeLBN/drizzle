@@ -34,5 +34,7 @@ public abstract class Section {
         return true;
     }
 
+    void missed(int updates) { if (divider > 1) counter = Math.min(divider - 1, counter + updates); }
+
     void didUpdate() { if (!onUpdate.isEmpty()) skin.run(onUpdate, this); }
 }

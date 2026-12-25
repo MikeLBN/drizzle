@@ -20,6 +20,7 @@ jobs:
         include:
           - { name: phone, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: screenshots.py, branch: screenshots }
           - { name: tv, image: "system-images;android-34;android-tv;x86", device: tv_1080p, script: tv.py, branch: screenshots-tv }
+          - { name: widgets, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: widgets.py, branch: screenshots-widgets }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 30

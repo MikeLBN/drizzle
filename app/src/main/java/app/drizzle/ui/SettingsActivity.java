@@ -69,6 +69,12 @@ public final class SettingsActivity extends Activity {
         row("Drives", driveNames(), this::drives);
         row("Fonts folder", fontsText(), this::fonts);
 
+        if (desk.widgets.manager != null) {
+            head("Widgets");
+            for (Widget w : desk.widgets.all()) row(w.name(), w.live ? "Live" : "Once a minute", () -> startActivity(WidgetActivity.of(this, w.id)));
+            if (desk.widgets.manager.isRequestPinAppWidgetSupported()) row("Add a widget", "Any skin, on the home screen", () -> WidgetActivity.add(this));
+        }
+
         head("Permissions");
         flag("Wi-Fi name", "Android counts it as location", may(Manifest.permission.ACCESS_FINE_LOCATION), this::location);
         flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
