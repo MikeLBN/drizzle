@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest pc buttons ways. Empty for all'
+        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest pc buttons ways actions. Empty for all'
         default: ''
 
 permissions:
@@ -34,6 +34,7 @@ jobs:
           - { name: pc, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: pc.py, branch: screenshots-pc }
           - { name: buttons, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: buttons.py, branch: screenshots-buttons, from: v1.0.103 }
           - { name: ways, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: ways.py, branch: screenshots-ways }
+          - { name: actions, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: actions.py, branch: screenshots-actions }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 60

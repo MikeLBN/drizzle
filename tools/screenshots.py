@@ -8,7 +8,11 @@ print([l for l in shell("pm list packages").split() if re.search("music|media|pl
 shell("settings put secure immersive_mode_confirmations confirmed")
 
 # right after installing
-start()
+start(".ui.MainActivity")
+time.sleep(2)
+shot("start-first")
+press("Live wallpaper")
+time.sleep(2)
 shot("first-start")
 press("Fit this screen.*")
 time.sleep(3)
