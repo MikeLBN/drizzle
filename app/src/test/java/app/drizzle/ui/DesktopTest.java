@@ -155,7 +155,74 @@ public class DesktopTest {
         dialog().dismiss();
     }
 
+    /** Where the app opens: the wallpaper and the widgets side by side, how much there is, and installing more. */
+    @Test public void startPage() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
+        int id = home.createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 340, 200);
+        Desktop d = app.desktop();
+        d.adapt("HistogramW11", 200);
+        d.setSuiteZoom("Drizzle", 200);
+        Widget w = d.widgets.get(id);
+        w.add("Drizzle\\Clock", "");
+        w.save();
+        wait(2);
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        until(() -> find(v, "in 2 suites") != null);
+        save(draw(v, 1080, 2400), "home");
+        View one = v.findViewWithTag("wallpaper"), two = v.findViewWithTag("widget " + id);
+        assertEquals("as big as each other", one.getWidth() + "x" + one.getHeight(), two.getWidth() + "x" + two.getHeight());
+        for (String s : new String[]{"Live wallpaper", "Not set yet", "Clock", "Live", "Add a widget", "fonts"}) assertNotNull(s, find(v, s));
+        one.performClick();
+        assertEquals(WallpaperActivity.class.getName(), Shadows.shadowOf(a).getNextStartedActivity().getComponent().getClassName());
+        two.performClick();
+        assertEquals(w, Desktop.of(Robolectric.buildActivity(WidgetActivity.class, Shadows.shadowOf(a).getNextStartedActivity()).get()));
+        v.findViewWithTag("install skins").performClick();
+        Intent i = Shadows.shadowOf(a).getNextStartedActivity();
+        assertTrue(i.getComponent().getClassName().equals(SkinsActivity.class.getName()) && i.getBooleanExtra("install", false));
+        // the skins go where the user says
+        v.findViewWithTag("skins").performClick();
+        ShadowLooper.idleMainLooper();
+        press(find(dialog().getWindow().getDecorView(), "Live wallpaper"));
+        i = Shadows.shadowOf(a).getNextStartedActivity();
+        WallpaperActivity p = Robolectric.buildActivity(WallpaperActivity.class, i).setup().get();
+        assertEquals(SkinsActivity.class.getName(), Shadows.shadowOf(p).getNextStartedActivity().getComponent().getClassName());
+
+        // fonts, one by one or a .zip of them, for all skins
+        assertEquals("Selawik", d.placed.get(0).skin.standIns().get("BlinkMacSystemFont"));
+        byte[][] fonts = new byte[2][];
+        for (int k = 0; k < 2; k++) try (java.io.InputStream in = app.getAssets().open("fonts/" + (k == 0 ? "selawk.ttf" : "selawkb.ttf"))) { fonts[k] = PackageTest.named(in.readAllBytes(), "BlinkMacSystemFont"); }
+        File one1 = File.createTempFile("a", ".ttf"), zip = File.createTempFile("a", ".zip"), text = File.createTempFile("a", ".ttf");
+        Files.write(one1.toPath(), fonts[0]);
+        Files.write(text.toPath(), "not a font".getBytes());
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new FileOutputStream(zip))) {
+            z.putNextEntry(new java.util.zip.ZipEntry("Family/readme.txt"));
+            z.write(1);
+            z.putNextEntry(new java.util.zip.ZipEntry("Family/../../bold.ttf"));
+            z.write(fonts[1]);
+        }
+        a.install(java.util.List.of(android.net.Uri.fromFile(text)));
+        until(() -> "This isn't a font file".equals(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()));
+        assertEquals(0, d.ownFonts().size());
+        a.install(java.util.List.of(android.net.Uri.fromFile(one1), android.net.Uri.fromFile(zip)));
+        until(() -> d.ownFonts().size() == 2 && String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).startsWith("Installed"));
+        assertTrue("the skins started again with it", d.placed.get(0).skin.standIns().isEmpty());
+        v.findViewWithTag("fonts").performClick();
+        ShadowLooper.idleMainLooper();
+        View menu = dialog().getWindow().getDecorView();
+        save(draw(menu, 960, 1100), "home-fonts");
+        press(find(menu, d.ownFonts().get(0).getName().replace(".ttf", "")));
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(1, d.ownFonts().size());
+        for (File f : d.ownFonts()) assertTrue(f.delete());
+        d.fontsChanged();
+    }
+
     @Test public void settings() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
         Desktop d = app.desktop();
         d.adapt("HistogramW11", 200);
         SettingsActivity a = Robolectric.buildActivity(SettingsActivity.class).setup().get();
@@ -174,6 +241,12 @@ public class DesktopTest {
             assertTrue(s, dialog().isShowing());
             dialog().dismiss();
         }
+        // what is for the wallpaper, what is for the widgets, and what is for both
+        for (String s : new String[]{"Live wallpaper", "Widgets", "Skins everywhere"}) assertNotNull(s, find(v, s));
+        press(find(v, "New widgets"));
+        press(find(dialog().getWindow().getDecorView(), "Once a minute"));
+        assertTrue(!d.widgets.newLive());
+        assertNotNull(find(v, "Start with once a minute"));
         press(find(v, "Keep the screen on"));
         assertTrue(d.prefs.getBoolean("stayOn", false));
         press(find(v, "Backlight"));

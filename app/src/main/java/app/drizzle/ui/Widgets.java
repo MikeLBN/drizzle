@@ -71,6 +71,9 @@ public final class Widgets {
 
     static boolean can(Context c) { return c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS) && !Ui.tv(c); }
 
+    /** How new widgets start. */
+    boolean newLive() { return desk.prefs.getBoolean("newLive", true); }
+
     // ---- which there are
 
     private int[] ids() { return manager == null ? new int[0] : manager.getAppWidgetIds(provider); }

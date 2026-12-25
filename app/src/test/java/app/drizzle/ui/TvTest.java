@@ -104,6 +104,28 @@ public class TvTest {
         assertEquals(1920, k.getWidth());
     }
 
+    /** The start page: the screensaver, no widgets, and every button in reach of the arrows. */
+    @Test public void startPage() throws Exception {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
+        app.desktop();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        for (int i = 0; i < 100; i++) { Thread.sleep(20); ShadowLooper.idleMainLooper(); }
+        v.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, 1920, 1080);
+        assertTrue(v.findViewWithTag("add") == null);
+        View f = v.findViewWithTag("wallpaper");
+        assertTrue(f.requestFocus());
+        java.util.List<Object> down = new java.util.ArrayList<>();
+        for (int i = 0; i < 4 && f != null; i++) { f.requestFocus(); down.add(f.getTag()); f = f.focusSearch(View.FOCUS_DOWN); }
+        assertEquals("[wallpaper, skins, install skins]", down.subList(0, 3).toString());
+        assertEquals("install fonts", v.findViewWithTag("install skins").focusSearch(View.FOCUS_RIGHT).getTag());
+        v.findViewWithTag("wallpaper").requestFocus();
+        Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        try (FileOutputStream o = new FileOutputStream(new File("build/pictures/tv-home.png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+    }
+
     @Test public void settings() throws Exception {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         app.desktop();
@@ -114,9 +136,9 @@ public class TvTest {
         ShadowLooper.idleMainLooper();
         // Down reaches every row, one after the other
         java.util.List<Object> rows = new java.util.ArrayList<>();
-        View f = v.findViewWithTag("User name");
+        View f = v.findViewWithTag("When the screen turns");
         while (f != null && rows.size() < 50) { assertTrue(f.requestFocus()); rows.add(f.getTag()); f = f.focusSearch(View.FOCUS_DOWN); if (f != null && rows.contains(f.getTag())) break; }
-        assertEquals("[User name, Drives, Fonts folder, Edit on a PC, Start over, Wi-Fi name, Backlight, Music info, Sound levels, Files, Open apps from the wallpaper, Keep the screen on, When the screen turns, Screensaver, Log, Debug mode, Log to a file, Check for updates, Drizzle , GitHub]", rows.toString());
+        assertEquals("[When the screen turns, Set as the screensaver, Start over, User name, Drives, Fonts folder, Edit on a PC, Wi-Fi name, Backlight, Music info, Sound levels, Files, Keep the screen on, Log, Debug mode, Log to a file, Check for updates, Drizzle , GitHub]", rows.toString());
         v.findViewWithTag("Backlight").requestFocus();
         Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(b));

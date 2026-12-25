@@ -29,6 +29,7 @@ final class Widget extends Desktop {
     final int id;
     /** Once a second where Android lets it, or once a minute. */
     boolean live;
+    static final List<String> PACES = List.of("Live\nOnce a second", "Once a minute\nUses less battery");
     private final Widgets all;
     /** What the home screen shows now. */
     private String shows = "";
@@ -44,7 +45,8 @@ final class Widget extends Desktop {
         super(all.desk, all.c.getSharedPreferences(file(id), Context.MODE_PRIVATE), Layouts.WIDGET + id);
         this.all = all;
         this.id = id;
-        live = prefs.getBoolean("live", true);
+        if (!prefs.contains("live")) prefs.edit().putBoolean("live", all.newLive()).apply();
+        live = prefs.getBoolean("live", all.newLive());
     }
 
     /** Loads its skins. one: the only skin a widget had in 1.0.64, which filled it. It keeps its place and size. */

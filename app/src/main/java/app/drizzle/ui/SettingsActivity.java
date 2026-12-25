@@ -62,47 +62,59 @@ public final class SettingsActivity extends Activity {
         Object focus = f == null ? null : f.getTag();
         list.removeAllViews();
 
-        head("Skins");
-        row("User name", desk.phone.userName(), () -> Ui.ask(this, "User name", desk.phone.userName(), s -> { desk.prefs.edit().putString("user", s.isEmpty() ? "User" : s).apply(); desk.refreshAll(); show(); }));
-        row("Drives", driveNames(), this::drives);
-        row("Fonts folder", fontsText(), this::fonts);
-        row("Edit on a PC", PcServer.on == null ? "In the browser of a PC in the same network" : "On, at " + PcServer.on.address, () -> startActivity(new Intent(this, PcActivity.class)));
-        row("Start over", "Only the default skins on the wallpaper", () -> Ui.sure(this, "Unload all skins on the wallpaper and load the default ones? Default files that are missing come back.", "Start over", () -> {
-            try { desk.layouts.save(Layouts.BACKUP, true); desk.startOver(); Ui.say(this, "Done"); } catch (java.io.IOException e) { Ui.say(this, Ui.why(e)); }
-        }));
-
-        head("Permissions");
-        flag("Wi-Fi name", "Android counts it as location", may(Manifest.permission.ACCESS_FINE_LOCATION), this::location);
-        flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
-        flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));
-        if (desk.phone.has("steps")) flag("Steps", "Android calls it physical activity", desk.phone.allows("steps"), () -> allow("steps"));
-        if (desk.phone.has("nearby")) flag("Bluetooth devices", "Android calls it nearby devices", desk.phone.allows("nearby"), () -> allow("nearby"));
-        flag("Sound levels", "Android calls it recording audio. Not the microphone", desk.phone.allows("sound"), () -> allow("sound"));
-        flag("Files", "For skins that show pictures or files of the phone", Storage.allowed(this), () -> { if (Storage.allowed(this)) details(); else Storage.ask(this, FILES); });
-        flag("Open apps from the wallpaper", "Android calls it \"display over other apps\"", Settings.canDrawOverlays(this), () -> system(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
-
-        head("Screen");
-        boolean on = desk.prefs.getBoolean("stayOn", false);
-        flag("Keep the screen on", "While Drizzle is open", on, () -> { desk.prefs.edit().putBoolean("stayOn", !on).apply(); show(); });
+        boolean wallpapers = WallpaperActivity.wallpapers(this);
+        head(wallpapers ? "Live wallpaper" : "Screensaver");
+        if (wallpapers) flag("Open apps from it", "Android calls it \"display over other apps\"", Settings.canDrawOverlays(this), () -> system(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
         Places.Turn turn = desk.turn();
         row("When the screen turns", turn.shown, () -> {
             List<String> names = new ArrayList<>();
             for (Places.Turn t : Places.Turn.values()) names.add(t.shown + "\n" + t.about);
             Ui.choose(this, "When the screen turns", names, turn.ordinal(), i -> { desk.turn(Places.Turn.values()[i]); show(); });
         });
-        row("Screensaver", "Show the skins as a screensaver", () -> Saver.set(this, desk));
+        row(wallpapers ? "As a screensaver too" : "Set as the screensaver", "Android's page for screensavers", () -> Saver.set(this, desk));
+        row("Start over", "Only the default skins on it", () -> Ui.sure(this, "Unload all skins on the " + (wallpapers ? "wallpaper" : "screensaver") + " and load the default ones? Default files that are missing come back. Widgets stay as they are.", "Start over", () -> {
+            try { desk.layouts.save(Layouts.BACKUP, true); desk.startOver(); Ui.say(this, "Done"); } catch (java.io.IOException e) { Ui.say(this, Ui.why(e)); }
+        }));
 
-        head("Log");
+        if (Widgets.can(this)) {
+            head("Widgets");
+            desk.widgets.start();
+            java.util.Collection<Widget> all = desk.widgets.all();
+            int live = 0;
+            for (Widget w : all) if (w.live) live++;
+            int slow = all.size() - live;
+            row("Update all of them", all.isEmpty() ? "None on the home screen" : slow == 0 ? "Live, once a second" : live == 0 ? "Once a minute" : live + " live, " + slow + " once a minute", () -> {
+                if (all.isEmpty()) Ui.say(this, "There are no widgets on the home screen"); else Ui.choose(this, "Update all widgets", Widget.PACES, -1, i -> { for (Widget w : all) w.live(i == 0); show(); });
+            });
+            row("New widgets", desk.widgets.newLive() ? "Start live" : "Start with once a minute", () -> Ui.choose(this, "New widgets", Widget.PACES, desk.widgets.newLive() ? 0 : 1, i -> { desk.prefs.edit().putBoolean("newLive", i == 0).apply(); show(); }));
+        }
+
+        head("Skins everywhere");
+        row("User name", desk.phone.userName(), () -> Ui.ask(this, "User name", desk.phone.userName(), s -> { desk.prefs.edit().putString("user", s.isEmpty() ? "User" : s).apply(); desk.refreshAll(); show(); }));
+        row("Drives", driveNames(), this::drives);
+        row("Fonts folder", fontsText(), this::fonts);
+        row("Edit on a PC", PcServer.on == null ? "In the browser of a PC in the same network" : "On, at " + PcServer.on.address, () -> startActivity(new Intent(this, PcActivity.class)));
+
+        head("What skins may use");
+        flag("Wi-Fi name", "Android counts it as location", may(Manifest.permission.ACCESS_FINE_LOCATION), this::location);
+        flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
+        flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));
+        flag("Sound levels", "Android calls it recording audio. Not the microphone", desk.phone.allows("sound"), () -> allow("sound"));
+        if (desk.phone.has("steps")) flag("Steps", "Android calls it physical activity", desk.phone.allows("steps"), () -> allow("steps"));
+        if (desk.phone.has("nearby")) flag("Bluetooth devices", "Android calls it nearby devices", desk.phone.allows("nearby"), () -> allow("nearby"));
+        flag("Files", "For skins that show pictures or files of the phone", Storage.allowed(this), () -> { if (Storage.allowed(this)) details(); else Storage.ask(this, FILES); });
+
+        head("App");
+        boolean on = desk.prefs.getBoolean("stayOn", false);
+        flag("Keep the screen on", "While Drizzle is open", on, () -> { desk.prefs.edit().putBoolean("stayOn", !on).apply(); show(); });
         row("Log", desk.log.entries().size() + " entries", () -> desk.about("Log", null));
         flag("Debug mode", "Skins log more, like the files they read", desk.log.debug, () -> { desk.setDebug(!desk.log.debug); show(); });
         flag("Log to a file", "Up to 1 MB, then its older half goes", desk.log.toFile(), () -> { desk.setLogFile(!desk.log.toFile()); show(); });
 
-        head("Updates");
         long last = updates.checked();
         row(Updates.found != null ? "Install Drizzle " + Updates.found.version : "Check for updates", last == 0 ? "Not checked yet" : (Updates.found != null ? "You have " + BuildConfig.VERSION_NAME : "Up to date") + ", checked " + DateUtils.getRelativeTimeSpanString(last), updates::go);
         if (updates.hasToken() || updates.needsToken()) row("GitHub token", updates.hasToken() ? "Saved" : "None", updates::token);
 
-        head("About");
         row("Drizzle " + BuildConfig.VERSION_NAME, "Made by Claude, directed by MikeLBN", () -> Ui.box(this, "Drizzle " + BuildConfig.VERSION_NAME)
                 .setView(Ui.pad(this, Ui.words(this, "Made by Claude, directed by MikeLBN. Provided as is, without any warranty or liability.\n\nBased on Rainmeter, © Rainmeter Team. GNU GPL v2. Not an official Rainmeter product."))).setPositiveButton("Close", null).show());
         row("GitHub", "github.com/" + app.drizzle.phone.Updater.REPO, () -> desk.open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + app.drizzle.phone.Updater.REPO))));

@@ -103,6 +103,6 @@ public final class WidgetActivity extends WallpaperActivity {
     private void updates() { if (desk.isWidget()) pace(this, (Widget) desk, this::name); }
 
     static void pace(Activity a, Widget w, Runnable then) {
-        Ui.choose(a, "Updates", List.of("Live\nOnce a second", "Once a minute\nUses less battery"), w.live ? 0 : 1, i -> { w.live(i == 0); then.run(); });
+        Ui.choose(a, "Updates", Widget.PACES, w.live ? 0 : 1, i -> { w.live(i == 0); then.run(); });
     }
 }

@@ -63,7 +63,9 @@ def press(text, wait=15, must=True):
 
 
 def start(activity=".ui.WallpaperActivity"):
-    shell(f"am start -W -n {APP}/{activity}")
+    # up to 1.0.111 the app opened on the wallpaper's page
+    if "Error" in shell(f"am start -W -n {APP}/{activity} 2>&1") and "Wallpaper" in activity:
+        shell(f"am start -W -n {APP}/.ui.MainActivity")
     time.sleep(4)
 
 
