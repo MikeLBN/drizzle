@@ -32,10 +32,20 @@ In a skin, `#SCREENAREAWIDTH#`, `#WORKAREAWIDTH#` and the other variables for th
 
 Some home screens say another size than they give a widget. Drizzle notices with the first tap on it and corrects the number.
 
-## Background and layouts
+## Background
 
 - **Background:** none at first, so the wallpaper shows. Or a color, a gradient, a landscape, pictures or a slideshow
-- **Layouts:** save what is in a widget and load it in another one, or on the wallpaper
+
+## Layouts
+
+**Layouts**, on the widget's page and in the list of widgets, keeps what is in a widget under a name: its skins with their places and sizes, and the background if you like.
+
+- **Load** puts it into this widget, or into another one. When that has another size, you choose: **Keep the sizes** leaves every skin as it was, and **Fit this widget** makes them bigger or smaller together. Tap **Save** when it looks right
+- **Export** writes a `.rmskin` file, which you can keep or send to another phone. **Only the layout** needs the same skins there. **With its skins** takes along all files of the suites it uses, so think of what is written in them, like your city or a key for a service
+- **Import** reads such a file into this widget
+- **Rename**, **Save over it** and **Delete** are in the menu of each layout
+
+Pictures of your own in the background and folders of this phone don't go along. Layouts of the wallpaper are in the list too, and both kinds work in both places.
 
 ## Live or once a minute
 

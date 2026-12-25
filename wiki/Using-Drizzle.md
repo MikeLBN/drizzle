@@ -39,6 +39,8 @@ A yellow triangle means that part of the skin can't work on Android. The line be
 
 **Layouts** saves what is on the screen under a name, with or without the background. You can load, save over, rename and delete layouts, or start with **New empty layout**. After loading one, **Back to before the last layout** brings back what was there.
 
+**Export** writes a layout into a `.rmskin` file, alone or with its skins, and **Import** reads one. Rainmeter's installer on Windows takes these files too. [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets) have layouts of their own.
+
 They are Rainmeter's own `Rainmeter.ini` files, so layouts in `.rmskin` packages work too.
 
 ## Background
