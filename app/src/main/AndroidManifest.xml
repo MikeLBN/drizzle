@@ -39,6 +39,14 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!-- the apps that skins start by the name of their Windows program -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".App"
         android:usesCleartextTraffic="true"
@@ -208,5 +216,11 @@
         </service>
 
         <receiver android:name=".phone.Updater$Installed" android:exported="false" />
+        <!-- hands the one file that a skin opens to the app that shows it -->
+        <provider
+            android:name=".ui.Shared"
+            android:authorities="app.drizzle.shared"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

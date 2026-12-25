@@ -28,7 +28,7 @@ final class Measures {
         switch (t) {
             case "cpu": case "physicalmemory": case "memory": case "freediskspace": case "time": case "uptime": case "calc": case "string": case "netin": case "netout": case "nettotal":
             case "audio": case "win7audioplugin": case "backlight": case "swapmemory": case "virtualmemory": case "webparser": case "nowplaying": case "webnowplaying": case "mediaplayer": case "actiontimer": case "loop": case "quote": case "quoteplugin":
-            case "folderinfo": case "ping": case "pingplugin": case "inputtext": case "mediakey": return null;
+            case "folderinfo": case "ping": case "pingplugin": case "inputtext": case "mediakey": case "fileview": return null;
             case "android": { String k = r.text("AndroidType", "").trim(); return PhoneInfo.knows(k) ? null : "Android " + k; }
             case "sysinfo": {
                 String k = Text.low(r.text("SysInfoType", ""));
@@ -36,18 +36,21 @@ final class Measures {
             }
             case "wifistatus": {
                 String k = Text.low(r.text("WifiInfoType", ""));
-                return k.equals("quality") || k.equals("ssid") ? null : "WiFiStatus " + k;
+                return Arrays.asList("quality", "ssid", "encryption", "auth", "phy", "txrate", "rxrate").contains(k) ? null : "WiFiStatus " + k;
             }
             case "power": case "powerplugin": {
                 String k = Text.low(r.text("PowerState", ""));
                 return Arrays.asList("acline", "percent", "status", "status2", "mhz", "hz").contains(k) ? null : "Power " + k;
             }
-            case "usagemonitor": {
-                String category = r.text("Category", "").trim(), alias = r.text("Alias", "").trim(), counter = Text.low(r.text("Counter", "")).trim();
-                String known = Text.low(category) + "/" + counter;
-                if (known.matches("(logicaldisk|physicaldisk)/disk (read |write |)bytes/sec")) return p.tellsDiskRates() ? null : "UsageMonitor: drive speeds";
-                if (known.matches("network (interface|adapter)/bytes (received|sent|total)/sec|processor( information)?/(processor frequency|% processor (time|utility))")) return null;
-                return "UsageMonitor: " + (category.isEmpty() ? alias : category + ", " + counter);
+            case "advancedcpu": return r.whole("TopProcess", 0) == 0 && r.text("CPUInclude", "").isEmpty() ? null : "AdvancedCPU for single programs";
+            case "perfmon": case "usagemonitor": {
+                Usage u = new Usage(null, "", t.equals("perfmon"));
+                u.names(r);
+                String category = u.category, alias = r.text("Alias", "").trim(), counter = u.counter, known = category + "/" + counter;
+                if (category.equals("process") && !u.all()) return shown + " for single programs";
+                if (known.matches("(logicaldisk|physicaldisk)/disk (read |write |)bytes/sec")) return p.tellsDiskRates() ? null : shown + ": drive speeds";
+                if (known.matches("network (interface|adapter)/bytes (received|sent|total)/sec|processor( information)?/(processor frequency|% processor (time|utility))|process/(% processor time|working set( - private)?)|memory/(available (bytes|kbytes|mbytes)|% committed bytes in use)|paging file/% usage|system/system up time")) return null;
+                return shown + ": " + (category.isEmpty() ? alias : category + ", " + counter);
             }
         }
         return shown.isEmpty() ? "Plugin" : shown;
@@ -64,6 +67,7 @@ final class Measures {
             case "loop": return new Extras.Loop(s, name);
             case "quote": case "quoteplugin": return new Extras.Quote(s, name);
             case "folderinfo": return new Extras.FolderInfo(s, name);
+            case "fileview": return new FileView(s, name);
             case "ping": case "pingplugin": return new Extras.Ping(s, name);
             case "mediakey": return new Extras.MediaKey(s, name);
             case "inputtext": return new Input.InputText(s, name);
@@ -76,7 +80,8 @@ final class Measures {
             case "string": return new Str(s, name);
             case "netin": case "netout": case "nettotal": return new Net(s, name, t);
             case "wifistatus": return new Wifi(s, name);
-            case "usagemonitor": return new Usage(s, name);
+            case "usagemonitor": case "perfmon": return new Usage(s, name, t.equals("perfmon"));
+            case "advancedcpu": return new AllCpu(s, name);
             case "power": case "powerplugin": return new Power(s, name);
             case "audio": case "win7audioplugin": return new Audio(s, name);
             case "backlight": return new Backlight(s, name);
@@ -286,7 +291,7 @@ final class Measures {
         static final String KNOWN = " computer_name host_name user_name os_version os_product_name os_bits pagesize num_monitors screen_size work_area screen_width screen_height work_area_left work_area_top work_area_width work_area_height "
                 + "virtual_screen_left virtual_screen_top virtual_screen_width virtual_screen_height dns_server internet_connectivity internet_connectivity_v4 internet_connectivity_v6 lan_connectivity lan_connectivity_v4 lan_connectivity_v6 "
                 + "adapter_description adapter_alias adapter_type adapter_state adapter_status adapter_transmit_speed adapter_receive_speed net_mask ip_address gateway_address gateway_address_v4 gateway_address_v6 "
-                + "timezone_isdst timezone_bias timezone_standard_bias timezone_standard_name timezone_daylight_bias timezone_daylight_name user_logontime ";
+                + "timezone_isdst timezone_bias timezone_standard_bias timezone_standard_name timezone_daylight_bias timezone_daylight_name user_logontime last_sleep_time last_wake_time domain_name domain_workgroup domainworkgroup ";
         private String type = "", text;
         SysInfo(Skin s, String n) { super(s, n); }
         @Override void read(Reader r) { super.read(r); type = Text.low(r.text("SysInfoType", "")).trim(); }
@@ -302,6 +307,12 @@ final class Measures {
                 case "screen_height": case "work_area_height": case "virtual_screen_height": return h;
                 case "work_area_left": case "work_area_top": case "virtual_screen_left": case "virtual_screen_top": return 0;
                 case "num_monitors": return 1;
+            }
+            if (type.startsWith("domain")) { text = ""; return 0; }       // a phone is in none
+            if (type.startsWith("last_")) {
+                long at = skin.phone().screen(type.equals("last_wake_time"));
+                if (at <= 0) return Double.NaN;
+                return java.time.Instant.ofEpochMilli(at).atZone(skin.phone().now().getZone()).toLocalDateTime().toEpochSecond(ZoneOffset.UTC) + Time.SINCE_1601;
             }
             if (type.startsWith("timezone_") || type.equals("user_logontime")) {
                 ZonedDateTime t = skin.phone().now();
@@ -400,7 +411,7 @@ final class Measures {
 
     static final class Wifi extends Reading {
         private String type = "";
-        private String name;
+        private String name, text;
         Wifi(Skin s, String n) { super(s, n); }
         @Override void read(Reader r) {
             super.read(r);
@@ -410,29 +421,61 @@ final class Measures {
         @Override double get() {
             if (type.equals("quality")) return skin.phone().wifiQuality();
             if (type.equals("ssid")) { name = skin.phone().wifiName(); return 0; }
-            return Double.NaN;
+            Object o = skin.phone().about("wifi_" + type);
+            text = o instanceof String ? (String) o : null;
+            return o == null ? Double.NaN : o instanceof Double ? (Double) o : 0;
         }
-        @Override String ownString() { return type.equals("ssid") ? substitute(name == null ? "No Wi-Fi" : name.isEmpty() ? "Wi-Fi" : name) : null; }
+        @Override String ownString() { return type.equals("ssid") ? substitute(name == null ? "No Wi-Fi" : name.isEmpty() ? "Wi-Fi" : name) : text == null ? null : substitute(text); }
     }
 
     /** Windows performance counters. The ones with a match on the phone are answered, the others have no data. */
     static final class Usage extends Reading {
-        private String category = "", counter = "", instance = "";
-        Usage(Skin s, String n) { super(s, n); }
+        String category = "", counter = "", instance = "";
+        /** PerfMon is the older plugin with other names for the same. */
+        private final boolean perf;
+        private boolean percent;
+        private String text = "";
+        private int index;
+        Usage(Skin s, String n, boolean perf) { super(s, n); this.perf = perf; }
+        void names(Reader r) {
+            String alias = perf ? "" : Text.low(r.text("Alias", "")).trim(), c = r.text(perf ? "PerfMonObject" : "Category", "").trim(), k = r.text(perf ? "PerfMonCounter" : "Counter", "").trim();
+            boolean cpu = alias.equals("cpu"), ram = alias.startsWith("ram");
+            category = Text.low(!c.isEmpty() ? c : cpu || ram || alias.startsWith("io") ? "process" : alias.startsWith("net") ? "network interface" : "");
+            counter = Text.low(!k.isEmpty() ? k : cpu ? "% processor time" : ram ? "working set" : alias.equals("netdown") ? "bytes received/sec" : alias.equals("netup") ? "bytes sent/sec" : alias);
+            instance = r.text(perf ? "PerfMonInstance" : "Name", "");
+            text = Text.low(r.text("Index", "0")).trim();
+            index = Text.whole(text, 0);
+            percent = r.flag("Percent", cpu);
+        }
+        /** Whether it is about everything that runs together. Android tells apps nothing about each other. */
+        boolean all() { return instance.isEmpty() ? index == 0 : Text.low(instance).matches("_?total|sum"); }
         @Override void read(Reader r) {
             double keep = max;
             super.read(r);
-            category = Text.low(r.text("Category", "")).trim();
-            counter = Text.low(r.text("Counter", "")).trim();
-            instance = r.text("Name", "");
+            names(r);
             r.text("MaxValue", "");
             if (r.defined) logMax = false;
+            else if (percent || counter.startsWith("%")) { max = 100; logMax = false; }
             else { max = logMax ? keep : 1; logMax = true; }
         }
         @Override double get() {
             Phone p = skin.phone();
             estimated = false;
             switch (category) {
+                case "process":
+                    if (!all()) break;
+                    if (counter.equals("% processor time")) { estimated = p.cpuEstimated(); return p.cpu(); }
+                    if (counter.startsWith("working set")) return percent ? 100 * p.memoryUsed() / p.memoryTotal() : p.memoryUsed();
+                    break;
+                case "memory":
+                    double free = p.memoryTotal() - p.memoryUsed();
+                    if (counter.equals("available bytes")) return free;
+                    if (counter.equals("available kbytes")) return free / 1024;
+                    if (counter.equals("available mbytes")) return free / 1048576;
+                    if (counter.startsWith("% committed")) return 100 * p.memoryUsed() / p.memoryTotal();
+                    break;
+                case "paging file": return p.swapTotal() > 0 ? 100 * p.swapUsed() / p.swapTotal() : 0;
+                case "system": return counter.equals("system up time") ? Math.floor(p.uptimeSeconds()) : Double.NaN;
                 case "network interface": case "network adapter":
                     if (counter.equals("bytes received/sec")) return p.netIn();
                     if (counter.equals("bytes sent/sec")) return p.netOut();
@@ -450,6 +493,14 @@ final class Measures {
             }
             return Double.NaN;
         }
+    }
+
+    /** AdvancedCPU for all programs together, in its own unit: ten million are 100%. */
+    static final class AllCpu extends Reading {
+        private boolean all;
+        AllCpu(Skin s, String n) { super(s, n); max = 1e7; }
+        @Override void read(Reader r) { super.read(r); all = r.whole("TopProcess", 0) == 0 && r.text("CPUInclude", "").isEmpty(); }
+        @Override double get() { estimated = skin.phone().cpuEstimated(); return all ? skin.phone().cpu() * 1e5 : Double.NaN; }
     }
 
     static final class Power extends Reading {

@@ -34,6 +34,7 @@ public final class Reader {
         if (v == null) return def;
         if (v.length() < 3) return v;
         v = p.replaceVariables(v, at, section.equalsIgnoreCase("Variables"));
+        if (v.indexOf('%') >= 0) v = p.environment(v);
         return measures ? p.replaceMeasures(v, at) : v;
     }
 

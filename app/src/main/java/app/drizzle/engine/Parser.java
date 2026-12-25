@@ -230,6 +230,35 @@ public final class Parser {
         return null;
     }
 
+    /** Windows' own variables, like %USERPROFILE%. The user's folder is the phone's storage, with Pictures, Music and so on in it. */
+    String environment(String s) {
+        for (int i = s.indexOf('%'), end; i >= 0 && (end = s.indexOf('%', i + 1)) > 0; ) {
+            String v = end - i < 3 ? null : fromWindows(Text.low(s.substring(i + 1, end)));
+            if (v == null) { i = end; continue; }
+            s = s.substring(0, i) + v + s.substring(end + 1);
+            i = s.indexOf('%', i + v.length());
+        }
+        return s;
+    }
+    private String fromWindows(String name) {
+        switch (name) {
+            case "userprofile": case "public": case "homedrive": case "systemdrive": case "onedrive": return "C:";
+            case "homepath": return "\\";
+            case "username": return skin.phone().userName();
+            case "computername": case "userdomain": return skin.phone().deviceName();
+            case "temp": case "tmp": return "S:\\Cache";
+            case "appdata": return "C:\\AppData\\Roaming";
+            case "localappdata": return "C:\\AppData\\Local";
+            case "programdata": case "allusersprofile": return "C:\\ProgramData";
+            case "windir": case "systemroot": return "C:\\Windows";
+            case "programfiles": case "programw6432": return "C:\\Program Files";
+            case "programfiles(x86)": return "C:\\Program Files (x86)";
+            case "number_of_processors": return Integer.toString(Runtime.getRuntime().availableProcessors());
+            case "os": return "Android";
+        }
+        return null;
+    }
+
     private String lookUp(String name, Section at) {
         String v = builtIn(name, at);
         return v != null ? v : variables.get(Text.low(name));
@@ -283,7 +312,33 @@ public final class Parser {
 
     private String measureOrSelector(String name) {
         Measure m = skin.measure(name);
-        return m != null ? m.string(Measure.NO_SCALE, 1, -1, false) : selector(name);
+        if (m != null) return m.string(Measure.NO_SCALE, 1, -1, false);
+        String v = selector(name);
+        return v != null ? v : aboutSkin(Text.low(name));
+    }
+
+    /** [SkinX], [DisplayWorkAreaW] and their like. A phone has one screen, and all of it is for skins. */
+    private String aboutSkin(String n) {
+        if (n.startsWith("skin")) {
+            switch (n.substring(4).replaceFirst("^(physical|zoomed)", "")) {
+                case "x": return Integer.toString(skin.x);
+                case "y": return Integer.toString(skin.y);
+                case "w": return Integer.toString(skin.width);
+                case "h": return Integer.toString(skin.height);
+                case "zpos": return "0";
+                case "dpifactor": case "zoomfactor": return "1";
+                case "visible": return skin.hidden ? "0" : "1";
+            }
+        } else if (n.startsWith("display")) {
+            switch (n.substring(7).replaceFirst("^\\d+", "").replaceFirst("^(device)?(virtualscreen|workarea)?(physical)?", "")) {
+                case "count": case "number": case "dpifactor": return "1";
+                case "name": return skin.phone().deviceName();
+                case "x": case "y": return "0";
+                case "w": return Integer.toString(skin.host.screenWidth(skin));
+                case "h": return Integer.toString(skin.host.screenHeight(skin));
+            }
+        }
+        return null;
     }
 
     private String nested(String s, Section at, boolean hashOnly, int depth) {

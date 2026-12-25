@@ -53,6 +53,8 @@ public interface Host {
     void edit(Skin from, String config, String file);
     /** Opens the app. */
     void manage();
+    /** Opens the menu of a skin, as holding it does. */
+    default void menu(Skin s) { manage(); }
     /** Loads every skin again. */
     void refreshAll();
     /** Plays a sound file, once or until it's stopped with null. */

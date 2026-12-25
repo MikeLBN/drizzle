@@ -76,6 +76,7 @@ public final class SettingsActivity extends Activity {
         flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));
         if (desk.phone.has("steps")) flag("Steps", "Android calls it physical activity", desk.phone.allows("steps"), () -> allow("steps"));
         if (desk.phone.has("nearby")) flag("Bluetooth devices", "Android calls it nearby devices", desk.phone.allows("nearby"), () -> allow("nearby"));
+        flag("Files", "For skins that show pictures or files of the phone", Storage.allowed(this), () -> { if (Storage.allowed(this)) details(); else Storage.ask(this, FILES); });
         flag("Open apps from the wallpaper", "Android calls it \"display over other apps\"", Settings.canDrawOverlays(this), () -> system(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
 
         head("Screen");
@@ -153,7 +154,7 @@ public final class SettingsActivity extends Activity {
 
     // ---- the fonts folder
 
-    private static final int FONTS = 2;
+    private static final int FONTS = 2, FILES = 3;
 
     private String fontsText() {
         java.io.File dir = desk.fontsDir();

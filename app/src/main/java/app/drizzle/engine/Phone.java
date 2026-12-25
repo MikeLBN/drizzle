@@ -56,6 +56,9 @@ public interface Phone {
     String osVersion();
     java.time.ZonedDateTime now();
 
+    /** When the screen last went on or off, in Java's milliseconds, or 0 when it didn't since the app started. */
+    default long screen(boolean on) { return 0; }
+
     Music music();
     /** Milliseconds to an address and back, or NaN. Takes its time. */
     double ping(String address, int timeout);

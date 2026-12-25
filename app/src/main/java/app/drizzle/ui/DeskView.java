@@ -30,6 +30,9 @@ final class DeskView extends View implements Desktop.Screen {
     private final Menu menu;
     private final ScaleGestureDetector pinch;
     private Desktop.Placed held;
+    /** Where the last touch was, in the screen's pixels. */
+    float touchX() { return downX; }
+    float touchY() { return downY; }
     private float downX, downY, startX, startY, startZoom;
     private boolean moved, pinched, longDone;
     private Float lineX, lineY;
