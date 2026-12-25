@@ -176,6 +176,7 @@ public class Desktop implements Host {
     public void ready() {
         if (ready) return;
         ready = true;
+        unfinished();
         if (prefs.contains("layout")) { old = !prefs.contains("arranged"); fromOneSize(); load(); } else firstLayout();
     }
     /** Whether the skins show somewhere now. */
@@ -316,7 +317,18 @@ public class Desktop implements Host {
     }
 
     /** Pictures that a background or a layout still needs. */
-    Set<String> pictures() { Set<String> l = layouts.pictures(); for (Desktop d : everywhere()) l.addAll(d.background.pictures); return l; }
+    Set<String> pictures() {
+        Set<String> l = layouts.pictures();
+        for (Desktop d : everywhere()) {
+            l.addAll(d.background.pictures);
+            // also those of what is saved while something else shows
+            for (String k : new String[]{"saved", "draft"}) try {
+                JSONArray a = new JSONObject(new JSONObject(d.prefs.getString(k, "{}")).optString("back", "{}")).optJSONArray("pictures");
+                for (int i = 0; a != null && i < a.length(); i++) l.add(a.getString(i));
+            } catch (JSONException e) { /* there are none */ }
+        }
+        return l;
+    }
 
     void clearLog() { log.clear(); Crash.forget(c); }
 
@@ -534,6 +546,123 @@ public class Desktop implements Host {
         planDraw();
     }
 
+    // ---- changes wait for Save
+
+    /**
+     * While a page of the app changes the skins here, what the home screen shows is what was saved last. "saved" keeps that meanwhile, and
+     * "draft" keeps changes that nobody saved yet, for the next time the page opens. Without either, everything is saved.
+     */
+    private boolean editing;
+    private int pages;
+    /** What was there when it was saved last, in short. */
+    private String mark = "";
+
+    boolean editing() { return editing; }
+    /** Whether something waits for Save, also from last time. */
+    boolean edited() { return editing ? !shape().equals(mark) : draft(); }
+    boolean draft() { return prefs.contains("draft"); }
+
+    /** Which skins there are, where and how big, and what is behind them. A slideshow goes on by itself. */
+    private String shape() {
+        StringBuilder b = new StringBuilder();
+        for (Placed p : placed) b.append(p.id()).append('/').append(p.file).append(' ').append(Math.round(p.x * width)).append(' ').append(Math.round(p.y * height)).append(' ').append(Math.round(p.zoom * 10)).append('\n');
+        try { return b.append(still(background.json().toString())).append(own()).toString(); } catch (JSONException e) { return b.toString(); }
+    }
+
+    /** What else a widget has. */
+    Object own() { return ""; }
+    void own(JSONObject from) { }
+
+    JSONObject state() {
+        try { return new JSONObject().put("layout", prefs.getString("layout", "[]")).put("arranged", prefs.getString("arranged", "{}")).put("back", background.json().toString()); }
+        catch (JSONException e) { return new JSONObject(); }
+    }
+
+    private void state(String s) {
+        JSONObject o;
+        try { o = new JSONObject(s); } catch (JSONException e) { return; }
+        for (Placed p : placed) if (p.skin != null) p.skin.close();
+        placed.clear();
+        prefs.edit().putString("layout", o.optString("layout", "[]")).putString("arranged", o.optString("arranged", "{}")).apply();
+        background.read(o.optString("back", "{}"));
+        background.save();
+        own(o);
+        load();
+        if (sized) { arrange(); store(); }
+        planDraw();
+        wake();
+    }
+
+    /** A page for the skins here opens. */
+    void enter() { pages++; edit(); }
+    /** It is gone. When no other one took its place, the home screen has what was saved. */
+    void leave() { if (pages > 0 && --pages == 0) park(); }
+
+    /** For a page on top of those whose skins change now: they stay as they are. Gives back what ends that. */
+    Runnable join() {
+        List<Desktop> l = everywhere();
+        l.removeIf(d -> !d.editing);
+        for (Desktop d : l) d.pages++;
+        return () -> { for (Desktop d : l) d.leave(); };
+    }
+
+    void edit() {
+        if (editing) return;
+        editing = true;
+        String draft = prefs.getString("draft", null);
+        prefs.edit().putString("saved", state().toString()).remove("draft").apply();
+        if (draft == null) mark = shape(); else { state(draft); mark = "draft"; }
+    }
+
+    /** Save: what is there now is what the home screen shows. */
+    void keep() {
+        if (!editing) return;
+        prefs.edit().putString("saved", state().toString()).apply();
+        mark = shape();
+        planDraw();
+    }
+
+    /** Back to what was saved. */
+    void discard() {
+        String saved = prefs.getString("saved", null);
+        if (editing && saved != null) { state(saved); mark = shape(); }
+        prefs.edit().remove("draft").apply();
+    }
+
+    void park() {
+        if (!editing) return;
+        String saved = prefs.getString("saved", null);
+        if (saved != null && edited()) { prefs.edit().putString("draft", state().toString()).apply(); state(saved); }
+        editing = false;
+        prefs.edit().remove("saved").apply();
+        planDraw();
+    }
+
+    /** The home screen shows a moment before Android says that the page is gone. */
+    void calm() { if (editing && front == null) park(); }
+
+    /** The page for the skins here that is in front. What a widget's skins open goes on top of it, so that Back comes back to it. */
+    android.app.Activity front;
+
+    /** The app ended while a page was open. */
+    void unfinished() {
+        String saved = prefs.getString("saved", null);
+        if (saved == null) return;
+        SharedPreferences.Editor e = prefs.edit().remove("saved");
+        try {
+            JSONObject s = new JSONObject(saved);
+            if (!s.optString("layout").equals(prefs.getString("layout", "[]")) || !still(s.optString("back")).equals(still(background.json().toString()))) {
+                e.putString("draft", state().toString()).putString("layout", s.optString("layout", "[]")).putString("arranged", s.optString("arranged", "{}"));
+                background.read(s.optString("back", "{}"));
+                background.save();
+                own(s);
+            }
+        } catch (JSONException x) { /* then it stays as it is */ }
+        e.apply();
+    }
+    /** A background without what a slideshow changes by itself. */
+    private static String still(String back) throws JSONException { JSONObject o = new JSONObject(back); o.remove("slide"); if (o.optInt("seconds") > 0) { o.remove("at"); o.remove("scene"); } return o.toString(); }
+
     // ---- layout
 
     /** The default skins from top to bottom. */
@@ -643,11 +772,13 @@ public class Desktop implements Host {
         android.content.res.Configuration k = c.getResources().getConfiguration();
         boolean phoneSize = k.smallestScreenWidthDp < 600 && (k.uiMode & android.content.res.Configuration.UI_MODE_TYPE_MASK) != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
         if (first && old && w > h && phoneSize) { width = Math.min(w, h); height = Math.max(w, h); sized = true; record(true); }
+        boolean was = editing && edited();
         width = w;
         height = h;
         sized = true;
         arrange();
         for (Placed p : placed) place(p);
+        if (editing && !was) mark = shape();        // only the screen changed
         if (!first) for (Placed p : new ArrayList<>(placed)) if (p.skin != null) p.skin.screenChanged();
     }
 

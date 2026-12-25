@@ -58,7 +58,7 @@ final class Nav {
         t.setPadding(0, Ui.dp(a, 5), 0, 0);
         t.setGravity(Gravity.CENTER);
         l.addView(t);
-        l.setOnClickListener(v -> { if (!here) go(a, to); });
+        l.setOnClickListener(v -> { if (here) return; if (a instanceof MainActivity) ((MainActivity) a).leaving(() -> go(a, to)); else go(a, to); });
         LinearLayout.LayoutParams p = wide ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1);
         if (wide) p.setMargins(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
         nav.addView(l, p);

@@ -18,7 +18,7 @@ public final class Wallpaper extends WallpaperService {
         private int w, h;
 
         @Override public void onCreate(SurfaceHolder s) { super.onCreate(s); setOffsetNotificationsEnabled(false); }
-        @Override public void onVisibilityChanged(boolean on) { if (on) { desk.show(this); redraw(); } else desk.gone(this); }
+        @Override public void onVisibilityChanged(boolean on) { if (on) { desk.calm(); desk.show(this); redraw(); } else desk.gone(this); }
         @Override public void onSurfaceChanged(SurfaceHolder s, int format, int width, int height) { super.onSurfaceChanged(s, format, width, height); w = width; h = height; if (isVisible()) desk.show(this); redraw(); }
         @Override public void onSurfaceRedrawNeeded(SurfaceHolder s) { redraw(); }
         @Override public void onSurfaceDestroyed(SurfaceHolder s) { w = 0; desk.gone(this); super.onSurfaceDestroyed(s); }

@@ -113,6 +113,11 @@ public final class LogActivity extends Activity {
         page(List.of("skin", "skins", "measures").contains(page));
     }
 
+    /** It shows the skins that are on the page below, saved or not. */
+    private Runnable leave;
+    @Override protected void onStart() { super.onStart(); leave = desk.root.join(); }
+    @Override protected void onStop() { leave.run(); super.onStop(); }
+
     @Override protected void onResume() {
         super.onResume();
         desk.show(screen);

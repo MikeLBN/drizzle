@@ -24,7 +24,7 @@ import android.view.WindowManager;
  * A widget shows in its real size on the home screen's wallpaper, with what is outside of it faint.
  */
 final class DeskView extends View implements Desktop.Screen {
-    interface Menu { void open(Desktop.Placed p); void moving(boolean on); /** Down from the lowest skin, to the buttons. */ default void below() {} }
+    interface Menu { void open(Desktop.Placed p); void moving(boolean on); /** Down from the lowest skin, to the buttons. */ default void below() {} /** Something is drawn again, so it may have changed. */ default void changed() {} }
 
     private final Desktop desk;
     private final Menu menu;
@@ -61,7 +61,7 @@ final class DeskView extends View implements Desktop.Screen {
         setContentDescription(desk.isWidget() ? "The widget" : "The screen");
     }
 
-    @Override public void redraw() { invalidate(); }
+    @Override public void redraw() { invalidate(); menu.changed(); }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { size(); }
 

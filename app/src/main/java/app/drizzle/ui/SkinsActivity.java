@@ -77,8 +77,14 @@ public final class SkinsActivity extends Activity {
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); opened(i); }
-    @Override protected void onResume() { super.onResume(); if (desk.isWidget()) ((Widget) desk).front = this; show(); }
-    @Override protected void onPause() { if (desk.isWidget()) ((Widget) desk).front = null; super.onPause(); }
+    /** Opened from the page of the wallpaper or a widget, this is a part of it, and Save is there. Opened by a package it is on its own. */
+    private boolean here;
+    @Override protected void onStart() { super.onStart(); if (!here && (desk.editing() || desk.draft())) { here = true; desk.enter(); } }
+    @Override protected void onStop() { if (here) { here = false; desk.leave(); } super.onStop(); }
+    @Override public void onBackPressed() { if (isTaskRoot() && desk.edited()) startActivity(desk.page(desk.isWidget() ? WidgetActivity.class : MainActivity.class)); super.onBackPressed(); }
+
+    @Override protected void onResume() { super.onResume(); desk.front = this; show(); }
+    @Override protected void onPause() { desk.front = null; super.onPause(); }
     @Override protected void onDestroy() { looks.stop(); work.shutdownNow(); super.onDestroy(); }
 
     // ---- the tree

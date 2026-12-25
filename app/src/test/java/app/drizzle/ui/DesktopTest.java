@@ -1,6 +1,7 @@
 package app.drizzle.ui;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
@@ -1266,6 +1267,101 @@ public class DesktopTest {
         java.util.List<View> l = new java.util.ArrayList<>(java.util.List.of(v));
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) l.addAll(views(((ViewGroup) v).getChildAt(i)));
         return l;
+    }
+
+    /** What the home screen shows changes only with Save, and nothing that was done gets lost. */
+    @Test public void saving() throws Exception {
+        Desktop d = app.desktop();
+        for (String s : new String[]{"HistogramW11", "Drizzle"}) d.setSuiteZoom(s, 200);
+        org.robolectric.android.controller.ActivityController<MainActivity> k = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = k.get();
+        View page = a.getWindow().getDecorView();
+        assertNotNull(find(page, "Save"));
+        assertFalse("nothing to save yet", d.edited());
+        int before = d.placed.size();
+        float x = d.placed.get(0).x;
+        save(draw(page, 1080, 2400), "save-nothing");
+
+        d.placed.get(0).x = x + 0.1f;
+        d.save();
+        d.add("Drizzle\\Clock", "Clock.ini");
+        ShadowLooper.idleMainLooper();
+        assertTrue(d.edited());
+        save(draw(page, 1080, 2400), "save-something");
+        // a page on top of it belongs to it
+        org.robolectric.android.controller.ActivityController<SkinsActivity> s = Robolectric.buildActivity(SkinsActivity.class).setup();
+        k.pause().stop();
+        assertEquals(before + 1, d.placed.size());
+        k.restart().start().resume();
+        s.pause().stop();
+        assertEquals(before + 1, d.placed.size());
+        // the home button
+        k.pause().stop();
+        assertEquals("as it was", before, d.placed.size());
+        assertEquals(x, d.placed.get(0).x, 0.001f);
+        assertTrue(d.draft());
+        assertEquals("a new start of the app has what was saved", before, new Desktop(app).placed.size());
+        k.restart().start().resume();
+        assertEquals("and the changes are still there", before + 1, d.placed.size());
+        assertEquals(x + 0.1f, d.placed.get(0).x, 0.001f);
+        assertTrue(d.edited());
+        // the app ends in the middle of it
+        Desktop later = new Desktop(app);
+        assertEquals(before, later.placed.size());
+        assertTrue(later.draft());
+        later.enter();
+        assertEquals(before + 1, later.placed.size());
+        later.leave();
+        assertEquals(before, later.placed.size());
+
+        d = app.desktop();
+        k.pause().stop();
+        k.restart().start().resume();
+        press(find(page, "Save"));
+        assertFalse(d.edited());
+        k.pause().stop();
+        assertFalse(d.draft());
+        assertEquals("saved", before + 1, d.placed.size());
+
+        // Back asks
+        k.restart().start().resume();
+        d.remove(d.placed.get(0));
+        a.onBackPressed();
+        assertFalse(a.isFinishing());
+        save(draw(dialog().getWindow().getDecorView(), 960, 900), "save-asks");
+        dialog().getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("not saved", before + 1, d.placed.size());
+        assertTrue(a.isFinishing());
+    }
+
+    @Test public void savingAWidget() throws Exception {
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(app);
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        int id = Shadows.shadowOf(m).createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 380, 300);
+        Desktop d = app.desktop();
+        for (String s : new String[]{"HistogramW11", "Drizzle"}) d.setSuiteZoom(s, 200);
+        Widget w = d.widgets.get(id);
+        org.robolectric.android.controller.ActivityController<WidgetActivity> k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup();
+        w.add("Drizzle\\Clock", "Clock.ini");
+        w.live(false);
+        ShadowLooper.idleMainLooper();
+        save(draw(k.get().getWindow().getDecorView(), 1080, 2400), "save-widget");
+        k.pause().stop();
+        assertEquals(0, w.placed.size());
+        assertTrue(w.live);
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        View shown = Shadows.shadowOf(m).getViewFor(id);
+        assertEquals("Not saved yet\nTap to go on", ((android.widget.TextView) shown.findViewById(R.id.text)).getText().toString());
+        k.restart().start().resume();
+        assertEquals(1, w.placed.size());
+        assertFalse(w.live);
+        press(find(k.get().getWindow().getDecorView(), "Save"));
+        assertTrue("back to the home screen", k.get().isFinishing());
+        k.pause().stop();
+        assertEquals(1, w.placed.size());
+        assertFalse(w.draft());
     }
 
     @Test public void stillSkins() throws Exception {

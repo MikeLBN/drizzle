@@ -38,7 +38,9 @@ public class MainActivity extends Activity implements DeskView.Menu {
     /** The tiles, or the background's settings in their place. */
     private FrameLayout tools;
     private LinearLayout tiles;
-    private TextView set, update;
+    private TextView save, set, update;
+    /** Below the header, only when there is something in it: setting the wallpaper, and an update. */
+    private LinearLayout todo;
     private BackgroundPanel panel;
     private boolean tv, asking, resting;
     private final Runnable rest = this::rest;
@@ -74,6 +76,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
         tiles.setPadding(dp(wide ? 6 : 11), dp(6), dp(wide ? 14 : 11), dp(6));
         page = Ui.column(this);
         page.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        if (todo != null) page.addView(todo, new LinearLayout.LayoutParams(-1, -2));
         if (wide) {
             LinearLayout both = new LinearLayout(this);
             both.addView(stage, new LinearLayout.LayoutParams(0, -1, 1));
@@ -94,9 +97,46 @@ public class MainActivity extends Activity implements DeskView.Menu {
     void show(LinearLayout page) { nav = Nav.with(this, page); }
 
     LinearLayout header() {
-        set = Ui.primary(this, "Set " + (wallpapers(this) ? "wallpaper" : "screensaver"), () -> { if (wallpapers(this)) setWallpaper(); else Saver.set(this, desk); });
-        update = Ui.button(this, "Update", () -> updates.go());
-        return Ui.bar(this, wallpapers(this) ? "Wallpaper" : "Screensaver", "", false, update, set);
+        set = Ui.withIcon(Ui.button(this, "Set " + (wallpapers(this) ? "wallpaper" : "screensaver"), () -> { desk.keep(); if (wallpapers(this)) setWallpaper(); else Saver.set(this, desk); }), wallpapers(this) ? R.drawable.i_wallpaper : R.drawable.i_screen);
+        update = Ui.withIcon(Ui.button(this, "Update", () -> updates.go()), R.drawable.i_install);
+        todo = Ui.row(this);
+        todo.setPadding(dp(17), 0, dp(12), dp(8));
+        todo.setBackgroundColor(Ui.BACK);
+        for (TextView t : new TextView[]{set, update}) todo.addView(t, Ui.gap(this, -2, -2, 0, 3));
+        return Ui.bar(this, wallpapers(this) ? "Wallpaper" : "Screensaver", "", false, saves());
+    }
+
+    /** The button Save, which is bright while there is something to save. */
+    TextView saves() { save = Ui.primary(this, "Save", this::save); save.setContentDescription("Save"); bright = true; return save; }
+    private boolean bright;
+    @Override public void changed() {
+        boolean on = desk.edited();
+        if (save == null || on == bright) return;
+        bright = on;
+        Ui.dim(save, !on);
+    }
+
+    void save() {
+        if (panel != null) panel.done();
+        desk.keep();
+        changed();
+        Ui.say(this, "Saved");
+    }
+
+    /** Asks about changes that aren't saved before another page takes the place of this one. */
+    void leaving(Runnable go) {
+        if (!desk.edited()) { go.run(); return; }
+        Ui.box(this, "Save your changes?").setView(Ui.pad(this, Ui.words(this, "The " + (desk.isWidget() ? "widget" : wallpapers(this) ? "wallpaper" : "screensaver") + " stays as it was until you save.")))
+                .setPositiveButton("Save", (d, w) -> { save(); go.run(); }).setNegativeButton("Don't save", (d, w) -> { desk.discard(); go.run(); }).setNeutralButton("Cancel", null).show();
+    }
+
+    private boolean here;
+    @Override protected void onStart() { super.onStart(); if (!here) { here = true; desk.enter(); } }
+    @Override protected void onStop() {
+        if (here) { here = false; desk.leave(); }
+        // the home button doesn't ask
+        if (!desk.editing() && desk.draft() && !isChangingConfigurations()) Ui.say(this, "Not saved yet. Your changes wait in Drizzle.");
+        super.onStop();
     }
 
     private void tile(int icon, String name, Runnable r) {
@@ -113,7 +153,10 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     @Override protected void onResume() {
         super.onResume();
+        desk.front = this;
+        desk.edit();
         desk.show(view);
+        changed();
         view.size();
         view.invalidate();
         if (desk.root.prefs.getBoolean("stayOn", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -126,11 +169,13 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     private void showUpdate() {
         if (set == null) return;
-        set.setVisibility(wallpapers(this) && isSet() ? View.GONE : View.VISIBLE);
-        update.setVisibility(Updates.found == null ? View.GONE : View.VISIBLE);
+        boolean done = wallpapers(this) && isSet(), none = Updates.found == null;
+        set.setVisibility(done ? View.GONE : View.VISIBLE);
+        update.setVisibility(none ? View.GONE : View.VISIBLE);
+        todo.setVisibility(done && none || resting ? View.GONE : View.VISIBLE);
     }
 
-    @Override protected void onPause() { desk.gone(view); view.removeCallbacks(rest); super.onPause(); }
+    @Override protected void onPause() { desk.front = null; desk.gone(view); view.removeCallbacks(rest); super.onPause(); }
 
     @Override public void below() { tiles.requestFocus(); }
     @Override public void moving(boolean on) { }
@@ -142,6 +187,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
     private void chrome(boolean on) {
         resting = !on;
         header.setVisibility(on ? View.VISIBLE : View.GONE);
+        showUpdate();
         tools.setVisibility(on ? View.VISIBLE : View.GONE);
         if (nav != null) nav.setVisibility(on && panel == null ? View.VISIBLE : View.GONE);
         if (!desk.isWidget() && tv) { int m = on ? dp(12) : 0; stage.setPadding(m, 0, m, on ? dp(14) : 0); }
@@ -161,7 +207,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
         return asleep && e.getKeyCode() != KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(e);
     }
 
-    @Override public void onBackPressed() { if (panel != null) panel.done(); else if (!view.back()) super.onBackPressed(); }
+    @Override public void onBackPressed() { if (panel != null) panel.done(); else if (!view.back()) leaving(super::onBackPressed); }
 
     // ---- sizes
 
@@ -170,6 +216,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
         String suite = asking || isFinishing() ? null : desk.newSuite();
         if (suite == null) { askMusic(); return; }
         asking = true;
+        boolean was = desk.edited();
         int fit = Math.round(desk.fitZoom(suite)), wide = 0;
         for (Desktop.Placed p : desk.placed) if (Desktop.suite(p.id()).equalsIgnoreCase(suite)) wide = Math.max(wide, p.width());
         int[] zoom = {100};
@@ -180,6 +227,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
                 .setOnDismissListener(d -> {
                     asking = false;
                     if (zoom[0] == 100) desk.setSuiteZoom(suite, 100); else desk.adapt(suite, zoom[0]);
+                    if (!was) desk.keep();       // they just said what they want
                     askSize();
                 }).show();
     }

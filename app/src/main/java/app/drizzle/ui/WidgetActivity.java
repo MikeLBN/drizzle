@@ -54,17 +54,21 @@ public final class WidgetActivity extends MainActivity {
     @Override LinearLayout header() {
         pace = Ui.withIcon(Ui.button(this, "", this::updates), R.drawable.i_clock);
         name();
-        return Ui.bar(this, "Widget", "", true, pace);
+        return Ui.bar(this, "Widget", "", true, pace, saves());
     }
+
+    /** Then the home screen shows it. */
+    @Override void save() { super.save(); finish(); }
+    @Override void leaving(Runnable go) { super.leaving(() -> { if (!isFinishing()) go.run(); }); }
 
     private void name() { pace.setText(!desk.isWidget() || ((Widget) desk).live ? "Live" : "Once a minute"); }
 
+    @Override protected void onStart() { if (desk.isWidget()) ((Widget) desk).fit(); super.onStart(); name(); }
+
     @Override protected void onResume() {
-        if (desk.isWidget()) { ((Widget) desk).fit(); ((Widget) desk).front = this; }
+        if (desk.isWidget()) ((Widget) desk).fit();
         super.onResume();
     }
-
-    @Override protected void onPause() { if (desk.isWidget()) ((Widget) desk).front = null; super.onPause(); }
 
     private void updates() { if (desk.isWidget()) pace(this, (Widget) desk, this::name); }
 

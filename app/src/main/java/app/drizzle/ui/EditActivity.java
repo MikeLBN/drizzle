@@ -51,6 +51,11 @@ public final class EditActivity extends Activity {
         setContentView(all);
     }
 
+    /** What is on the page below stays. */
+    private Runnable leave;
+    @Override protected void onStart() { super.onStart(); leave = desk.join(); }
+    @Override protected void onStop() { leave.run(); super.onStop(); }
+
     private String asset(String n) throws IOException { try (InputStream in = getAssets().open("editor/" + n)) { return new String(Ini.bytes(in), StandardCharsets.UTF_8); } }
 
     private int now() { return Math.max(0, List.of(SCHEMES).indexOf(desk.prefs.getString("scheme", SCHEMES[0]))); }

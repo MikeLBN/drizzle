@@ -50,6 +50,7 @@ final class Widget extends Desktop {
     /** Loads its skins. one: the only skin a widget had in 1.0.64, which filled it. It keeps its place and size. */
     void load(JSONObject one) {
         fit();
+        unfinished();
         if (prefs.contains("layout")) load();
         else if (one != null && !one.optString("config").isEmpty()) {
             live = one.optBoolean("live", true);
@@ -73,15 +74,24 @@ final class Widget extends Desktop {
         return b.length() == 0 ? "Empty" : b.toString();
     }
 
-    void live(boolean on) { live = on; prefs.edit().putBoolean("live", on).apply(); all.keep(); }
+    void live(boolean on) {
+        live = on;
+        prefs.edit().putBoolean("live", on).apply();
+        // set in the list, it isn't one of the changes that wait
+        if (!editing() && draft()) try { prefs.edit().putString("draft", new JSONObject(prefs.getString("draft", "{}")).put("live", on).toString()).apply(); } catch (org.json.JSONException e) { /* as it was */ }
+        all.keep();
+    }
+
+    @Override Object own() { return live; }
+    @Override void own(JSONObject o) { live = o.optBoolean("live", live); prefs.edit().putBoolean("live", live).apply(); }
+    @Override JSONObject state() { try { return super.state().put("live", live); } catch (org.json.JSONException e) { return super.state(); } }
+    @Override void park() { boolean was = editing(); super.park(); if (was) { all.keep(); planPush(); } }
 
     @Override Intent page(Class<?> what) { return new Intent(c, what).setData(Uri.parse("drizzle://widget/" + id)).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id); }
 
     /** What changed may be the first skin that moves, or the last. */
     @Override void store() { super.store(); all.keep(); }
 
-    /** The page for this widget that is in front. What it opens goes on top of it, so that Back comes back to it. */
-    android.app.Activity front;
     @Override public boolean open(Intent i) {
         if (front != null) try { front.startActivity(i); return true; } catch (android.content.ActivityNotFoundException | SecurityException e) { return false; }
         return super.open(i);
@@ -182,7 +192,7 @@ final class Widget extends Desktop {
     /** Shows it as it is now, but not more than once a second unless the user just tapped, and not while its page is in front. */
     private void planPush() {
         dirty = true;
-        if (planned || !all.awake() || seen()) return;
+        if (planned || !all.awake() || seen() || editing()) return;
         planned = true;
         main.postDelayed(push, all.tapped(id) ? 30 : Math.max(0, pushed + 950 - SystemClock.uptimeMillis()));
     }
@@ -195,13 +205,15 @@ final class Widget extends Desktop {
     void again() { fit(); shows = ""; pushed = 0; planPush(); }
 
     private void push() {
-        planned = dirty = false;
+        planned = false;
+        if (editing()) return;
+        dirty = false;
         pushed = SystemClock.uptimeMillis();
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         String is;
         boolean none = shown().isEmpty();
         if (none && background.kind.equals("none")) {
-            String text = placed.isEmpty() ? c.getString(R.string.widget_empty) : "Not there now: " + name();
+            String text = placed.isEmpty() ? draft() ? "Not saved yet\nTap to go on" : c.getString(R.string.widget_empty) : "Not there now: " + name();
             is = "text " + text;
             v.setTextViewText(R.id.text, text);
             v.setViewVisibility(R.id.text, View.VISIBLE);

@@ -106,6 +106,8 @@ final class Ui {
     static TextView button(Context a, String s, Runnable r) { return pill(a, s, TEXT, HIGH, r); }
     /** The one thing a page is for. */
     static TextView primary(Context a, String s, Runnable r) { return pill(a, s, ON, ACCENT, r); }
+    /** A button that has nothing to do just now stays, but steps back. */
+    static void dim(TextView t, boolean on) { t.setBackground(back(t.getContext(), on ? HIGH : ACCENT, 21)); t.setTextColor(on ? FAINT : ON); }
     static TextView withIcon(TextView t, int which) {
         Drawable d = t.getContext().getDrawable(which).mutate();
         d.setTint(t.getCurrentTextColor());

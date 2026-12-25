@@ -72,6 +72,7 @@ public final class WidgetsActivity extends Activity {
         n.setMaxLines(2);
         n.setEllipsize(TextUtils.TruncateAt.END);
         t.addView(n);
+        if (w.draft()) t.addView(Ui.text(this, "Has changes that aren't saved", 13, Ui.FAINT));
         t.setPadding(Ui.dp(this, 6), 0, Ui.dp(this, 8), 0);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(Ui.withIcon(Ui.button(this, w.live ? "Live" : "Once a minute", () -> WidgetActivity.pace(this, w, this::show)), R.drawable.i_clock));
