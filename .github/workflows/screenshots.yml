@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'One of them: phone, tv, widgets or music. Empty for all'
+        description: 'Some of them, with a space between: phone tv widgets music media media-newest. Empty for all'
         default: ''
 
 permissions:
@@ -26,12 +26,14 @@ jobs:
           - { name: tv, image: "system-images;android-34;android-tv;x86", device: tv_1080p, script: tv.py, branch: screenshots-tv }
           - { name: widgets, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: widgets.py, branch: screenshots-widgets, from: v1.0.64 }
           - { name: music, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: music.py, branch: screenshots-music }
+          - { name: media, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: mediawidget.py, branch: screenshots-media }
+          - { name: media-newest, image: newest, device: pixel_6, script: mediawidget.py, branch: screenshots-media-newest }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       ANDROID_AVD_HOME: ${{ github.workspace }}/avd
-      WANTED: ${{ inputs.only == '' || inputs.only == matrix.name }}
+      WANTED: ${{ inputs.only == '' || contains(format(' {0} ', inputs.only), format(' {0} ', matrix.name)) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,6 +83,10 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           mkdir -p shots "$ANDROID_AVD_HOME"
           image="${{ matrix.image }}"
+          if [ "$image" = newest ]; then
+            sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-[0-9][^ ]*;google_apis[^ ]*;x86_64' | sort -uV | tail -6
+            image=$(sdkmanager --list 2>/dev/null | grep -oE 'system-images;android-[0-9.]+(-ext[0-9]+)?;google_apis(_ps16k)?;x86_64' | sort -uV | tail -1); echo "newest: $image"
+          fi
           (yes || true) | sdkmanager --install emulator platform-tools "$image" > /dev/null
           echo no | avdmanager create avd -n phone -k "$image" -d ${{ matrix.device }} --force
           printf 'hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\nhw.ramSize=4096\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
