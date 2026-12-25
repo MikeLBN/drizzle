@@ -103,10 +103,11 @@ if at:
     press("Tap to add skins")
     time.sleep(3)
 
+shell(f"cmd notification allow_listener {APP}/app.drizzle.phone.MusicAccess")
 # skins, put in and arranged as on the wallpaper
 press("Skins")
 time.sleep(3)
-tick("Drizzle", "Clock", "Weather", "System", "Network")
+tick("Drizzle", "Clock", "Weather", "Music", "System", "Network")
 shot("widget-skins")
 shell("input keyevent BACK")
 time.sleep(3)
@@ -124,16 +125,8 @@ k = {n.split("\\")[-1]: v for n, v in p["skins"].items()}
 
 def box(n):
     x, y, z = k[n]
-    w, h = {"clock": (360, 132), "weather": (360, 176), "system": (360, 112), "network": (360, 110)}[n]
+    w, h = {"clock": (360, 132), "weather": (360, 176), "music": (360, 132), "system": (360, 112), "network": (360, 110)}[n]
     return ox + x, oy + y, w * z / 100, h * z / 100
-
-
-# the clock bigger with the dot at its corner, the others smaller and next to each other
-def resize(n, factor):
-    x, y, w, h = box(n)
-    tap(int(x + w * 0.5), int(y + h * 0.9))
-    drag((x + w + 6, y + h + 6), (x + w * factor, y + h * factor, 0.4), hold=0.1)
-    k.update({m.split("\\")[-1]: v for m, v in places(i)["skins"].items()})
 
 
 def move(n, x, y):
@@ -142,14 +135,28 @@ def move(n, x, y):
     k.update({m.split("\\")[-1]: v for m, v in places(i)["skins"].items()})
 
 
-for n in ("system", "network"):
-    resize(n, 0.6)
-shot("widget-sized")
-W, H = p["w"], p["h"]
-gap = 24
-move("network", W - box("network")[2], H - box("network")[3])
-move("system", 0, H - box("system")[3])
+def resize(n, zoom):
+    """With the dot at the corner of the one that was touched last."""
+    x, y, w, h = box(n)
+    f = zoom / k[n][2]
+    drag((x + w + 6, y + h + 6), (x + w * f, y + h * f, 0.4), hold=0.1)
+    k.update({m.split("\\")[-1]: v for m, v in places(i)["skins"].items()})
+
+
+# some big, some small, next to each other and below each other
+move("system", 592, 0)
+resize("system", 103)
+move("system", 592, 48)
 shot("widget-moving")
+move("network", 487, 703)
+resize("network", 132)
+move("music", 0, 703)
+resize("music", 132)
+move("clock", 0, 0)
+resize("clock", 160)
+move("weather", 0, 223)
+resize("weather", 267)
+shot("widget-sized")
 x, y, w, h = box("weather")
 shell(f"input swipe {int(x + 60)} {int(y + 20)} {int(x + 60)} {int(y + 20)} 1000")
 time.sleep(2)
@@ -167,7 +174,7 @@ press("Done")
 shot("widget-arranged")
 shell("input keyevent BACK")
 time.sleep(2)
-names = r"Clock, Weather, System, Network|.*Network.*"
+names = r"Clock, Weather, .*|.*Network.*"
 at = on_home(names)
 time.sleep(2)
 shot("home-area")
@@ -181,7 +188,7 @@ if at:
     tap(int(x + w / 2), int(y + h / 2))
     time.sleep(3)
     shot("tapped-weather")
-    shell("input text Lisbon")
+    shell("input text New%sYork")
     press("OK", wait=3, must=False)
     time.sleep(12)
     at = on_home(names)
@@ -197,8 +204,7 @@ if at:
     time.sleep(1.5)
     shot("home-area-held")
     drag(((a + c) // 2, d - 2), ((a + c) // 2, d - 330, 0.6), hold=0.3)
-    shell("input keyevent BACK")
-    time.sleep(3)
+    home()
     print("smaller:", on_home(names))
     shot("home-smaller")
     now = places(i)["skins"]
@@ -219,8 +225,7 @@ if at:
     shell(f"input swipe {(a + c) // 2} {b + 30} {(a + c) // 2} {b + 30} 900")
     time.sleep(1.5)
     drag(((a + c) // 2, d - 2), ((a + c) // 2, d + 330, 0.6), hold=0.3)
-    shell("input keyevent BACK")
-    time.sleep(3)
+    home()
     print("as before:", on_home(names))
     shot("home-again")
 
