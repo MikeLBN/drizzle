@@ -159,7 +159,7 @@ public final class Widgets {
     private boolean ticks() { return on && (service != null || desk.seen()); }
     boolean tapped(int id) { return tapped == id && SystemClock.uptimeMillis() - tappedAt < 3000; }
     /** Whether a skin may do things by itself now. */
-    boolean runs(Widget w) { return on && (w.live && ticks() || tapped(w.id) || SystemClock.uptimeMillis() - minute < 3000); }
+    boolean runs(Widget w) { return on && (w.live && ticks() || tapped(w.id) || busy > 0 || SystemClock.uptimeMillis() < until); }
 
     /** Sees to the alarm and the service. */
     private void keep() {
@@ -216,14 +216,15 @@ public final class Widgets {
         for (Widget w : new ArrayList<>(widgets.values())) if (all || w.live) w.update();
     }
 
-    private long minute = -100000;
+    /** Until when also widgets that rest between the minutes go on: some seconds after the last thing that happened. */
+    private long until;
 
     /** At each full minute. A skin that was just loaded has no speeds and loads yet, so it gets a second round. */
     void minute(Runnable done) {
         start();
         boolean fresh = SystemClock.uptimeMillis() - startedAt < 5000;
         if (on && !widgets.isEmpty()) {
-            minute = SystemClock.uptimeMillis();
+            until = SystemClock.uptimeMillis() + 3000;
             for (Widget w : new ArrayList<>(widgets.values())) { w.look(); w.wake(); }
             update(true);
             if (fresh) main.postDelayed(() -> update(true), 1100);
@@ -233,10 +234,15 @@ public final class Widgets {
         Runnable[] once = {done};
         Runnable end = () -> { if (once[0] != null) { once[0].run(); once[0] = null; } };
         whenDone = end;
-        main.postDelayed(end, busy > 0 ? 6000 : 1500);
+        main.postDelayed(end, busy > 0 ? 9000 : 1500);
     }
 
-    void done() { if (--busy == 0 && whenDone != null) { main.postDelayed(whenDone, 200); whenDone = null; } }
+    /** Something from the web came. What the skin does next, like getting a second page, doesn't wait for the next minute. */
+    void done() {
+        busy--;
+        until = SystemClock.uptimeMillis() + 3000;
+        main.postDelayed(() -> { for (Widget w : new ArrayList<>(widgets.values())) if (!(w.live && ticks())) w.updateNow(); if (busy == 0 && whenDone != null) { main.postDelayed(whenDone, 200); whenDone = null; } }, 300);
+    }
 
     private PendingIntent alarm() { return PendingIntent.getBroadcast(c, 0, new Intent(c, WidgetProvider.class).setAction(WidgetProvider.MINUTE).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
 
