@@ -163,7 +163,7 @@ public class WaysTest {
         String kid = "\nMeasure=Plugin\nPlugin=AudioLevel\nParent=S\n";
         Skin s = d.write("[S]\nMeasure=Plugin\nPlugin=AudioLevel.dll\nFFTSize=2048\nFFTOverlap=1024\nFFTAttack=0\nFFTDecay=0\nBands=10\nFreqMin=20\nFreqMax=20000\nSensitivity=60\nPort=Output\nOnAudioStartAction=[!SetClip on]\nOnAudioEndAction=[!SetClip off]\n"
                 + "[L]" + kid + "Type=RMS\nChannel=L\n[P]" + kid + "Type=Peak\nChannel=Sum\n[F]" + kid + "Type=FFT\nFFTIdx=43\n[Off]" + kid + "Type=FFT\nFFTIdx=400\n[FF]" + kid + "Type=FFTFreq\nFFTIdx=43\n[Bad]" + kid + "Type=Loud\n"
-                + "[B5]" + kid + "Type=Band\nBandIdx=5\n[B0]" + kid + "Type=Band\nBandIdx=0\n[B9]" + kid + "Type=Band\nBandIdx=9\n[BF]" + kid + "Type=BandFreq\nBandIdx=5\n[On]" + kid + "Type=DeviceStatus\n[M]\n" + BOX);
+                + "[B5]" + kid + "Type=Band\nBandIdx=6\n[B0]" + kid + "Type=Band\nBandIdx=0\n[B9]" + kid + "Type=Band\nBandIdx=9\n[BF]" + kid + "Type=BandFreq\nBandIdx=5\n[On]" + kid + "Type=DeviceStatus\n[M]\n" + BOX);
         assertEquals("[asks sound]", ran());
         for (int i = 0; i < 40; i++) {
             float[] w = new float[1024];
