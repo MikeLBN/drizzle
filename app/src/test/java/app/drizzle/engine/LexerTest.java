@@ -23,7 +23,7 @@ public class LexerTest {
         is("Update=1000", "ddddddekkkk");
         is("StringAlign=RIGHT", "dddddddddddeggggg");
         is("StringAlign=Wrong", "dddddddddddefffff");
-        is("DrizzleIgnore=A", "dddddddddddddek".replace("k", "f"));
+        is("DrizzleIgnore=A", "dddddddddddddea");
         is("AndroidType=Light", "dddddddddddeggggg");
         is("AndroidType=Wrong", "dddddddddddefffff");
         is("InlineSetting2=Size | #FontSize#", "ddddddddddddddeggggapajjjjjjjjjj");

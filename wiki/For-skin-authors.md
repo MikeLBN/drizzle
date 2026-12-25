@@ -34,6 +34,24 @@ A skin can read and write only in the skins folder it is in. `!WriteKeyValue` wo
 
 Bring your fonts in `@Resources\Fonts`, because a phone has none of those from Windows.
 
+## One skin for Windows and Android
+
+`DrizzleIgnore` in `[Rainmeter]` lists the sections that Drizzle leaves out. Rainmeter on Windows passes over it.
+
+```ini
+[Rainmeter]
+Update=1000
+DrizzleIgnore=MeasureGPU | GPUText | GPUBar
+```
+
+- Names stand between `|`, as in `Group`. Commas and brackets like `[GPUText]` work too, and so do variables
+- The skin runs as if these sections weren't there, also those from an `@Include`. Their own `@Include` lines aren't read
+- What still points to them is no error. A meter placed with `r` or `R` goes by the one before that is left
+- `[Rainmeter]`, `[Variables]` and `[Metadata]` always stay
+- The log says what was left out, and which names it didn't find
+
+The other way around, `Plugin=Android` tells a skin that it is on a phone: see [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data).
+
 ## Editing on the phone
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/editor.webp" width="260" alt="The editor"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/log.webp" width="260" alt="The log">

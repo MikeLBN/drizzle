@@ -413,9 +413,12 @@ public final class Skin {
             Mouse.Touch t = px < left + wide / 3 ? Mouse.Touch.SCROLL_DOWN : px >= left + wide - wide / 3 ? Mouse.Touch.SCROLL_UP : null;
             if (t != null && (all ? mouse : wheel.mouse).has(t)) return act(t, px, py);
         }
+        // the mouse is gone from where it was, and what that brings back isn't news
+        if (at(px, py, Mouse::hovers) != overMeter) out();
         Set<Meter> before = new HashSet<>();
         for (Meter m : meters) if (!m.hidden) before.add(m);
-        if (hover(px, py) && !swapped(before, click, px, py)) return true;
+        Meter button = click != null ? click : at(px, py, a -> a.has(Mouse.Touch.PRESS));
+        if (hover(px, py) && !swapped(before, button, px, py)) return true;
         boolean pressed = has(Mouse.Touch.PRESS) && act(Mouse.Touch.PRESS, px, py);
         return act(Mouse.Touch.CLICK, px, py) || pressed;
     }
@@ -429,7 +432,7 @@ public final class Skin {
         boolean more = false;
         for (Meter m : meters) if (!m.hidden && !before.contains(m) && taps(m)) more = true;
         if (!more || click.hidden) return true;
-        Meter now = at(px, py, Mouse::clicks);
+        Meter now = at(px, py, a -> a.clicks() || a.has(Mouse.Touch.PRESS));
         return now != click && now != null && Math.abs(now.w - click.w) * 3 <= click.w && Math.abs(now.h - click.h) * 3 <= click.h;
     }
 

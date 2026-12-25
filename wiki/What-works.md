@@ -25,7 +25,7 @@ The plugins are part of Drizzle. The DLLs themselves can't run.
 | **CPU** | Worked out from the idle time of the cores. A phone without those counters gets an estimate from the clock speed, shown with `~` |
 | **NetIn, NetOut** | All traffic of the phone: Wi-Fi, mobile data and cable |
 | **NowPlaying** | Shows whichever app is playing, whatever `PlayerName` says. Skins for WebNowPlaying and MediaPlayer work the same way |
-| **MediaKey** | Controls whichever app is playing, and the phone's media volume. `!SendKey` does the same for the media keys, and nothing for others |
+| **MediaKey** | Controls whichever app is playing, and the phone's media volume. With **Music info** on in Settings, the player gets it directly. The log says where each press went. `!SendKey` does the same for the media keys, and nothing for others |
 | **WebParser** | Runs only while the skin shows, and loads a page at most every 15 seconds. Pages can have 8 MB |
 | **Drive speeds** | Android hides them on most phones |
 
