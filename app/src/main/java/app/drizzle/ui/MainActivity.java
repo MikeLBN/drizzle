@@ -138,10 +138,13 @@ public class MainActivity extends Activity implements DeskView.Menu {
     @Override protected void onStart() { super.onStart(); if (!here) { here = true; desk.enter(); } }
     @Override protected void onStop() {
         if (here) { here = false; desk.leave(); }
-        // the home button doesn't ask
-        if (!desk.editing() && desk.draft() && !isChangingConfigurations()) Ui.say(this, "Not saved yet. Your changes wait in Drizzle.");
         super.onStop();
     }
+
+    /** The home button doesn't ask, so this says it while Android still shows what the app says. */
+    private boolean going;
+    @Override public void startActivityForResult(Intent i, int what, Bundle b) { going = true; super.startActivityForResult(i, what, b); }
+    @Override protected void onUserLeaveHint() { if (!going && !isFinishing() && desk.edited()) Ui.say(this, "Not saved yet. Your changes wait in Drizzle."); super.onUserLeaveHint(); }
 
     private void tile(int icon, String name, Runnable r) {
         boolean wide = tiles.getOrientation() == LinearLayout.VERTICAL;
@@ -157,6 +160,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     @Override protected void onResume() {
         super.onResume();
+        going = false;
         desk.front = this;
         desk.edit();
         desk.show(view);

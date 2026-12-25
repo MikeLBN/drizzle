@@ -1282,7 +1282,7 @@ public class DesktopTest {
         int id = home.createWidget(WidgetProvider.class, R.layout.widget);
         sized(id, 300, 200);
         StringBuilder ini = new StringBuilder("[Rainmeter]\nUpdate=1000\n[Variables]\nN=\n[M]\nMeter=Image\nSolidColor=20,30,40\nW=300\nH=200\n");
-        for (int i = 0; i < 3; i++) ini.append("[B").append(i).append("]\nMeter=Image\nSolidColor=0,200,").append(80 * i).append("\nX=").append(20 + 90 * i).append("\nY=150\nW=30\nH=30\nLeftMouseUpAction=[!SetVariable N \"#N#").append(i).append("\"]\n");
+        for (int i = 0; i < 3; i++) ini.append("[B").append(i).append("]\nMeter=Image\nSolidColor=0,200,").append(80 * i).append("\nX=").append(20 + 90 * i).append("\nY=150\nW=30\nH=30\nLeftMouseUpAction=[!SetVariable N ").append(i).append("]\n");
         ini.append("[T]\nMeter=String\nDynamicVariables=1\nText=#N#\n");
         File f = new File(app.getFilesDir(), "Skins/Buttons/b.ini");
         f.getParentFile().mkdirs();
