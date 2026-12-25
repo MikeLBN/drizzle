@@ -48,7 +48,11 @@ public final class AndroidMusic implements Music {
     private boolean listening, shuffle, repeat, allowed;
     private long asked = -1;
 
-    AndroidMusic(Context c, File covers) { this.c = c; this.covers = covers; access = new ComponentName(c, MusicAccess.class); }
+    AndroidMusic(Context c, File covers) { this.c = c; this.covers = covers; access = new ComponentName(c, MusicAccess.class); MusicAccess.given = () -> { asked = -1; news.run(); }; }
+
+    /** Runs when another song plays, or when it stops or goes on. */
+    Runnable news = () -> { };
+    private boolean played;
 
     @Override public boolean allowed() {
         long t = SystemClock.uptimeMillis();
@@ -96,7 +100,10 @@ public final class AndroidMusic implements Music {
         data = now == null ? null : now.getMetadata();
         state = now == null ? null : now.getPlaybackState();
         String t = data == null ? "" : text(MediaMetadata.METADATA_KEY_TITLE) + "\n" + artist() + "\n" + album() + "\n" + duration();
+        boolean plays = now != null && plays(now), other = !t.equals(track) || plays != played;
+        played = plays;
         if (!t.equals(track)) { track = t; tracks++; }
+        if (other) news.run();
         makeCover();
     }
 

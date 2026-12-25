@@ -129,6 +129,8 @@ public final class AndroidPhone implements Phone {
     @Override public double swapTotal() { return swap(1); }
     @Override public double netAll(boolean sent) { long v = sent ? TrafficStats.getTotalTxBytes() : TrafficStats.getTotalRxBytes(); return v == TrafficStats.UNSUPPORTED ? Double.NaN : v; }
     @Override public Music music() { return music; }
+    /** What to do when another song plays, or when it stops or goes on. */
+    public void onMusic(Runnable r) { music.news = r; }
     @Override public double netIn() { return in; }
     @Override public double netOut() { return out; }
 
