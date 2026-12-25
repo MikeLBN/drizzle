@@ -243,7 +243,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
     /** Once, when a skin shows what is playing. */
     private void askMusic() {
         String skin = desk.wantsMusic;
-        if (asking || isFinishing() || skin == null || desk.phone.music().allowed()) return;
+        if (asking || isFinishing() || askMore() || skin == null || desk.phone.music().allowed()) return;
         int asked = desk.root.prefs.getInt("music", desk.root.prefs.getBoolean("musicAsked", false) ? 2 : 0);
         if (asked > 1) return;
         asking = true;
@@ -251,6 +251,23 @@ public class MainActivity extends Activity implements DeskView.Menu {
         desk.root.prefs.edit().putInt("music", asked == 0 ? 2 : 3).apply();
         if (asked == 1) { if (android.os.Build.VERSION.SDK_INT < 33) asking = false; else Music.blocked(this, () -> asking = false); return; }
         Music.ask(this, skin.substring(skin.lastIndexOf('\\') + 1), () -> asking = false);
+    }
+
+    /** Once for each, when a skin shows steps or Bluetooth devices. */
+    private boolean askMore() {
+        for (java.util.Map.Entry<String, String> e : desk.wants.entrySet()) {
+            String what = e.getKey(), done = "asked " + what;
+            if (desk.phone.allows(what) || desk.root.prefs.getBoolean(done, false)) continue;
+            asking = true;
+            desk.root.prefs.edit().putBoolean(done, true).apply();
+            boolean steps = what.equals("steps");
+            Ui.box(this, steps ? "Count your steps?" : "Show Bluetooth devices?")
+                    .setView(Ui.pad(this, Ui.words(this, e.getValue().substring(e.getValue().lastIndexOf('\\') + 1) + (steps ? " shows the steps that the phone counts. Android calls it physical activity." : " shows what is connected, like headphones. Android calls it nearby devices.") + " It stays on the phone.")))
+                    .setPositiveButton("Allow", (d, w) -> requestPermissions(new String[]{Desktop.permission(what)}, 7)).setNegativeButton("Not now", null)
+                    .setOnDismissListener(d -> { asking = false; view.post(this::askSize); }).show();
+            return true;
+        }
+        return false;
     }
 
     private void size(Desktop.Placed p) {

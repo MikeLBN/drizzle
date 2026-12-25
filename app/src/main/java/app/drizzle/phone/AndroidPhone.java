@@ -40,6 +40,10 @@ public final class AndroidPhone implements Phone {
     private final SharedPreferences prefs;
     private final AudioManager audio;
     private final AndroidMusic music;
+    private final Facts facts;
+    @Override public Fact fact(String type) { return facts.get(type); }
+    /** Whether Android allows it: "steps" or "nearby". */
+    public boolean allows(String what) { return facts.allowed(what); }
     private final CpuMeter cpu = new CpuMeter();
     private final ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
     private Intent battery;
@@ -55,6 +59,7 @@ public final class AndroidPhone implements Phone {
         this.prefs = prefs;
         audio = c.getSystemService(AudioManager.class);
         music = new AndroidMusic(c, cache(c));
+        facts = new Facts(c, prefs);
         asked.add('C');
         asked.add('D');
         sample();

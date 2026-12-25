@@ -25,7 +25,7 @@ import java.util.Map;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 34)
 public class WholeSkinsTest {
-    private static final String[] ALL = {"Clock", "Weather", "Music", "System", "Network", "Note"};
+    private static final String[] ALL = {"Clock", "Weather", "Music", "System", "Network", "Note", "Phone"};
 
     static void copy(File from, File to) throws java.io.IOException {
         if (from.isDirectory()) { to.mkdirs(); for (File f : from.listFiles()) copy(f, new File(to, f.getName())); }
@@ -137,6 +137,40 @@ public class WholeSkinsTest {
         seconds(d, 130);
         int after = d.log.entries().stream().mapToInt(e -> e.message.contains("Fetch error") ? e.times : 0).sum();
         assertTrue("tried again each minute, not each second: " + before + " " + after, before == 1 && after > 1 && after < 5);
+    }
+
+    @Test public void phone() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Phone");
+        assertEquals("a phone that tells nothing", "\u2013", s.shown("Alarm"));
+        assertEquals("\u2013", s.shown("Charge"));
+        Desk.save(Desk.picture(s, 3, 0xFF33406F), "phone-unknown");
+        d.phone.facts.put("nextalarm", new Phone.Fact(13443000000.0, "Mon 07:30"));
+        d.phone.facts.put("batterytemperature", new Phone.Fact(28.44, null));
+        d.phone.facts.put("batterypower", new Phone.Fact(-1.26, null));
+        d.phone.facts.put("batterystatus", new Phone.Fact(2, "Charging"));
+        d.phone.facts.put("timetofull", new Phone.Fact(4500, "1:15"));
+        d.phone.facts.put("ringer", new Phone.Fact(2, "Ring"));
+        d.phone.facts.put("donotdisturb", new Phone.Fact(0, "Off"));
+        d.phone.facts.put("volumering", new Phone.Fact(70, null));
+        d.phone.facts.put("operator", new Phone.Fact(1, "Testnet"));
+        d.phone.facts.put("mobiletype", new Phone.Fact(5, "5G"));
+        d.phone.facts.put("mobilesignal", new Phone.Fact(75, null));
+        for (int i = 0; i < 11; i++) s.update();
+        assertEquals("Mon 07:30", s.shown("Alarm"));
+        assertEquals("28.4 \u00B0C, -1.3 W", s.shown("Battery"));
+        assertEquals("Charging, full in 1:15", s.shown("Charge"));
+        assertEquals("Ring, 70%", s.shown("Sound"));
+        assertEquals("Testnet 5G", s.shown("Mobile"));
+        Desk.save(Desk.picture(s, 3, 0xFF33406F), "phone");
+        d.phone.facts.put("donotdisturb", new Phone.Fact(1, "On"));
+        d.phone.facts.put("batterystatus", new Phone.Fact(0, "Discharging"));
+        d.phone.facts.put("timetofull", new Phone.Fact(0, ""));
+        d.phone.facts.put("nextalarm", new Phone.Fact(0, ""));
+        for (int i = 0; i < 11; i++) s.update();
+        assertEquals("Do not disturb", s.shown("Sound"));
+        assertEquals("Discharging", s.shown("Charge"));
+        assertEquals("None", s.shown("Alarm"));
     }
 
     @Test public void musicOnAndOff() throws Exception {

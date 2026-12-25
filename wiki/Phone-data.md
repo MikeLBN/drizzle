@@ -1,0 +1,184 @@
+Rainmeter's measures know what a PC has. For what only a phone has, Drizzle has a plugin of its own:
+
+```ini
+[MeasureAlarm]
+Measure=Plugin
+Plugin=Android
+AndroidType=NextAlarm
+
+[Alarm]
+Meter=String
+MeasureName=MeasureAlarm
+Text=Next alarm: %1
+```
+
+`AndroidType` picks the value. Each has a number, and most have a text too, as with other measures. `MinValue` and `MaxValue` are set to what is usual, so bars, lines and gauges work, and you can set your own.
+
+- **What a phone doesn't tell** shows as a dash (–), like in all measures. No phone has everything
+- **On and off** are the numbers 1 and 0, so `IfCondition=MeasureVpn = 1` works
+- **Empty** is an empty text, like when no alarm is set. `Substitute` can put something else there
+
+The skin **Phone** in the suite Drizzle uses it. In the list of skins, open its editor to see how.
+
+## The battery
+
+| AndroidType | | Like |
+|---|---|---|
+| `BatteryTemperature` | Degrees Celsius | 31.5 |
+| `BatteryVoltage` | Volts | 4.12 |
+| `BatteryCurrent` | Milliamperes, less than 0 while it empties | -320 |
+| `BatteryPower` | Watts, less than 0 while it empties | -1.3 |
+| `BatteryCharge` | Milliampere hours in it now | 3180 |
+| `BatteryCycles` | How often it was charged (Android 14 and newer) | 112 |
+| `BatteryHealth` | `Good`, `Too hot`, `Too cold`, `Dead`, `Too much voltage` or `Failure`. 1 when good | Good |
+| `BatteryStatus` | `Discharging` (0), `Not charging` (1), `Charging` (2) or `Full` (3) | Charging |
+| `BatteryPlug` | `None` (0), `Charger` (1), `USB` (2), `Wireless` (3) or `Dock` (4) | USB |
+| `BatteryTechnology` |  | Li-ion |
+| `TimeToFull` | Hours and minutes. The number is seconds. Empty while it doesn't charge | 1:15 |
+| `TimeToEmpty` | Android's own guess (Android 12 and newer). Empty while it's plugged in | 18:40 |
+| `PowerSave` | Battery saver, `On` or `Off` | Off |
+
+## The next alarm
+
+| AndroidType | | Like |
+|---|---|---|
+| `NextAlarm` | The time, with the day when it isn't today. The number is a time stamp for the measure `Time`. Empty when none is set | Mon 07:30 |
+| `NextAlarmIn` | Hours and minutes until then. The number is seconds | 8:15 |
+
+## Sound
+
+| AndroidType | | Like |
+|---|---|---|
+| `Ringer` | `Silent` (0), `Vibrate` (1) or `Ring` (2) | Ring |
+| `DoNotDisturb` | `On` or `Off` | Off |
+| `VolumeMedia` | Percent, as are all volumes. 0 while muted | 60 |
+| `VolumeRing` |  | 70 |
+| `VolumeNotification` |  | 50 |
+| `VolumeAlarm` |  | 80 |
+| `VolumeCall` |  | 40 |
+| `Headphones` | The name of what is connected, by cable, USB or Bluetooth. Empty without any | Buds |
+| `MicrophoneMuted` | `Yes` or `No` | No |
+
+## Networks
+
+| AndroidType | | Like |
+|---|---|---|
+| `Network` | `Wi-Fi`, `Mobile data`, `Ethernet`, `Bluetooth`, `Online` or `Offline` (0) | Wi-Fi |
+| `Metered` | Whether data costs something, `Yes` or `No` | No |
+| `Vpn` | `On` or `Off` | Off |
+| `AirplaneMode` | `On` or `Off` | Off |
+| `WifiOn` | `On` or `Off`, also while it isn't connected | On |
+| `WifiSpeed` | Megabits per second of the connection | 866 |
+| `WifiBand` | `2.4 GHz`, `5 GHz` or `6 GHz` | 5 GHz |
+| `WifiSignal` | dBm. For percent there is Rainmeter's `WiFiStatus` | -52 |
+| `MobileType` | `2G` to `5G` (Android 13 and newer). Many networks report 4G while the phone shows 5G | 4G |
+| `MobileSignal` | Percent, in steps of 25 as the bars at the top of the screen | 75 |
+| `MobileSignalDbm` | dBm (Android 10 and newer) | -97 |
+| `Operator` | The mobile network's name. Empty without one | Orange |
+| `Roaming` | `Yes` or `No` | No |
+| `MobileReceived` | Bytes of mobile data since the phone started | 52428800 |
+| `MobileSent` | The same, sent | 7340032 |
+
+## Radios and light
+
+| AndroidType | | Like |
+|---|---|---|
+| `BluetoothOn` | `On` or `Off` | On |
+| `BluetoothDevices` | Their names. The number says how many. Headphones, headsets and hearing aids count. **Needs a permission** | Buds |
+| `NfcOn` | `On` or `Off` | On |
+| `LocationOn` | `On` or `Off`. The place itself isn't there | On |
+| `Flashlight` | `On` or `Off` | Off |
+
+## Heat
+
+| AndroidType | | Like |
+|---|---|---|
+| `ThermalStatus` | `Normal` (0), `Light`, `Moderate`, `Severe`, `Critical`, `Emergency` or `Shutdown` (6) (Android 10 and newer) | Normal |
+| `ThermalHeadroom` | How near it is to slowing down: 1 is there (Android 11 and newer) | 0.42 |
+
+## The screen
+
+| AndroidType | | Like |
+|---|---|---|
+| `ScreenWidth` | The whole screen in its own pixels, also in a widget | 1080 |
+| `ScreenHeight` |  | 2400 |
+| `ScreenDpi` |  | 420 |
+| `RefreshRate` | Hertz, as it is now | 120 |
+| `Orientation` | `Vertical` (0) or `Horizontal` (1) | Vertical |
+| `DarkMode` | `On` or `Off` | On |
+| `AutoBrightness` | `On` or `Off`. For the brightness there is Rainmeter's `Backlight` | On |
+| `AutoRotate` | `On` or `Off` | Off |
+| `ScreenTimeout` | Seconds until the screen turns off | 60 |
+| `FontScale` | The font size in Android's settings, 1 is normal | 1.15 |
+
+## Sensors
+
+| AndroidType | | Like |
+|---|---|---|
+| `Light` | Lux around the phone | 240 |
+| `Pressure` | Air pressure in hPa | 1013.2 |
+| `Temperature` | Of the air, in degrees Celsius. Very few phones have it | 21.5 |
+| `Humidity` | Percent. Very few phones have it | 44 |
+| `Compass` | `N`, `NE` and so on. The number is degrees | SW |
+| `TiltX` | Degrees, less than 0 to the left | -12.5 |
+| `TiltY` | Degrees, 90 is upright | 48.2 |
+| `Near` | Whether something covers the front, `Yes` or `No` | No |
+| `Steps` | Since the phone started. **Needs a permission** | 18230 |
+| `StepsToday` | Counted from the first time a skin shows it on this day. **Needs a permission** | 5120 |
+
+## The device
+
+| AndroidType | | Like |
+|---|---|---|
+| `Manufacturer` |  | Google |
+| `Model` |  | Pixel 9 |
+| `DeviceName` | The name in Android's settings | My phone |
+| `AndroidVersion` |  | 16 |
+| `ApiLevel` |  | 36 |
+| `SecurityPatch` |  | 2026-12-05 |
+| `Build` |  | BP4A.251205.006 |
+| `Chip` |  | Google Tensor G4 |
+| `Cores` |  | 8 |
+| `Kernel` |  | 6.1.99-android14-11 |
+| `Language` |  | English |
+| `Country` |  | Poland |
+
+The time of the alarm in a format of your own:
+
+```ini
+[MeasureAlarmTime]
+Measure=Time
+TimeStamp=[MeasureAlarm:]
+Format=%A, %H:%M
+DynamicVariables=1
+```
+
+## Permissions
+
+Drizzle asks only when a skin uses one of these, and only once. Later you find them in **Settings**.
+
+| | |
+|---|---|
+| **Steps:** `Steps`, `StepsToday` | Android calls it physical activity (Android 10 and newer) |
+| **Bluetooth devices:** `BluetoothDevices` | Android calls it nearby devices (Android 12 and newer) |
+
+## Battery use
+
+Nothing runs before a skin asks for it. Sensors, the flashlight and Bluetooth stop 10 seconds after the last skin asked, also when the screen goes off. Give values that change slowly an `UpdateDivider`.
+
+## In Rainmeter on Windows
+
+Windows has no `Android` plugin. Rainmeter writes that into its log, the measure stays 0 or empty, and the rest of the skin works. A skin for both can hide those parts there:
+
+```ini
+[MeasureIsPhone]
+Measure=Plugin
+Plugin=Android
+AndroidType=ApiLevel
+IfCondition=MeasureIsPhone > 0
+IfTrueAction=[!ShowMeterGroup Phone]
+```
+
+## What isn't there
+
+Your place, calendar, messages, calls, contacts, notifications and the apps you use. A skin can send what it knows to the web, so these stay out.

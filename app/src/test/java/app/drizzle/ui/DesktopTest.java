@@ -589,6 +589,18 @@ public class DesktopTest {
     }
 
     /** A suite that comes with an update waits in the list, and nothing on the screen changes. */
+    /** An update of the app has one more skin in a suite. */
+    @Test public void aNewSkinInASuite() throws Exception {
+        Desktop d = app.desktop();
+        d.delete("Drizzle\\Phone");
+        d.delete("Drizzle\\Note");
+        assertTrue("deleted is deleted", !new Desktop(app).all().containsKey("Drizzle\\Phone"));
+        app.getSharedPreferences("drizzle", 0).edit().putStringSet("suites", java.util.Set.of("HistogramW11", "Drizzle")).commit();     // as 1.0.81 left it
+        Desktop again = new Desktop(app);
+        assertTrue(again.all().containsKey("Drizzle\\Phone"));
+        assertTrue("that one was deleted before", !again.all().containsKey("Drizzle\\Note"));
+    }
+
     @Test public void aNewDefaultSuite() throws Exception {
         Desktop d = app.desktop();
         assertEquals("only HistogramW11 is on the screen at first", 9, d.placed.size());
@@ -598,11 +610,11 @@ public class DesktopTest {
         app.getSharedPreferences("drizzle", 0).edit().remove("suites").apply();     // as an older version left it
         Desktop again = new Desktop(app);
         allShow(again, 8);
-        assertEquals(6, again.all().keySet().stream().filter(s -> s.startsWith("Drizzle")).count());
+        assertEquals(7, again.all().keySet().stream().filter(s -> s.startsWith("Drizzle")).count());
         assertTrue(!again.all().containsKey("HistogramW11\\RAM"));
         Desktop.Placed p = again.add("Drizzle\\Weather", "");
         assertEquals("Tap to choose your city", p.skin.shown("Ask"));
-        for (String s : new String[]{"Clock", "Music", "System", "Network", "Note"}) assertNotNull(s, again.add("Drizzle\\" + s, "").skin);
+        for (String s : new String[]{"Clock", "Music", "System", "Network", "Note", "Phone"}) assertNotNull(s, again.add("Drizzle\\" + s, "").skin);
         again.placed.removeIf(o -> o.config.startsWith("HistogramW11"));
         assertNotNull(again.newSuite());
         again.adapt("Drizzle", again.fitZoom("Drizzle"));

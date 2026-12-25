@@ -256,6 +256,10 @@ public final class Skin {
     /** NowPlaying needs a permission that only the user can give, so the app says so once. */
     void asksMusic() { if (!music && !looking) { music = true; host.asksMusic(this); } }
 
+    private final Set<String> asks = new HashSet<>();
+    /** Something else that needs a permission: "steps" or "nearby". */
+    void asks(String what) { if (!looking && asks.add(what)) host.asks(this, what); }
+
     /** For debug mode: options in the file that Drizzle never looked at, so they do nothing here. */
     private void unused() {
         menu();

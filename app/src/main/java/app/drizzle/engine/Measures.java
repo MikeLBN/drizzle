@@ -29,6 +29,7 @@ final class Measures {
             case "cpu": case "physicalmemory": case "memory": case "freediskspace": case "time": case "uptime": case "calc": case "string": case "netin": case "netout": case "nettotal":
             case "audio": case "win7audioplugin": case "backlight": case "swapmemory": case "virtualmemory": case "webparser": case "nowplaying": case "webnowplaying": case "mediaplayer": case "actiontimer": case "loop": case "quote": case "quoteplugin":
             case "folderinfo": case "ping": case "pingplugin": case "inputtext": case "mediakey": return null;
+            case "android": { String k = r.text("AndroidType", "").trim(); return PhoneInfo.knows(k) ? null : "Android " + k; }
             case "sysinfo": {
                 String k = Text.low(r.text("SysInfoType", ""));
                 return SysInfo.KNOWN.contains(" " + k + " ") ? null : "SysInfo " + k;
@@ -70,6 +71,7 @@ final class Measures {
             case "time": return new Time(s, name);
             case "uptime": return new Uptime(s, name);
             case "sysinfo": return new SysInfo(s, name);
+            case "android": return new PhoneInfo(s, name);
             case "calc": return new Calc(s, name);
             case "string": return new Str(s, name);
             case "netin": case "netout": case "nettotal": return new Net(s, name, t);

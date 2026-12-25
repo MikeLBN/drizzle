@@ -208,9 +208,27 @@ public class Desktop implements Host {
         for (String n : defaults()) try {
             if (!has.contains(suiteOf(n)) && !new File(ownSkins(), suiteOf(n)).exists()) unpack(n, ownSkins());
             has.add(suiteOf(n));
+            if (!n.endsWith(".zip")) addNew(n, has);
         } catch (IOException e) { log.error("", "Can't unpack " + n + ": " + e.getMessage()); }
         if (!has.equals(had)) prefs.edit().putStringSet("suites", has).apply();
     }
+
+    /** A skin that an update brought to a suite which is there already comes in too, once. */
+    private void addNew(String suite, Set<String> has) throws IOException {
+        boolean told = false;
+        for (String s : has) told |= s.startsWith(suite + "\\");
+        // what it had before Drizzle kept that
+        if (!told) for (String s : new String[]{"Clock", "Weather", "Music", "System", "Network", "Note"}) if (had(suite)) has.add(suite + "\\" + s);
+        String[] all = c.getAssets().list("Defaults/" + suite);
+        Set<String> folders = new LinkedHashSet<>();
+        if (all != null) for (String s : all) if (!s.startsWith("@")) folders.add(s.replaceFirst("/.*", ""));
+        for (String s : folders) {
+            File to = new File(ownSkins(), suite + "/" + s);
+            if (!has.contains(suite + "\\" + s) && had(suite) && !to.exists()) unpackAsset("Defaults/" + suite + "/" + s, to);
+            has.add(suite + "\\" + s);
+        }
+    }
+    private boolean had(String suite) { return new File(ownSkins(), suite).isDirectory(); }
 
     /** A suite is a .zip file or a folder. */
     private List<String> defaults() {
@@ -1267,6 +1285,16 @@ public class Desktop implements Host {
         wantsMusic = s.config;
         log.notice(s.config + "\\" + s.file, "It shows what is playing, which you can allow in Settings: Music info");
     }
+    /** What loaded skins show that Android doesn't let them, with the skin's name. */
+    final java.util.Map<String, String> wants = new java.util.LinkedHashMap<>();
+    @Override public void asks(Skin s, String what) {
+        if (phone.allows(what)) return;
+        wants.put(what, s.config);
+        log.notice(s.config + "\\" + s.file, "It shows " + (what.equals("steps") ? "your steps" : "Bluetooth devices") + ", which you can allow in Settings: " + (what.equals("steps") ? "Steps" : "Bluetooth devices"));
+    }
+    /** The permission behind it. */
+    static String permission(String what) { return what.equals("steps") ? android.Manifest.permission.ACTIVITY_RECOGNITION : android.Manifest.permission.BLUETOOTH_CONNECT; }
+
     @Override public void refresh(Skin s) { main.post(() -> { Placed p = of(s); if (p != null) { restart(p); planDraw(); wake(); } }); }
     @Override public Skin skin(Skin from, String config) { Placed p = onScreen(from, config); return p == null ? null : p.skin; }
     @Override public Iterable<Skin> skins() { List<Skin> l = new ArrayList<>(); for (Placed p : placed) if (p.skin != null) l.add(p.skin); return l; }

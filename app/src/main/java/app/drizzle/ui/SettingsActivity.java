@@ -74,6 +74,8 @@ public final class SettingsActivity extends Activity {
         flag("Wi-Fi name", "Android counts it as location", may(Manifest.permission.ACCESS_FINE_LOCATION), this::location);
         flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
         flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));
+        flag("Steps", "Android calls it physical activity", desk.phone.allows("steps"), () -> allow("steps"));
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH)) flag("Bluetooth devices", "Android calls it nearby devices", desk.phone.allows("nearby"), () -> allow("nearby"));
         flag("Open apps from the wallpaper", "Android calls it \"display over other apps\"", Settings.canDrawOverlays(this), () -> system(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
 
         head("Screen");
@@ -129,16 +131,24 @@ public final class SettingsActivity extends Activity {
     private void system(String page) { if (!desk.open(new Intent(page, Uri.parse("package:" + getPackageName())))) details(); }
     private void details() { if (!desk.open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())))) Ui.say(this, "This device has no setting for that"); }
 
+    private String wanted = Manifest.permission.ACCESS_FINE_LOCATION;
+    private void allow(String what) {
+        if (desk.phone.allows(what)) { details(); return; }
+        asked = SystemClock.elapsedRealtime();
+        requestPermissions(new String[]{wanted = Desktop.permission(what)}, 1);
+    }
+
     private void location() {
         if (may(Manifest.permission.ACCESS_FINE_LOCATION)) { details(); return; }
         asked = SystemClock.elapsedRealtime();
+        wanted = Manifest.permission.ACCESS_FINE_LOCATION;
         requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 1);
     }
 
     @Override public void onRequestPermissionsResult(int what, String[] names, int[] results) {
         show();
         if (what == FONTS) { if (Storage.allowed(this)) pickFonts(); return; }
-        if (names.length > 0 && !may(Manifest.permission.ACCESS_FINE_LOCATION) && SystemClock.elapsedRealtime() - asked < 400) details();     // refused before, so Android didn't ask
+        if (names.length > 0 && !may(wanted) && SystemClock.elapsedRealtime() - asked < 400) details();     // refused before, so Android didn't ask
     }
 
     // ---- the fonts folder

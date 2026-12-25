@@ -47,6 +47,8 @@ class FakePhone implements Phone {
     @Override public double netAll(boolean sent) { return sent ? 7 * MB : 70 * MB; }
     @Override public Music music() { return player; }
     @Override public double ping(String a, int t) { return a.equals("nowhere") ? Double.NaN : 12; }
+    final java.util.Map<String, Fact> facts = new java.util.HashMap<>();
+    @Override public Fact fact(String t) { return facts.get(t); }
     java.io.File music;
     @Override public java.io.File folder(String p) { return p.equals("D:\\Music") ? music : null; }
     @Override public Object about(String t) { return t.equals("ip_address") ? "192.168.1.20" : null; }
