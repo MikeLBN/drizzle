@@ -1,6 +1,8 @@
-<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/wallpaper.webp" width="260" alt="The page Wallpaper with the skins on it">
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/home.webp" width="260" alt="The page Home with the wallpaper and widgets"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/wallpaper.webp" width="260" alt="The page Wallpaper with the skins on it">
 
-Drizzle has three places: **Wallpaper**, [**Widgets**](https://github.com/MikeLBN/drizzle/wiki/Widgets) and [**Settings**](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions). Wallpaper shows your whole screen a bit smaller, as it will look.
+Drizzle opens on **Home**: your wallpaper and every widget as they look now, how many skins and fonts there are, and buttons to install more. Tap a picture to change it. Below are the other places: **Wallpaper**, [**Widgets**](https://github.com/MikeLBN/drizzle/wiki/Widgets) and [**Settings**](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions).
+
+**Wallpaper** shows your whole screen a bit smaller, as it will look.
 
 ## Moving and resizing
 

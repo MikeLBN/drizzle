@@ -199,7 +199,7 @@ The same words can go to a measure with `Plugin=Android`: `[!CommandMeasure Meas
 | `Share` | Hands a text to an app you pick |  |
 | `Assistant`, `Home` | The assistant, or the home screen |  |
 
-The last column is what Android has to allow first. A tap on something that needs it opens the right page, and the log says what is missing or what a phone refused. From the home screen, whatever opens another app wants **Open apps from it** in **Settings > Live wallpaper**.
+The last column is what Android has to allow first. A tap on something that needs it opens the right page, and the log says what is missing or what a phone refused. From the home screen, whatever opens another app wants **Settings > Live wallpaper > Open apps from it**.
 
 ## Battery use
 

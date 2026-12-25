@@ -53,11 +53,12 @@ The plugins are part of Drizzle. The DLLs themselves can't run.
 |---|---|
 | **Skins** | `!Refresh`, `!RefreshApp`, `!Update`, `!Redraw`, `!Show`, `!Hide`, `!Toggle`, `!Move`, `!ZPos`, `!SetTransparency`, `!SetWindowPosition`, `!ActivateConfig`, `!DeactivateConfig`, `!ToggleConfig` |
 | **Meters, measures, groups** | show, hide, toggle, enable, disable, pause, update, `!MoveMeter`, `!SetOption`, `!SetVariable`, `!CommandMeasure`, mouse actions |
+| **Only in Drizzle** | `!Android`: the flashlight, volumes, apps, alarms and more, see [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data) |
 | **Other** | `!WriteKeyValue`, `!Delay`, `!Log`, `!LoadLayout`, `!SetWallpaper`, `!SetClip`, `!EditSkin`, `!About`, `Play`, `PlayLoop`, `PlayStop` |
 
 ## Programs
 
-A skin that starts a program gets the app that does the same: browsers, players and chats by their name, and the phone's own calculator, mail, calendar, music, gallery and files. The control panel, `ms-settings:` and the task manager open the page of Android's settings that fits. Addresses open in the app for them, folders and files on the phone too. The log says when the phone has nothing for it. From the home screen, Android wants **Open apps from the wallpaper** allowed.
+A skin that starts a program gets the app that does the same: browsers, players and chats by their name, and the phone's own calculator, mail, calendar, music, gallery and files. The control panel, `ms-settings:` and the task manager open the page of Android's settings that fits. Addresses open in the app for them, folders and files on the phone too. The log says when the phone has nothing for it. From the home screen, Android wants **Settings > Live wallpaper > Open apps from it** allowed.
 
 ## What doesn't work
 

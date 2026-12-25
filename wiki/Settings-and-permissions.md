@@ -1,12 +1,25 @@
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/settings.webp" width="260" alt="The settings">
 
-## Skins
+## Live wallpaper
+
+- **Open apps from it:** links and windows that a skin opens from the home screen. Without it, Android may block them
+- **When the screen turns:** separate layouts, no change, or proportional
+- **As a screensaver too:** opens Android's page for screensavers
+- **Start over:** unloads everything on the wallpaper and brings the default skins back. Widgets stay as they are
+
+## Widgets
+
+- **All widgets:** once a second or once a minute, for all of them together. Each one also has it on its page
+- **New widgets:** how the ones you add start
+
+## All skins
+
+These count on the wallpaper and in widgets:
 
 - **User name:** what `USER_NAME` gives, because Android doesn't tell it
 - **Drives:** which storage a drive letter means. C is the phone, D the SD card if there is one
 - **Fonts folder:** see [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins)
 - **Edit on a PC:** the skins in the browser of a PC in the same network, see [Edit on a PC](https://github.com/MikeLBN/drizzle/wiki/Edit-on-a-PC)
-- **Start over:** unloads everything on the wallpaper and brings the default skins back
 
 ## Permissions
 
@@ -21,7 +34,7 @@ All of them are optional. Drizzle works without them, and only the skins that ne
 | **Bluetooth devices** | The names of connected devices, only for skins that show them. Android calls it nearby devices |
 | **Sound levels** | Skins that move to the music. Android calls it recording audio, but Drizzle hears only what the phone plays, never the microphone, and keeps nothing |
 | **Files** | Skins that show pictures or files of the phone, and folders with skins or fonts that you add yourself |
-| **Open apps from the wallpaper** | Links and windows a skin opens from the home screen. Without it, Android may block them |
+| **Do Not Disturb access** | Skins that turn it on, or silence the phone. Android asks for it only after you tap such a button |
 | **Photos** | Only for a folder as the background's slideshow, and to pick a picture on a TV. Picking pictures in the gallery needs nothing |
 
 Android allows these without asking: running at the start of the phone, alarms on the minute, and staying on in the background. Only widgets use them, and **Edit on a PC** while it is on.

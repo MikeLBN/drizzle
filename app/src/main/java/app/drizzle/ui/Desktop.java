@@ -1281,7 +1281,7 @@ public class Desktop implements Host {
         if (isWidget()) { root.ask(s, q, answer); return; }
         questions.put(++question, new Object[]{q, answer, s.config});
         open(new Intent(c, AskActivity.class).putExtra("question", question).addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
-        if (!Settings.canDrawOverlays(c)) log.notice(s.config + "\\" + s.file, "If no window opens from the wallpaper, allow it in Settings: Open apps from the wallpaper");
+        if (!Settings.canDrawOverlays(c)) log.notice(s.config + "\\" + s.file, "If no window opens from the wallpaper, allow it in Settings: Live wallpaper, Open apps from it");
     }
 
     private final Runnable keepPlaces = this::save;

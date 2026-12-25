@@ -70,4 +70,4 @@ Hold a skin and tap **Edit**. The editor has RainLexer's colors and keeps the en
 
 ## What only a phone has
 
-`Plugin=Android` gives the next alarm, the battery's temperature, sensors and more: [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data).
+`Plugin=Android` gives the next alarm, the battery's temperature, sensors and more, and `!Android` turns on the flashlight, sets volumes and alarms, or opens apps and settings: [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data).

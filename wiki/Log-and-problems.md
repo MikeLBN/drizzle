@@ -20,7 +20,7 @@ The log can hold file names and web addresses from your skins. Have a look befor
 
 **The text looks different than on Windows.** The font is missing. [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins) says how to add it.
 
-**Tapping a link on the home screen does nothing.** Turn on **Settings > Open apps from the wallpaper**.
+**Tapping a link on the home screen does nothing.** Turn on **Settings > Live wallpaper > Open apps from it**.
 
 **Music shows nothing.** Turn on **Settings > Music info**. If Android grays it out, see [Settings and permissions](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions).
 

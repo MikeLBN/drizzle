@@ -43,7 +43,7 @@ Android 9 or newer.
 
 1. On the phone, open the [newest release](https://github.com/MikeLBN/drizzle/releases/latest) and download `drizzle-1.0.N.apk`.
 2. Open the file. Android asks once to allow installs from your browser.
-3. Open Drizzle and tap **Set wallpaper**. Or open **Widgets** and tap **Add**.
+3. Open Drizzle. Tap **Live wallpaper**, then **Set wallpaper**. Or tap **Add a widget**.
 
 ### The skins that come with it
 
@@ -60,6 +60,8 @@ Drizzle looks for a new release once a day when you open it, or with **Settings 
 
 ## Use
 
+The app opens on **Home**: the wallpaper and every widget as they look now, how many skins and fonts are installed, and buttons to install more.
+
 - **Drag** a skin to move it, **pinch** it or drag the dot at its corner to change its size, **hold** it for its menu: the skin's own entries in a box, and below it variants, size, edit, refresh, unload. **Save** puts it on the home screen
 - A **tap** on the wallpaper is a click. A finger has no wheel and can't hover, so:
   - on a skin with wheel actions, the left third is the wheel down and the right third the wheel up
@@ -71,7 +73,7 @@ Drizzle looks for a new release once a day when you open it, or with **Settings 
 - **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
 - **Layouts**: save, load, rename, delete, or start with an empty one. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back
 - **Background**: gradient, color, five landscapes that come with the app, pictures from your gallery, or a folder as a slideshow, also in the TV's screensaver. With size, position, blur, dim and color strength
-- **Settings**: permissions, drives, fonts, the log, and starting over with the default skins
+- **Settings**: a part for the live wallpaper, one for widgets, one for all skins, then permissions, the log and updates
 
 ### Widgets
 
@@ -125,6 +127,10 @@ adb shell settings put secure screensaver_components app.drizzle/.ui.Saver
 ### WebParser
 
 `RegExp`, `JsonPointer`, children, `Download`, headers, code pages and the error actions. It works only if a skin uses it, as often as the skin says (every 10 minutes if it doesn't), at most every 15 seconds, and not while the screen is off. Pages are only ever text: at most 8 MB, with a limit on the time an expression may take, so a bad page can't stall the wallpaper.
+
+### The phone itself
+
+`Plugin=Android` shows what only a phone has, like the next alarm, and `!Android` has it do something: the flashlight, volumes, the ringer, alarms, apps, pages of the settings. All of it is on the [wiki](https://github.com/MikeLBN/drizzle/wiki/Phone-data).
 
 ### Sound
 
