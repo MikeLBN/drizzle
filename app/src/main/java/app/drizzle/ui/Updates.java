@@ -82,7 +82,7 @@ final class Updates {
 
     private void failed(Throwable e, Runnable again) {
         String why = e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException ? "Can't reach GitHub. Is the phone online?" : e instanceof java.net.SocketTimeoutException ? "GitHub didn't answer in time" : e.getMessage() == null ? "Can't reach GitHub" : e.getMessage();
-        desk.log.warning("", "Update: " + why);
+        desk.log.warning("", "Update: " + why + (e.getClass() == IOException.class ? "" : " (" + e + ")"));
         if (box != null) box.say(why, -2, "Try again", again);
     }
 
