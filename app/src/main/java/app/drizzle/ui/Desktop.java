@@ -881,13 +881,15 @@ public class Desktop implements Host {
     String places() { return !isWidget() && turn() == Places.Turn.EACH ? places.json(false) : ""; }
 
     /** After a layout is loaded: its places on a screen of the size it was saved on, and those for other shapes when it has them. */
-    void loaded(int w, int h, String others) {
+    void loaded(int w, int h, String others, boolean fit) {
         Places.Arrangement a = new Places.Arrangement(w, h);
         a.held = places.held;
         for (Placed p : placed) a.put(p.id(), p.x * w, p.y * h, p.zoom);
         if (isWidget()) {
             places.read("{}");
-            if (w == width && h == height) { places.each.add(a); places.one = a; arrange(); } else flow(a);
+            if (w == width && h == height) { places.each.add(a); places.one = a; arrange(); }
+            else if (fit) flow(a);
+            else for (Placed p : placed) { p.x = p.x * w / width; p.y = p.y * h / height; }
             save();
             return;
         }

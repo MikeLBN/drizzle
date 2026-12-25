@@ -1500,4 +1500,67 @@ public class DesktopTest {
         assertThrows(IOException.class, () -> Updater.parse("{\"tag_name\":\"v1.0.12\",\"assets\":[]}"));
         assertThrows(IOException.class, () -> Updater.parse("{\"tag_name\":\"v1.0.12\",\"assets\":[{\"name\":\"a.apk\",\"url\":\"https://evil.example/a\",\"digest\":\"" + sha + "\"}]}"));
     }
+
+    /** A widget's layout, saved, loaded in a widget of another size, and taken to another phone. */
+    @Test public void widgetLayouts() throws Exception {
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(app);
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        int id = Shadows.shadowOf(m).createWidget(WidgetProvider.class, R.layout.widget), small = Shadows.shadowOf(m).createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 380, 300);
+        sized(small, 380, 180);
+        Desktop d = app.desktop();
+        d.setSuiteZoom("Drizzle", 200);
+        Widget w = d.widgets.get(id), s = d.widgets.get(small);
+        w.add("Drizzle\\Clock", "Clock.ini");
+        Desktop.Placed note = w.add("Drizzle\\Note", "Note.ini");
+        note.x = 120f / w.width;
+        note.y = 400f / w.height;
+        w.save();
+        w.layouts.save("Mine", true);
+        d.layouts.save("Big", false);
+        Layouts.Look k = d.layouts.look("Mine");
+        assertEquals(w.width + " × " + w.height + ", Clock, Note", k.about());
+        assertTrue(k.widget && !d.layouts.look("Big").widget);
+
+        // the same pixels, whatever the widget's size
+        s.layouts.load("Mine");
+        Desktop.Placed n = s.find("Drizzle\\Note");
+        assertEquals(120, n.x * s.width, 0.5f);
+        assertEquals(400, n.y * s.height, 0.5f);
+        assertEquals(note.zoom, n.zoom, 0);
+        s.layouts.load("Mine", true);
+        n = s.find("Drizzle\\Note");
+        assertTrue("fits", n.y * s.height + n.shownHeight() <= s.height + 1);
+
+        File out = new File(app.getCacheDir(), "out.rmskin");
+        d.layouts.export("Mine", false, out);
+        assertTrue(out.length() < 2000);
+        d.layouts.export("Mine", true, out);
+        d.layouts.delete("Mine");
+        d.delete("Drizzle");
+        assertNull(w.find("Drizzle\\Note"));
+        try (java.io.InputStream in = new java.io.FileInputStream(out); app.drizzle.engine.Package p = d.open(in)) {
+            assertEquals("Mine [Drizzle] [Mine] Mine", p.name + " " + p.skins + " " + p.layouts + " " + p.loadLayout);
+            assertEquals(k.width + " × " + k.height, p.layoutSize());
+            p.install(new File(app.getFilesDir(), "Skins"), d.layoutsDir());
+        }
+        d.refreshAll();
+        w.layouts.load("Mine");
+        assertEquals(2, w.shown().size());
+        assertNotNull(w.find("Drizzle\\Note").skin);
+        // whose skins aren't there it says so
+        d.delete("Drizzle");
+        w.layouts.load("Mine");
+        assertEquals(0, w.shown().size());
+        assertEquals(2, w.placed.size());
+
+        // the page: its own layouts first
+        org.robolectric.android.controller.ActivityController<WidgetActivity> page = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra("layouts", true)).setup();
+        ShadowLooper.idleMainLooper();
+        View box = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+        save(draw(box, 1080, 1500), "widget-layouts");
+        assertNotNull(find(box, "For widgets"));
+        assertNotNull(find(box, "Import"));
+        page.pause().stop().destroy();
+    }
 }

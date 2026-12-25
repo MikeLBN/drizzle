@@ -50,6 +50,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (b != null) { exported = b.getString("exported"); withSkins = b.getBoolean("withSkins"); }
         desk = Desktop.of(this);
         updates = new Updates(this, desk.root, this::showUpdate);
         tv = Ui.tv(this);
@@ -306,16 +307,26 @@ public class MainActivity extends Activity implements DeskView.Menu {
 
     void layouts() {
         Ui.Menu m = new Ui.Menu(this).add(R.drawable.i_add, "Save as a new layout", () -> Ui.ask(this, "Name", "", s -> saveLayout(s, false)))
-                .add(R.drawable.i_layouts, "New empty layout", () -> Ui.ask(this, "Name", "", this::emptyLayout));
+                .add(R.drawable.i_layouts, "New empty layout", () -> Ui.ask(this, "Name", "", this::emptyLayout))
+                .add(R.drawable.i_install, "Import", () -> startActivity(desk.page(SkinsActivity.class).putExtra("import", true)));
         if (desk.layouts.hasBackup()) m.add(R.drawable.i_undo, "Back to before the last layout", () -> loadLayout(desk.layouts.backup));
         List<String> all = desk.layouts.names();
-        if (!all.isEmpty()) m.line();
-        for (String l : all) m.add(R.drawable.i_layouts, l, () -> layout(l));
+        // those of widgets and those of the wallpaper go in either, but most often one wants its own
+        for (boolean own : new boolean[]{true, false}) {
+            boolean first = true;
+            for (String l : all) {
+                Layouts.Look k = desk.layouts.look(l);
+                if ((k.widget == desk.isWidget()) != own) continue;
+                if (first) m.unbox(k.widget ? "For widgets" : wallpapers(this) ? "For the wallpaper" : "For the screen");
+                first = false;
+                m.add(R.drawable.i_layouts, l, k.about(), () -> layout(l));
+            }
+        }
         m.show("Layouts");
     }
 
     private void layout(String l) {
-        new Ui.Menu(this).add(R.drawable.i_check, "Load", () -> loadLayout(l)).add(R.drawable.i_install, "Save over it", () -> saveLayout(l, true))
+        new Ui.Menu(this).add(R.drawable.i_check, "Load", () -> loadLayout(l)).add(R.drawable.i_check, "Save over it", () -> saveLayout(l, true)).add(R.drawable.i_share, "Export", () -> export(l))
                 .add(R.drawable.i_edit, "Rename", () -> Ui.ask(this, "Name", l, s -> { String wrong = Layouts.wrong(s); if (wrong != null) { say(wrong); return; } try { desk.layouts.rename(l, s); } catch (IOException e) { say(Ui.why(e)); } }))
                 .add(R.drawable.i_delete, "Delete", () -> Ui.sure(this, "Delete the layout " + l + "?", "Delete", () -> desk.layouts.delete(l))).show(l);
     }
@@ -324,7 +335,8 @@ public class MainActivity extends Activity implements DeskView.Menu {
         String wrong = Layouts.wrong(name);
         if (wrong != null) { say(wrong); return; }
         for (String l : desk.layouts.names()) if (!over && l.equalsIgnoreCase(name)) { Ui.sure(this, "Replace the layout " + l + "?", "Replace", () -> saveLayout(l, true)); return; }
-        Ui.list(this, name, List.of("Skins and background", "Skins only"), i -> { try { desk.layouts.save(name, i == 0); say("Saved"); } catch (IOException e) { say(Ui.why(e)); } });
+        java.util.function.IntConsumer save = i -> { try { desk.layouts.save(name, i == 0); say("Saved"); } catch (IOException e) { say(Ui.why(e)); } };
+        if (desk.background.kind.equals("none")) save.accept(0); else Ui.list(this, name, List.of("Skins and background", "Skins only"), save);
     }
 
     /** Nothing on the screen but the background, under a name. What was there can be brought back. */
@@ -335,7 +347,54 @@ public class MainActivity extends Activity implements DeskView.Menu {
         try { desk.layouts.empty(name); } catch (IOException e) { say(Ui.why(e)); }
     }
 
-    private void loadLayout(String l) { try { desk.layouts.load(l); askSize(); } catch (IOException e) { say(Ui.why(e)); } }
+    private void loadLayout(String l) { load(this, desk, l, this::askSize); }
+
+    /** In a widget of another size, the user says what to do with the skins. */
+    static void load(Activity a, Desktop desk, String l, Runnable then) {
+        Layouts.Look k = desk.layouts.look(l);
+        java.util.function.Consumer<Boolean> load = fit -> {
+            try { desk.layouts.load(l, fit); } catch (IOException e) { Ui.say(a, Ui.why(e)); return; }
+            List<String> gone = new ArrayList<>();
+            for (Desktop.Placed p : desk.placed) if (p.waiting) gone.add(p.config);
+            if (!gone.isEmpty()) Ui.say(a, "Not on this phone: " + String.join(", ", gone));
+            then.run();
+        };
+        if (!desk.isWidget() || k.width <= 0 || Math.abs(k.width - desk.width) <= 2 && Math.abs(k.height - desk.height) <= 2) { load.accept(false); return; }
+        Ui.box(a, l).setView(Ui.pad(a, Ui.words(a, "It was made for " + k.width + " × " + k.height + ", and this widget is " + desk.width + " × " + desk.height + ".")))
+                .setPositiveButton("Keep the sizes", (d, w) -> load.accept(false)).setNegativeButton("Fit this widget", (d, w) -> load.accept(true)).show();
+    }
+
+    private static final int EXPORT = 71;
+    private String exported;
+    private boolean withSkins;
+
+    private void export(String l) {
+        Layouts.Look k = desk.layouts.look(l);
+        String suites = String.join(", ", k.suites.keySet());
+        Ui.list(this, "Export " + l, List.of("Only the layout\nThe other phone needs the same skins", "With its skins\nAll files of " + suites + ". Skins can hold private things, like your city or a key"), i -> {
+            exported = l;
+            withSkins = i == 1;
+            try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, l + ".rmskin"), EXPORT); }
+            catch (RuntimeException e) { say("This device has no place to save files"); }
+        });
+    }
+
+    private void export(Uri to) {
+        String l = exported;
+        android.app.AlertDialog d = Ui.box(this, "One moment").setCancelable(false).show();
+        new Thread(() -> {
+            String said = "Exported";
+            java.io.File f = new java.io.File(getCacheDir(), "export.rmskin");
+            try {
+                desk.layouts.export(l, withSkins, f);
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(to, "wt")) { java.nio.file.Files.copy(f.toPath(), out); }
+            } catch (IOException | RuntimeException e) { said = Ui.why(e); } finally { f.delete(); }
+            String s = said;
+            runOnUiThread(() -> { if (!isDestroyed()) d.dismiss(); say(s); });
+        }, "export").start();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("exported", exported); b.putBoolean("withSkins", withSkins); }
 
     // ---- one skin
 
@@ -391,6 +450,7 @@ public class MainActivity extends Activity implements DeskView.Menu {
     // ---- files
 
     @Override protected void onActivityResult(int what, int result, Intent data) {
+        if (what == EXPORT && result == RESULT_OK && data != null && data.getData() != null && exported != null) export(data.getData());
         if (what != BackgroundPanel.PICTURES || result != RESULT_OK || data == null) return;
         List<Uri> all = new ArrayList<>();
         if (data.getClipData() != null) for (int i = 0; i < data.getClipData().getItemCount(); i++) all.add(data.getClipData().getItemAt(i).getUri());

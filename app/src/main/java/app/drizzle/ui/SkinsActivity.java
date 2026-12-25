@@ -73,8 +73,13 @@ public final class SkinsActivity extends Activity {
         setContentView(all);
         for (Desktop.Placed p : desk.placed) for (int i = p.config.indexOf('\\'); i > 0; i = p.config.indexOf('\\', i + 1)) open.add(Desktop.id(p.config.substring(0, i), Desktop.folder(p.id())));
         read();
-        if (b == null) opened(getIntent());
+        importing = getIntent().getBooleanExtra("import", false);
+        if (b == null) { if (importing) pickPackage(); else opened(getIntent()); }
     }
+
+    /** Opened by Import on the page of the wallpaper or a widget, which comes back once that is done. */
+    private boolean importing;
+    private void imported() { if (importing) finish(); else show(); }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); opened(i); }
     /** Opened from the page of the wallpaper or a widget, this is a part of it, and Save is there. Opened by a package it is on its own. */
@@ -315,6 +320,7 @@ public final class SkinsActivity extends Activity {
     @Override protected void onActivityResult(int what, int result, Intent data) {
         if (what >= ACCESS_FOLDER) { granted(what); return; }
         if (result == RESULT_OK && data != null && data.getData() != null) took(what, data.getData());
+        else if (importing) finish();
     }
 
     @Override public void onRequestPermissionsResult(int what, String[] names, int[] results) { granted(what); }
@@ -377,7 +383,12 @@ public final class SkinsActivity extends Activity {
             all.addView(b);
         }
         CheckBox load = Ui.check(this, p.loadLayout.isEmpty() ? "Load the skin" : "Load the layout", true);
-        if (!p.loadLayout.isEmpty() || !p.loadSkins.isEmpty()) all.addView(load);
+        String size = p.layoutSize();
+        // a widget's layout goes into a widget, and which one only the user knows
+        if (!size.isEmpty() && !desk.isWidget()) {
+            load.setChecked(false);
+            all.addView(Ui.text(this, "This layout is for a widget of " + size + ". Once it's installed, open a widget and tap Layouts.", 14, Ui.FAINT));
+        } else if (!p.loadLayout.isEmpty() || !p.loadSkins.isEmpty()) all.addView(load);
         if (!p.plugins.isEmpty()) {
             TextView t = Ui.text(this, "Plugins are Windows programs and stay out: " + String.join(", ", p.plugins), 13, Ui.WARN);
             t.setPadding(0, Ui.dp(this, 8), 0, 0);
@@ -395,18 +406,17 @@ public final class SkinsActivity extends Activity {
         looks.clear();
         desk.refreshAll();
         if (load) {
-            try {
-                if (!p.loadLayout.isEmpty() && p.layouts.contains(p.loadLayout)) desk.layouts.load(p.loadLayout);
-                for (String c : p.loadSkins) {
-                    int i = c.lastIndexOf('\\');
-                    boolean ini = c.toLowerCase(java.util.Locale.ROOT).endsWith(".ini");
-                    desk.add(Desktop.id(ini && i > 0 ? c.substring(0, i) : c, folder), ini && i > 0 ? c.substring(i + 1) : "");
-                }
-            } catch (IOException e) { Ui.say(this, Ui.why(e)); }
+            if (!p.loadLayout.isEmpty() && p.layouts.contains(p.loadLayout)) { MainActivity.load(this, desk, p.loadLayout, this::imported); Ui.say(this, "Installed"); return; }
+            for (String c : p.loadSkins) {
+                int i = c.lastIndexOf('\\');
+                boolean ini = c.toLowerCase(java.util.Locale.ROOT).endsWith(".ini");
+                desk.add(Desktop.id(ini && i > 0 ? c.substring(0, i) : c, folder), ini && i > 0 ? c.substring(i + 1) : "");
+            }
         }
         for (String s : p.skins) open.add(Desktop.id(s, folder));
         read();
         Ui.say(this, "Installed");
+        if (importing) finish();
     }
 
     private interface Work { void run() throws IOException; }

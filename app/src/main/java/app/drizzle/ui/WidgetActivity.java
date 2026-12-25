@@ -34,6 +34,7 @@ public final class WidgetActivity extends MainActivity {
         // one opened before may still be there, and would show up when this one closes
         for (WidgetActivity a : new java.util.ArrayList<>(OPEN)) if (a.desk == desk) a.finish();
         OPEN.add(this);
+        if (b == null && getIntent().getBooleanExtra("layouts", false)) getWindow().getDecorView().post(this::layouts);
         android.graphics.Rect all = getIntent().getSourceBounds();        // tapped where all of it does this
         if (all != null && b == null) desk.widgets.real(((Widget) desk).id, all.width(), all.height());
         // it stays there however this page is left

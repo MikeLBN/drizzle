@@ -60,7 +60,7 @@ public final class Layouts {
                     .append("\r\nZoom=").append(Math.round(p.zoom)).append("\r\nLoadOrder=").append(order++).append("\r\n\r\n");
         }
         // Rainmeter passes over sections it doesn't know
-        b.append("[Drizzle]\r\nWidth=").append(desk.width).append("\r\nHeight=").append(desk.height).append("\r\n");
+        b.append("[Drizzle]\r\nWidth=").append(desk.width).append("\r\nHeight=").append(desk.height).append("\r\n").append(desk.isWidget() ? "Widget=1\r\n" : "");
         if (!desk.places().isEmpty()) b.append("Places=").append(desk.places()).append("\r\n");
         if (withBackground) b.append("Background=").append(desk.background.json()).append("\r\n");
         File f = file(name);
@@ -72,21 +72,76 @@ public final class Layouts {
     public void empty(String name) throws IOException {
         File f = file(name);
         if (!f.getParentFile().isDirectory() && !f.getParentFile().mkdirs()) throw new IOException("Can't save " + name);
-        Ini.save(f, ("\uFEFF[Rainmeter]\r\n\r\n[Drizzle]\r\nWidth=" + desk.width + "\r\nHeight=" + desk.height + "\r\n").getBytes(StandardCharsets.UTF_16LE));
+        Ini.save(f, ("\uFEFF[Rainmeter]\r\n\r\n[Drizzle]\r\nWidth=" + desk.width + "\r\nHeight=" + desk.height + "\r\n" + (desk.isWidget() ? "Widget=1\r\n" : "")).getBytes(StandardCharsets.UTF_16LE));
         load(name);
     }
 
-    public void load(String name) throws IOException {
+    /** What is in a layout, without loading it. */
+    public static final class Look {
+        /** Made in a widget. */
+        public boolean widget;
+        /** Of the screen or the widget it was made for, 0 when it doesn't say. */
+        public int width, height;
+        /** Its skins, by the names a user knows. */
+        public final List<String> skins = new ArrayList<>();
+        /** The suites they are in, each with the skin it was found by. */
+        final Map<String, Desktop.Placed> suites = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        public String about() { return (width > 0 ? width + " × " + height : "") + (skins.isEmpty() ? "" : (width > 0 ? ", " : "") + String.join(", ", skins)); }
+    }
+
+    public Look look(String name) {
+        Look l = new Look();
+        String[] now = {""};
+        Map<String, Map<String, String>> all = new java.util.LinkedHashMap<>();
+        try { Ini.parse(Ini.decode(Ini.bytes(file(name))).text, new Ini.Visitor() {
+            @Override public void section(String n) { all.putIfAbsent(now[0] = n, new TreeMap<>(String.CASE_INSENSITIVE_ORDER)); }
+            @Override public void option(String k, String v) { if (all.containsKey(now[0])) all.get(now[0]).putIfAbsent(k, v); }
+        }); } catch (IOException e) { return l; }
+        for (Map.Entry<String, Map<String, String>> e : all.entrySet()) {
+            Map<String, String> o = e.getValue();
+            if (e.getKey().equalsIgnoreCase("Drizzle")) { l.width = number(o, "Width"); l.height = number(o, "Height"); l.widget = number(o, "Widget") > 0; }
+            else if (!e.getKey().equalsIgnoreCase("Rainmeter") && number(o, "Active") > 0) {
+                l.skins.add(e.getKey().substring(e.getKey().lastIndexOf('\\') + 1));
+                Desktop.Placed p = new Desktop.Placed(e.getKey(), o.getOrDefault("File", ""), o.get("Folder"), 0, 0);
+                p.variant = number(o, "Active");
+                l.suites.putIfAbsent(Desktop.suite(e.getKey()), p);
+            }
+        }
+        return l;
+    }
+
+    /**
+     * Writes a layout into a package for another phone, or for Rainmeter. The folders and pictures of this phone mean nothing there, so
+     * they stay out. withSkins: all files of the suites it uses go in too.
+     */
+    public void export(String name, boolean withSkins, File to) throws IOException {
+        String text = Ini.decode(Ini.bytes(file(name))).text.replaceAll("(?m)^Folder=.*(\\R|$)", "");
+        Matcher m = Pattern.compile("(?m)^Background=(.*)(\\R|$)").matcher(text);
+        if (m.find() && m.group(1).matches(".*\"kind\":\"(picture|folder)\".*")) text = m.replaceAll("");
+        Map<String, File> suites = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        if (withSkins) for (Map.Entry<String, Desktop.Placed> e : look(name).suites.entrySet()) {
+            desk.find(e.getValue());
+            File f = e.getValue().in == null ? null : e.getValue().in.find(app.drizzle.engine.Files.ROOT + e.getKey());
+            if (f == null || !f.isDirectory()) throw new IOException(e.getKey() + " isn't here, so it can't go along");
+            suites.put(f.getName(), f);
+        }
+        app.drizzle.engine.Package.write(to, name, ("\uFEFF" + text).getBytes(StandardCharsets.UTF_16LE), suites);
+    }
+
+    public void load(String name) throws IOException { load(name, false); }
+
+    /** fit: in a widget of another size than the layout is for, the skins get bigger or smaller with it. Else they keep their size and place. */
+    public void load(String name, boolean fit) throws IOException {
         File f = null;
         String[] all = dir.list();
         if (all != null) for (String n : all) if (n.equalsIgnoreCase(name)) f = file(n);
         if (f == null || !f.isFile()) throw new IOException("There is no layout named " + name);
         String text = Ini.decode(Ini.bytes(f)).text;
         if (!name.equalsIgnoreCase(backup)) save(backup, true);
-        read(text);
+        read(text, fit);
     }
 
-    private void read(String text) {
+    private void read(String text, boolean fit) {
         // the same skin from two folders has two sections, which differ in Folder
         List<Map.Entry<String, Map<String, String>>> order = new ArrayList<>();
         Ini.parse(text, new Ini.Visitor() {
@@ -125,7 +180,7 @@ public final class Layouts {
             desk.placed.add(p);
         }
         if (own != null && own.containsKey("Background")) { desk.background.read(own.get("Background")); desk.background.save(); }
-        desk.loaded(w > 0 ? w : desk.width, h > 0 ? h : desk.height, own == null ? "" : own.getOrDefault("Places", ""));
+        desk.loaded(w > 0 ? w : desk.width, h > 0 ? h : desk.height, own == null ? "" : own.getOrDefault("Places", ""), fit);
         desk.planDraw();
         desk.wake();
     }

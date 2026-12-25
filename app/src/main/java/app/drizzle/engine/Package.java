@@ -51,6 +51,42 @@ public final class Package implements Closeable {
 
     @Override public void close() throws IOException { zip.close(); }
 
+    /**
+     * Writes a .rmskin that Rainmeter's installer and Drizzle take: a layout, and the suites it needs or none.
+     * suites: the folder of each by its name, which the layout's skins begin with.
+     */
+    public static void write(File to, String layout, byte[] ini, java.util.Map<String, File> suites) throws IOException {
+        long[] left = {MOST_BYTES, MOST_FILES};
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(to)))) {
+            String about = "[rmskin]\r\nName=" + layout + "\r\nAuthor=\r\nVersion=1.0\r\nLoadType=Layout\r\nLoad=" + layout + "\r\n";
+            put(z, "RMSKIN.ini", new java.io.ByteArrayInputStream(("\uFEFF" + about).getBytes(java.nio.charset.StandardCharsets.UTF_16LE)), left);
+            put(z, "Layouts/" + layout + "/Rainmeter.ini", new java.io.ByteArrayInputStream(ini), left);
+            for (java.util.Map.Entry<String, File> s : suites.entrySet()) all(z, "Skins/" + s.getKey(), s.getValue(), left, 0);
+        }
+        long size = to.length();
+        try (RandomAccessFile r = new RandomAccessFile(to, "rw")) {
+            r.seek(size);
+            r.writeLong(Long.reverseBytes(size));
+            r.writeByte(0);
+            r.write("RMSKIN\0".getBytes("US-ASCII"));
+        }
+    }
+
+    private static void all(java.util.zip.ZipOutputStream z, String name, File f, long[] left, int depth) throws IOException {
+        if (java.nio.file.Files.isSymbolicLink(f.toPath()) || depth > 30) return;
+        File[] in = f.listFiles();
+        if (in != null) { for (File x : in) all(z, name + "/" + x.getName(), x, left, depth + 1); return; }
+        if (f.isFile()) try (InputStream i = new java.io.FileInputStream(f)) { put(z, name, i, left); }
+    }
+
+    private static void put(java.util.zip.ZipOutputStream z, String name, InputStream in, long[] left) throws IOException {
+        if (--left[1] < 0) throw new IOException("There are too many files in these skins");
+        z.putNextEntry(new ZipEntry(name));
+        byte[] b = new byte[65536];
+        for (int n; (n = in.read(b)) > 0; z.write(b, 0, n)) if ((left[0] -= n) < 0) throw new IOException("These skins are too big");
+        z.closeEntry();
+    }
+
     /** The last 16 bytes of a .rmskin: its size, flags, and RMSKIN. */
     private boolean cutFooter(File f) throws IOException {
         try (RandomAccessFile r = new RandomAccessFile(f, "rw")) {
@@ -139,6 +175,17 @@ public final class Package implements Closeable {
         if (load[0].isEmpty() || load[1].isEmpty()) return;
         if (load[0].equalsIgnoreCase(neu ? "Skin" : "Load")) for (String s : neu ? new String[]{load[1]} : load[1].split("\\|")) loadSkins.add(s.trim().replace('/', '\\'));
         else loadLayout = load[1];
+    }
+
+    /** "966 × 900" when the layout it loads was made in a widget of Drizzle, else "". */
+    public String layoutSize() {
+        ZipEntry e = loadLayout.isEmpty() ? null : zip.getEntry(entryName("Layouts/" + loadLayout + "/Rainmeter.ini"));
+        String[] now = {""}, size = {"", "", ""};
+        if (e != null) try { Ini.parse(Ini.decode(bytes(e)).text, new Ini.Visitor() {
+            @Override public void section(String n) { now[0] = n; }
+            @Override public void option(String k, String v) { if (now[0].equalsIgnoreCase("Drizzle")) { int i = List.of("width", "height", "widget").indexOf(Text.low(k)); if (i >= 0) size[i] = v; } }
+        }); } catch (IOException x) { return ""; }
+        return size[2].equals("1") ? size[0] + " × " + size[1] : "";
     }
 
     private byte[] bytes(ZipEntry e) throws IOException {
