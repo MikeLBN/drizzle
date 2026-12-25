@@ -104,10 +104,10 @@ def in_app(x, y, view=None):
 def crashes(): print("crashes:", [l for l in shell("logcat -d -s AndroidRuntime:E").splitlines()[-20:]])
 
 
-def pictures(n):
+def pictures(n, w=1600, h=1000):
     """Landscapes to test with, each in its own colors."""
     skies = [((38, 70, 120), (244, 160, 110)), ((90, 160, 220), (225, 240, 250)), ((30, 26, 66), (200, 90, 130)), ((60, 120, 110), (240, 225, 170)), ((20, 30, 50), (90, 130, 170))]
-    w, h, found = 1600, 1000, []
+    found = []
     for k in range(n):
         top, low = skies[k % len(skies)]
         hills = [[int(h * (0.55 + 0.13 * j) + 60 * math.sin(x / (170 + 60 * j) + k * 2 + j) + 25 * math.sin(x / 61 + k + 3 * j)) for x in range(w)] for j in range(3)]

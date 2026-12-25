@@ -6,12 +6,15 @@ from device import *
 with wave.open("/tmp/song.wav", "wb") as f:
     f.setnchannels(1), f.setsampwidth(2), f.setframerate(8000)
     f.writeframes(b"".join(struct.pack("<h", int(900 * math.sin(i / 8000 * 2 * math.pi * 220))) for i in range(8000 * 180)))
-cover = pictures(2)
+pictures(2, 800, 800)
 open("/tmp/index.html", "w").write("""<!DOCTYPE html><meta name=viewport content="width=device-width"><title>Songs</title><body style="font-size:40px">
-<button id=p style="width:100%;height:300px;font-size:60px">Play it</button><audio id=a loop src=song.wav></audio><script>
+<button id=p style="width:100%;height:300px;font-size:60px">Play it</button><audio id=a loop></audio><script>
+// all of it at once, so that it can go to any place
+fetch('song.wav').then(r=>r.blob()).then(b=>{a.src=URL.createObjectURL(b);});
 let songs=[['First song','The Testers','Emulated'],['Second song','The Others','Emulated too']],at=0;
-function show(){let s=songs[at];document.title=s[0];navigator.mediaSession.metadata=new MediaMetadata({title:s[0],artist:s[1],album:s[2],artwork:[{src:'photo-'+(at+1)+'.png',sizes:'1600x1000',type:'image/png'}]});}
+function show(){let s=songs[at];document.title=s[0];navigator.mediaSession.metadata=new MediaMetadata({title:s[0],artist:s[1],album:s[2],artwork:[{src:'photo-'+(at+1)+'.png',sizes:'800x800',type:'image/png'}]});}
 for(let[k,d]of[['nexttrack',1],['previoustrack',-1]])navigator.mediaSession.setActionHandler(k,()=>{at=(at+d+2)%2;a.currentTime=0;show();});
+navigator.mediaSession.setActionHandler('stop',()=>{a.pause();});
 navigator.mediaSession.setActionHandler('seekto',e=>{a.currentTime=e.seekTime;});
 p.onclick=()=>{show();a.play();};</script>""")
 
