@@ -1,16 +1,11 @@
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/settings.webp" width="260" alt="The settings">
 
-Everything is in **More > Settings**.
-
 ## Skins
 
 - **User name:** what `USER_NAME` gives, because Android doesn't tell it
 - **Drives:** which storage a drive letter means. C is the phone, D the SD card if there is one
 - **Fonts folder:** see [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins)
-
-## Widgets
-
-The [widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets) on your home screen, each with its skin and how often it updates, and a way to add one.
+- **Start over:** unloads everything on the wallpaper and brings the default skins back
 
 ## Permissions
 
@@ -20,7 +15,7 @@ All of them are optional. Drizzle works without them, and only the skins that ne
 |---|---|
 | **Wi-Fi name** | The name of the network. Android counts it as location |
 | **Backlight** | Skins that change the brightness |
-| **Music info** | Title, artist and cover of what is playing. Android gives that only to apps with notification access. Drizzle doesn't read your notifications |
+| **Music info** | Title, artist, cover and position of what is playing, in any app. Android gives that only to apps with notification access. Drizzle doesn't read your notifications. Play, pause, next, previous and volume work without it |
 | **Open apps from the wallpaper** | Links and windows a skin opens from the home screen. Without it, Android may block them |
 | **Access to files** | Only for folders with skins or fonts that you add yourself |
 | **Photos** | Only for a folder as the background's slideshow, and to pick a picture on a TV. Picking pictures in the gallery needs nothing |

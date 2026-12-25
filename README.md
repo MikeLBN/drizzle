@@ -14,13 +14,13 @@ A live wallpaper and home screen widgets, straight from the skin files: <code>.i
 <p align="center">
   <img src="docs/img/drizzle.webp" width="24%" alt="The suite Drizzle on the screen: a clock, the weather, music, system rings, the network and a note">
   <img src="docs/img/histogram.webp" width="24%" alt="The suite HistogramW11 on the screen">
-  <img src="docs/img/widgets.webp" width="24%" alt="The weather and the clock as widgets on the home screen">
+  <img src="docs/img/widgets.webp" width="24%" alt="Two widgets on the home screen, one with a clock and one with five skins">
   <img src="docs/img/skins.webp" width="24%" alt="The list of skins">
 </p>
 
 <p align="center"><sub>Screenshots of Drizzle on a test phone, an Android emulator, with the two suites that come with it. The readings are the test phone's own. It has no processor counters and plays no music.</sub></p>
 
-Drizzle has its own engine, written after Rainmeter's source code: the same options, formulas, fonts, positions and rounding. No Windows, no emulator, no account. The app is about half a megabyte.
+Drizzle has its own engine, written after Rainmeter's source code: the same options, formulas, fonts, positions and rounding. No Windows, no emulator, no account. The app is less than a megabyte.
 
 ## Highlights
 
@@ -29,8 +29,9 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 - **Install** `.rmskin` packages, or add folders of skins from anywhere on the phone or a card
 - **Layouts** in Rainmeter's own format, and separate ones for horizontal and vertical
 - **Rainmeter's log** with a debug mode, and an **editor** with RainLexer's colors
-- **Says what doesn't work**: skins that ask for something Android can't do are amber in the list, with the reason
-- **Widgets**: any skin on the home screen in any size, live or once a minute
+- **Says what doesn't work**: skins that ask for something Android can't do have a yellow triangle in the list, with the reason
+- **Widgets**: areas on the home screen for one skin or several, each where and as big as you want it, live or once a minute
+- **Media keys and what is playing**: skins control and show any player, whichever one they were made for
 - **Light**: nothing runs while the screen is off
 - **Android TV**: works with a remote, also as a screensaver
 
@@ -40,7 +41,7 @@ Android 9 or newer.
 
 1. On the phone, open the [newest release](https://github.com/MikeLBN/drizzle/releases/latest) and download `drizzle-1.0.N.apk`.
 2. Open the file. Android asks once to allow installs from your browser.
-3. Open Drizzle and tap **Set wallpaper**. Or hold the home screen and add a **widget**.
+3. Open Drizzle and tap **Set wallpaper**. Or open **Widgets** and tap **Add**.
 
 ### The skins that come with it
 
@@ -53,30 +54,30 @@ The weather skin asks for your city when you tap it and shows nothing before tha
 
 ### Updates
 
-Drizzle looks for a new release once a day when you open it, or with **More > Settings > Check for updates**. Nothing is installed until you tap Install. The download is checked against GitHub's SHA-256 first. Skins and settings stay.
+Drizzle looks for a new release once a day when you open it, or with **Settings > Check for updates**. Nothing is installed until you tap Install. The download is checked against GitHub's SHA-256 first. Skins and settings stay.
 
 ## Use
 
-- **Drag** a skin to move it, **pinch** it to change its size, **hold** it for its menu: the skin's own entries in a box, and below it variants, size, edit, refresh, unload
+- **Drag** a skin to move it, **pinch** it or drag the dot at its corner to change its size, **hold** it for its menu: the skin's own entries in a box, and below it variants, size, edit, refresh, unload
 - A **tap** on the wallpaper is a click. A finger has no wheel and can't hover, so:
   - on a skin with wheel actions, the left third is the wheel down and the right third the wheel up
   - if hovering shows something, the first tap shows it and a second one clicks. It goes back after 6 seconds
 - Text fields (`InputText`, `TextEdit`) open a small window to type in
-- **Skins**: the folders as in Rainmeter, with a check in front of what is loaded. **⋮** has the details of a skin, and unloads or deletes a folder
+- **Skins**: the folders as in Rainmeter, with a picture of each skin and a check at what is loaded. **⋮** has the details of a skin, and unloads or deletes a folder
 - **Install**: `.rmskin` packages, and `.zip` files with skin folders. Old versions go to `@Backup`, your variables stay. Plugins in them are Windows programs and are left out
 - **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
 - **Layouts**: save, load, rename, delete, or start with an empty one. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back
 - **Background**: gradient, color, five landscapes that come with the app, pictures from your gallery, or a folder as a slideshow, also in the TV's screensaver. With size, position, blur, dim and color strength
-- **More**: settings, the log, and starting over with the default skins
+- **Settings**: permissions, drives, fonts, the log, and starting over with the default skins
 
 ### Widgets
 
-Hold the home screen, tap **Widgets**, then **Drizzle**, and choose a skin from its picture. It grows with the widget, and its buttons, links and text fields work. The same skin can be in several widgets and on the wallpaper.
+A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. When you change the widget's size there, the skins keep theirs. A widget can have layouts and a background of its own.
 
 - **Live**: once a second. While Drizzle isn't the wallpaper, Android wants a notification for that. You only see it up to Android 12
 - **Once a minute**: uses less battery
 
-Neither does anything while the screen is off. Animations faster than once a second, dragging inside a widget, and skins that open other skins don't work there. More in the [wiki](https://github.com/MikeLBN/drizzle/wiki/Widgets).
+Neither does anything while the screen is off. Buttons, links and text fields work. Animations faster than once a second and dragging inside a widget don't. More in the [wiki](https://github.com/MikeLBN/drizzle/wiki/Widgets).
 
 ### Sizes
 
@@ -84,7 +85,7 @@ A skin's pixel is a pixel of the screen. Because that is small on a phone, Drizz
 
 ### Turning the screen
 
-**More > Settings > When the screen turns**:
+**Settings > When the screen turns**:
 
 - **Separate layouts** (at first): horizontal and vertical each keep their own places and sizes
 - **No change**: every skin stays at its pixels, so some may end up off screen
@@ -94,11 +95,11 @@ A skin's pixel is a pixel of the screen. Because that is small on a phone, Drizz
 
 As in Rainmeter: the installed font, then the suite's `@Resources\Fonts`, then `LocalFont`. A font that is nowhere becomes Segoe UI, as on Windows, shown with [Selawik](https://github.com/microsoft/Selawik), Microsoft's open font with the same widths. A skin's details name the missing fonts and can add a file.
 
-**More > Settings > Fonts folder** takes a folder whose fonts count as installed, like `C:\Windows\Fonts`. `.ttf`, `.otf`, `.ttc` and variable fonts work, old `.fon` and Type 1 fonts don't. Windows' fonts belong to Microsoft and others, and their licenses decide where you may use them.
+**Settings > Fonts folder** takes a folder whose fonts count as installed, like `C:\Windows\Fonts`. `.ttf`, `.otf`, `.ttc` and variable fonts work, old `.fon` and Type 1 fonts don't. Windows' fonts belong to Microsoft and others, and their licenses decide where you may use them.
 
 ### Log and debug mode
 
-**More > Log** is Rainmeter's log, newest first, with the last 500 entries. **Copy** and **Share** add the version, phone and screen, which is what a report about a problem needs. **Debug mode** adds the files and fonts skins read, options that do nothing here, and what a tap runs. **Skins** in it shows the live values of measures and variables.
+**Settings > Log** is Rainmeter's log, newest first, with the last 500 entries. **Copy** and **Share** add the version, phone and screen, which is what a report about a problem needs. **Debug mode** adds the files and fonts skins read, options that do nothing here, and what a tap runs. **Skins** in it shows the live values of measures and variables.
 
 ### Android TV
 
@@ -122,9 +123,11 @@ adb shell settings put secure screensaver_components app.drizzle/.ui.Saver
 
 `RegExp`, `JsonPointer`, children, `Download`, headers, code pages and the error actions. It works only if a skin uses it, as often as the skin says (every 10 minutes if it doesn't), at most every 15 seconds, and not while the screen is off. Pages are only ever text: at most 8 MB, with a limit on the time an expression may take, so a bad page can't stall the wallpaper.
 
-### NowPlaying
+### Media keys and NowPlaying
 
-Shows whichever player is playing, whatever `PlayerName` says. Android gives that only to apps with notification access. Drizzle asks when a skin needs it, and doesn't read your notifications. Without it the player buttons still work. If Android grays the switch out: **Settings > Apps > Drizzle > ⋮ > Allow restricted settings**, then try again.
+Skins with the MediaKey plugin, or `!SendKey` with a media key, control whichever app is playing and the phone's media volume, with no permission.
+
+NowPlaying shows whichever app is playing, whatever `PlayerName` says: title, artist, album, cover, position, length and what else the player tells Android. Skins for WebNowPlaying and MediaPlayer work the same way. Android gives this only to apps with notification access. Drizzle asks when a skin needs it, and doesn't read your notifications. If Android grays the switch out: **Settings > Apps > Drizzle > ⋮ > Allow restricted settings**, then try again.
 
 ### What is different on Android
 
@@ -147,9 +150,9 @@ Shows whichever player is playing, whatever `PlayerName` says. Android gives tha
 | **AudioLevel** | Would need the microphone permission |
 | **Registry, RecycleManager, RunCommand, WindowMessage, ResMon, iTunes, DragDrop, CoreTemp, SpeedFan** | There is nothing like it on Android, or apps can't reach it |
 | **Process, AdvancedCPU, PerfMon** | Android hides other apps' processes |
-| **Desktop things**: blur behind a skin, `!SendKey`, click through, snapping, FileView, the Mouse plugin | Wallpapers and widgets have no windows, keyboard or mouse. These bangs do nothing |
-| **In a widget**: animations faster than once a second, dragging, opening other skins, a skin's own menu | Android shows widgets as pictures with areas to tap |
-| **NowPlaying lyrics, file, shuffle and repeat state** | Players don't tell Android |
+| **Desktop things**: blur behind a skin, other keys in `!SendKey`, click through, snapping, FileView, the Mouse plugin | Wallpapers and widgets have no windows, keyboard or mouse. These bangs do nothing |
+| **In a widget**: animations faster than once a second, dragging | Android shows widgets as pictures with areas to tap |
+| **NowPlaying lyrics** | Players don't tell Android |
 
 Skins made for a wide desktop may not fit a phone: resize them or load only some. Something that should work and doesn't is worth an [issue](https://github.com/MikeLBN/drizzle/issues), with the text from **Log > Share**.
 

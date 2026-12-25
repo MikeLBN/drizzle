@@ -1,13 +1,17 @@
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/wallpaper.webp" width="260" alt="The page Wallpaper with the skins on it">
+
+Drizzle has three places: **Wallpaper**, [**Widgets**](https://github.com/MikeLBN/drizzle/wiki/Widgets) and [**Settings**](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions). Wallpaper shows your whole screen a bit smaller, as it will look.
+
 ## Moving and resizing
 
 | | |
 |---|---|
 | **Drag** | Moves a skin. It sticks to the edges of others and to the middle of the screen |
-| **Pinch** | Changes its size |
+| **Pinch, or drag the dot at its corner** | Changes its size |
 | **Hold** | Opens its menu |
 | **Tap** | Clicks, as a mouse would |
 
-You do this in the app. On the home screen the wallpaper takes taps. Skins can also be [widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets).
+You do this in the app. On the home screen the wallpaper takes taps.
 
 ## The menu of a skin
 
@@ -25,9 +29,9 @@ A finger has no wheel and can't hover:
 
 ## Loading skins
 
-**Skins** lists the folders as Rainmeter does, with a check in front of what is loaded. Tap a file to load or unload it. **⋮** has the details of a skin and its editor, and on a folder it can unload or delete everything in it.
+**Skins** lists the folders as Rainmeter does, with a picture of each skin and a check at what is loaded. Tap a file to load or unload it. **⋮** has the details of a skin and its editor, and on a folder it can unload or delete everything in it.
 
-An amber name means that part of the skin can't work on Android. The line below the file says which.
+A yellow triangle means that part of the skin can't work on Android. The line below the file says which.
 
 ## Layouts
 
@@ -50,7 +54,7 @@ If the slideshow's folder is gone, like on a card you took out, the last picture
 
 ## Turning the screen
 
-**More > Settings > When the screen turns**:
+**Settings > When the screen turns**:
 
 - **Separate layouts:** horizontal and vertical each keep their own places and sizes. This is the default
 - **No change:** every skin stays at its pixels, so some may end up off screen

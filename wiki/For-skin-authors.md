@@ -14,9 +14,8 @@ Most skins need no changes. These points help when a skin should look right on b
 
 ## As a widget
 
-- A [widget](https://github.com/MikeLBN/drizzle/wiki/Widgets) shows one skin, scaled to fit. Give the skin a background of its own, since any wallpaper can be behind it
+- A [widget](https://github.com/MikeLBN/drizzle/wiki/Widgets) is an area with one or more skins, each at the size its owner gives it. Give the skin a background of its own, since any wallpaper can be behind it
 - It updates once a second or once a minute. A skin with a faster `Update` still counts right: what is due every so many updates comes on time
-- `!ActivateConfig` works for another file of the same skin, not for other skins
 
 ## What a skin can open
 

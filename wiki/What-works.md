@@ -1,4 +1,4 @@
-Checked against Drizzle 1.0.49. In **Skins**, amber marks what doesn't work, and the details of a skin say why.
+Checked against Drizzle 1.0.81. In **Skins**, a yellow triangle marks what doesn't work, and the details of a skin say why.
 
 ## Skin files
 
@@ -23,7 +23,8 @@ The plugins are part of Drizzle. The DLLs themselves can't run.
 |---|---|
 | **CPU** | Worked out from the idle time of the cores. A phone without those counters gets an estimate from the clock speed, shown with `~` |
 | **NetIn, NetOut** | All traffic of the phone: Wi-Fi, mobile data and cable |
-| **NowPlaying** | Shows whichever player is playing, whatever `PlayerName` says |
+| **NowPlaying** | Shows whichever app is playing, whatever `PlayerName` says. Skins for WebNowPlaying and MediaPlayer work the same way |
+| **MediaKey** | Controls whichever app is playing, and the phone's media volume. `!SendKey` does the same for the media keys, and nothing for others |
 | **WebParser** | Runs only while the skin shows, and loads a page at most every 15 seconds. Pages can have 8 MB |
 | **Drive speeds** | Android hides them on most phones |
 
@@ -46,6 +47,6 @@ The plugins are part of Drizzle. The DLLs themselves can't run.
 | **AudioLevel** | It would need the microphone permission |
 | **Process, AdvancedCPU, PerfMon** | Android hides other apps' processes |
 | **Registry, RecycleManager, RunCommand, WindowMessage, ResMon, iTunes, CoreTemp, SpeedFan** | Android has nothing like it, or apps can't reach it |
-| **Lyrics and file name in NowPlaying** | Players don't tell Android |
-| **Blur, `!Draggable`, `!ClickThrough`, `!SnapEdges`, `!KeepOnScreen`, `!SendKey`, `!TrayMenu`** | Wallpapers and widgets have no windows. These do nothing and cause no error |
-| **In widgets:** faster than once a second, dragging, opening other skins | See [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets) |
+| **Lyrics in NowPlaying** | Players don't tell Android. The same goes for the year, genre, rating, file and shuffle with many of them |
+| **Blur, `!Draggable`, `!ClickThrough`, `!SnapEdges`, `!KeepOnScreen`, `!TrayMenu`** | Wallpapers and widgets have no windows. These do nothing and cause no error |
+| **In widgets:** faster than once a second, dragging | See [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets) |

@@ -2,13 +2,13 @@ Drizzle shows Rainmeter skins on Android, as a live wallpaper and as widgets. It
 
 **[Download the newest APK](https://github.com/MikeLBN/drizzle/releases/latest)** for Android 9 or newer.
 
-<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/drizzle.webp" width="260" alt="The suite Drizzle on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/histogram.webp" width="260" alt="The suite HistogramW11 on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/skins.webp" width="260" alt="The list of skins"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widgets.webp" width="260" alt="The weather and the clock as widgets on the home screen">
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/drizzle.webp" width="260" alt="The suite Drizzle on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/histogram.webp" width="260" alt="The suite HistogramW11 on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/skins.webp" width="260" alt="The list of skins"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widgets.webp" width="260" alt="A widget with several skins on the home screen">
 
 ## Pages
 
 - [Install and update](https://github.com/MikeLBN/drizzle/wiki/Install-and-update)
 - [Using Drizzle](https://github.com/MikeLBN/drizzle/wiki/Using-Drizzle): moving, sizes, taps, layouts, background
-- [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets): any skin on the home screen, with or without the wallpaper
+- [Widgets](https://github.com/MikeLBN/drizzle/wiki/Widgets): areas on the home screen for any skins, with or without the wallpaper
 - [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins): packages, folders, fonts
 - [Settings and permissions](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions)
 - [What works](https://github.com/MikeLBN/drizzle/wiki/What-works): meters, measures, plugins and bangs, and what Android can't do
@@ -16,6 +16,6 @@ Drizzle shows Rainmeter skins on Android, as a live wallpaper and as widgets. It
 - [Log and problems](https://github.com/MikeLBN/drizzle/wiki/Log-and-problems)
 - [Android TV](https://github.com/MikeLBN/drizzle/wiki/Android-TV)
 
-The screenshots in this wiki show Drizzle 1.0.49 or newer on an Android emulator.
+The screenshots in this wiki show Drizzle 1.0.81 or newer on an Android emulator.
 
 Drizzle isn't made or supported by the Rainmeter Team. Please bring questions about it to its [issues](https://github.com/MikeLBN/drizzle/issues), not to them.

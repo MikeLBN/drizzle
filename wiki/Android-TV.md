@@ -1,15 +1,17 @@
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/tv.webp" width="520" alt="Drizzle on a TV">
+
 Drizzle works with a remote. It was tested only in an automatic test so far, not on a real TV.
 
 - **Arrows** go from skin to skin
 - **OK** opens the skin's menu, which also has **Move**, **Click** and **Size**
-- The buttons disappear after a while. Any key brings them back
+- After a while only the skins are left, as big as the screen. Any key brings the rest back
 - TVs have no home screen widgets
 
 ## A slideshow of your pictures
 
 1. Put the pictures in a folder on the TV, or on a USB stick.
 2. In Drizzle: **Background > Slideshow**, and allow access to photos.
-3. Open the folder and press **Use this folder**.
+3. Open the folder and press **Use**.
 
 Without pictures of your own, take **Background > Landscapes** and set **Change**.
 

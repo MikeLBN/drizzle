@@ -28,6 +28,6 @@ Android asks for access to files when you add the first one. Installing packages
 Drizzle looks for a font as Rainmeter does: installed fonts first, then the suite's `@Resources\Fonts`, then `LocalFont`. If it is nowhere, the skin shows in Selawik, Microsoft's open font with the widths of Segoe UI.
 
 - **For one suite:** load the skin, open its **⋮** in **Skins**. It names the missing fonts, and **Add the font** copies one into the suite
-- **For all skins:** **More > Settings > Fonts folder**. The fonts in that folder count as installed, like those in `C:\Windows\Fonts`
+- **For all skins:** **Settings > Fonts folder**. The fonts in that folder count as installed, like those in `C:\Windows\Fonts`
 
 `.ttf`, `.otf`, `.ttc` and variable fonts work. Old `.fon` and Type 1 fonts don't. Check a font's license before you copy it from Windows.
