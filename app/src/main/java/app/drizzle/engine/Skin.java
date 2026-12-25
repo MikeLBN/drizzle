@@ -87,6 +87,8 @@ public final class Skin {
     public static Skin still(Host host, Files files, String config, String file) throws IOException {
         Skin s = new Skin(host, files, config, file, true);
         s.load();
+        s.update();      // some show their first text only then
+        s.update();
         return s;
     }
 

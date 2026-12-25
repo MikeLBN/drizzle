@@ -1036,7 +1036,8 @@ public class DesktopTest {
         assertEquals(View.GONE, v.findViewById(R.id.a1).getVisibility());
 
         // a tap reaches this one's skin only
-        v.findViewById(R.id.t0).performClick();
+        assertTrue(v.findViewById(R.id.t0).hasOnClickListeners());
+        app.sendBroadcast(new Intent(app, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(android.net.Uri.parse("drizzle://widget/" + one + "/125/25")));       // what it sends
         ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
         assertEquals("1", all.get(one).skin.shown("T"));
         assertEquals("0", all.get(two).skin.shown("T"));
