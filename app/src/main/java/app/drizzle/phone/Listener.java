@@ -49,7 +49,7 @@ final class Listener {
                 // the piece is as loud as it can be, so quiet moments get their place back next to the loudest one of the last seconds, whatever the volume is
                 double peak = m.mPeak <= -9600 ? 0 : Math.pow(10, m.mPeak / 2000.0);
                 long now = SystemClock.elapsedRealtime();
-                loudest = Math.max(Math.max(peak, 0.002), loudest * Math.pow(0.5, Math.min(now - last, 10000) / 10000.0));
+                loudest = Math.max(Math.max(peak, 0.002), loudest * Math.pow(0.5, Math.min(now - last, 60000) / 3000.0));
                 last = now;
                 float k = (float) (peak / loudest / top);
                 for (int i = 0; i < w.length; i++) w[i] *= k;

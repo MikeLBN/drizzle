@@ -77,7 +77,7 @@ X=10
 Y=5
 [Calc]
 Meter=String
-Text=Calculator
+Text=Browser
 FontSize=13
 FontColor=255,255,255
 SolidColor=110,80,120
@@ -85,7 +85,7 @@ X=10
 Y=140
 W=150
 H=45
-LeftMouseUpAction=calc.exe
+LeftMouseUpAction=["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" "https://example.com"]
 [Right]
 Meter=String
 Text=Right only
@@ -155,7 +155,7 @@ press("Right.*click.*|Right.*", wait=3, must=False)
 shot("ways-menu-right")
 tap(*on_skin(60, 160))
 time.sleep(3)
-print("in front after calc.exe:", re.findall(r"topResumedActivity=.*", shell("dumpsys activity activities")))
+print("in front after chrome.exe:", re.findall(r"topResumedActivity=.*", shell("dumpsys activity activities")))
 shot("ways-calculator")
 
 # behind the home screen
@@ -180,11 +180,11 @@ shot("ways-home-silent")
 start()
 press("Settings")
 for _ in range(8):
-    if find("Check for updates"):
+    if find("Check for updates|Install Drizzle.*"):
         break
     shell(f"input swipe 500 1800 500 700 300")
     time.sleep(1)
-n = find("Check for updates")
+n = find("Check for updates|Install Drizzle.*")
 shell("input tap %d %d" % middle(n))
 time.sleep(0.2)
 shot("update-asking")
