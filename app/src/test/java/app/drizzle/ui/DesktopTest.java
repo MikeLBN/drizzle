@@ -1099,7 +1099,7 @@ public class DesktopTest {
         assertEquals("the wallpaper shows between them", 0, p.getPixel(350, 50));
         assertEquals("and the wallpaper's own skins stay as they are", 150, d.find("W").zoom, 0);
         View area = v.findViewById(R.id.a0), area2 = v.findViewById(R.id.a1);
-        assertEquals("200,0,600,500", area.getPaddingLeft() + "," + area.getPaddingTop() + "," + area.getPaddingRight() + "," + area.getPaddingBottom());
+        assertEquals("a small one has room for a finger", "176,0,576,476", area.getPaddingLeft() + "," + area.getPaddingTop() + "," + area.getPaddingRight() + "," + area.getPaddingBottom());
         assertEquals("700,300,50,150", area2.getPaddingLeft() + "," + area2.getPaddingTop() + "," + area2.getPaddingRight() + "," + area2.getPaddingBottom());
         assertEquals(View.GONE, v.findViewById(R.id.a2).getVisibility());
 
@@ -1184,6 +1184,8 @@ public class DesktopTest {
 
         SkinsActivity l = Robolectric.buildActivity(SkinsActivity.class, w.page(SkinsActivity.class)).setup().get();
         assertNotNull(find(l.getWindow().getDecorView(), "In the widget"));
+        l.onPause();
+        l.onStop();
         w.add("Drizzle\\Clock", "Clock.ini");
         w.add("Drizzle\\System", "System.ini");
         assertEquals("the wallpaper keeps its own", on, d.placed.size());

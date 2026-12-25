@@ -35,9 +35,9 @@ for _ in range(3):
     press("Not now", wait=2, must=False)
     press("Fit this widget.*", wait=2, must=False)
 shot("page")
-press("Save|Done", wait=2, must=False)
 i = ids()[-1]
 k = {n.split("\\")[-1]: v for n, v in places(i)["skins"].items()}
+press("Save")
 at = on_home(".*Keys.*")
 print("on the home screen:", at, k)
 shot("home")
