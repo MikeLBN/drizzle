@@ -81,9 +81,9 @@ press("Test, folder")
 tick("Drizzle", "Music")
 shell("input keyevent BACK")
 time.sleep(2)
-press("Its own pixels.*", wait=4, must=False)
+press("Fit this screen.*", wait=4, must=False)
 time.sleep(1)
-press("Its own pixels.*", wait=4, must=False)
+press("Fit this screen.*", wait=4, must=False)
 time.sleep(1)
 shot("music-asks")
 print("asks:", [n["text"] for n in screen() if n.get("text")])
@@ -91,7 +91,6 @@ print("asks:", [n["text"] for n in screen() if n.get("text")])
 press("Not now", wait=3, must=False)
 view = bounds(find("The screen"))
 w, h = map(int, re.findall(r"\d+", shell("wm size"))[-2:])
-s = (view[2] - view[0]) / w
 at = {p["config"].split("\\")[-1]: p for p in json.loads(kept()["layout"])}
 print("places:", at, view)
 
@@ -100,7 +99,7 @@ def key(name):
     i = [r[0] for r in rows].index(name)
     p = at["Keys"]
     z = p["zoom"] / 100
-    tap(int(view[0] + s * (p["x"] * w + (90 + 180 * (i % 2)) * z)), int(view[1] + s * (p["y"] * h + (190 + 70 * (i // 2)) * z)))
+    tap(*in_app(p["x"] * w + (90 + 180 * (i % 2)) * z, p["y"] * h + (190 + 70 * (i // 2)) * z, view))
     time.sleep(2)
     print(name, "->", playing())
 

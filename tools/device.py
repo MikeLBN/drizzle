@@ -93,6 +93,14 @@ def kept(file="drizzle"):
     return {k: v.replace("&quot;", '"').replace("&amp;", "&") for k, v in re.findall(r'<string name="(.*?)">(.*?)</string>', t, re.S)}
 
 
+def in_app(x, y, view=None):
+    """Where a place of the screen is on the page Wallpaper, which shows all of it smaller."""
+    a, b, c, d = view or bounds(find("The screen"))
+    w, h = map(int, re.findall(r"\d+", shell("wm size"))[-2:])
+    s = min((c - a) / w, (d - b) / h)
+    return int((a + c - w * s) / 2 + x * s), int((b + d - h * s) / 2 + y * s)
+
+
 def crashes(): print("crashes:", [l for l in shell("logcat -d -s AndroidRuntime:E").splitlines()[-20:]])
 
 
