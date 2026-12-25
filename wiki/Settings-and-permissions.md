@@ -5,6 +5,7 @@
 - **User name:** what `USER_NAME` gives, because Android doesn't tell it
 - **Drives:** which storage a drive letter means. C is the phone, D the SD card if there is one
 - **Fonts folder:** see [Adding skins](https://github.com/MikeLBN/drizzle/wiki/Adding-skins)
+- **Edit on a PC:** the skins in the browser of a PC in the same network, see [Edit on a PC](https://github.com/MikeLBN/drizzle/wiki/Edit-on-a-PC)
 - **Start over:** unloads everything on the wallpaper and brings the default skins back
 
 ## Permissions
@@ -22,7 +23,7 @@ All of them are optional. Drizzle works without them, and only the skins that ne
 | **Access to files** | Only for folders with skins or fonts that you add yourself |
 | **Photos** | Only for a folder as the background's slideshow, and to pick a picture on a TV. Picking pictures in the gallery needs nothing |
 
-Android allows these without asking: running at the start of the phone, alarms on the minute, and staying on in the background. Only widgets use them.
+Android allows these without asking: running at the start of the phone, alarms on the minute, and staying on in the background. Only widgets use them, and **Edit on a PC** while it is on.
 
 If Android grays out **Music info**: open Android's **Settings > Apps > Drizzle > ⋮ > Allow restricted settings**, then try again.
 
@@ -31,5 +32,6 @@ If Android grays out **Music info**: open Android's **Settings > Apps > Drizzle 
 - Once a day, Drizzle asks GitHub for a new release
 - Skins with `WebParser` or `Ping` contact the addresses written in them
 - The Weather skin asks Open-Meteo, once you have chosen a city. Only the city goes there
+- **Edit on a PC**, while you have it on, answers a PC in the same network, unencrypted
 
 There is no account, no ads and no tracking.

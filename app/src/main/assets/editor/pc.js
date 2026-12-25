@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const text = $('text'), paint = $('paint');
-let open = null, saved = '', schemes = [], scheme = 0, busy = false, known = new Map(), rows = [], away = false;
+let open = null, seen = null, saved = '', schemes = [], scheme = 0, busy = false, known = new Map(), rows = [], away = false;
 
 async function call(what, body, raw) {
   let r;
@@ -63,7 +63,9 @@ async function pick(f) {
     open = { d: f.d, p: f.p, stamp: o.stamp }; saved = o.text;
     text.value = o.text; text.disabled = false; text.scrollTop = text.scrollLeft = 0; text.setSelectionRange(0, 0);
     $('name').textContent = f.p; state(''); rows = []; paint.textContent = ''; show(); mark(); sync();
-    $('picture').hidden = true; $('none').hidden = false; $('none').textContent = /\.ini$/i.test(f.p) ? 'One moment' : 'Only .ini files are skins'; $('size').textContent = ''; $('log').textContent = '';
+    // a file that skins include: the skin seen last stays, to see what a change does to it
+    if (/\.ini$/i.test(f.p)) seen = open; else if (seen && (seen.d !== f.d || seen.p.split('/')[0] !== f.p.split('/')[0])) seen = null;
+    if (seen === open || !seen) { $('picture').hidden = true; $('none').hidden = false; $('none').textContent = seen ? 'One moment' : 'Only .ini files are skins'; $('size').textContent = ''; $('log').textContent = ''; }
     picture();
   } catch (e) { problem(e); }
 }
@@ -154,12 +156,12 @@ text.addEventListener('input', () => { show(); sync(); });
 let waiting = null, turn = 0;
 async function picture() {
   clearTimeout(waiting);
-  const f = open, my = ++turn;
-  if (!f || !/\.ini$/i.test(f.p)) return;
+  const f = seen, my = ++turn;
+  if (!f) return;
   if (!document.hidden) try {
     const o = await call('look?' + where(f));
     if (my !== turn) return;
-    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; $('picture').style.width = o.w + 'px'; $('picture').hidden = false; $('none').hidden = true; $('size').textContent = o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
+    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; $('picture').style.width = o.w + 'px'; $('picture').hidden = false; $('none').hidden = true; $('size').textContent = (f.p === open.p ? '' : f.p.split('/').pop() + ', ') + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
     else { $('picture').hidden = true; $('none').hidden = false; $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
     log(o.log);
   } catch (e) { problem(e); }

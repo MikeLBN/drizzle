@@ -52,6 +52,10 @@ DrizzleIgnore=MeasureGPU | GPUText | GPUBar
 
 The other way around, `Plugin=Android` tells a skin that it is on a phone: see [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data).
 
+## Editing on a PC
+
+A browser on a PC in the same network can edit the skins on the phone, with a live picture and the log: [Edit on a PC](https://github.com/MikeLBN/drizzle/wiki/Edit-on-a-PC).
+
 ## Editing on the phone
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/editor.webp" width="260" alt="The editor"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/log.webp" width="260" alt="The log">

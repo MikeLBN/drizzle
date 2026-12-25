@@ -8,6 +8,7 @@
 - [Settings and permissions](https://github.com/MikeLBN/drizzle/wiki/Settings-and-permissions)
 - [What works](https://github.com/MikeLBN/drizzle/wiki/What-works)
 - [For skin authors](https://github.com/MikeLBN/drizzle/wiki/For-skin-authors)
+- [Edit on a PC](https://github.com/MikeLBN/drizzle/wiki/Edit-on-a-PC)
 - [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data)
 - [Log and problems](https://github.com/MikeLBN/drizzle/wiki/Log-and-problems)
 - [Android TV](https://github.com/MikeLBN/drizzle/wiki/Android-TV)
