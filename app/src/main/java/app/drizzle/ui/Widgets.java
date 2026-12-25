@@ -59,6 +59,14 @@ public final class Widgets {
         c = desk.c;
         manager = can(c) ? AppWidgetManager.getInstance(c) : null;
         provider = new ComponentName(c, WidgetProvider.class);
+        // widgets that rest between the minutes show that too
+        desk.phone.onMusic(() -> { main.removeCallbacks(rest); main.postDelayed(rest, 200); });
+    }
+    private final Runnable rest = this::rest;
+    private void rest() {
+        if (!started || !on) return;
+        until = SystemClock.uptimeMillis() + 3000;
+        for (Widget w : new ArrayList<>(widgets.values())) if (!(w.live && ticks())) w.updateNow();
     }
 
     static boolean can(Context c) { return c.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS) && !Ui.tv(c); }
@@ -292,5 +300,7 @@ public final class Widgets {
         w.tap(x, y);
         // what the tap did, like the next song, may take a moment to show
         for (int ms : new int[]{300, 1000, 2000}) main.postDelayed(() -> { desk.phone.sample(); w.updateNow(); }, ms);
+        // other widgets may show the same
+        main.postDelayed(rest, 1100);
     }
 }

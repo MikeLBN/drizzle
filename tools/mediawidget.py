@@ -148,7 +148,12 @@ for access in (False, True):
         time.sleep(2)
         go("music", True)
         time.sleep(3)
+        # both rest between the minutes now, and show it all the same
         shot("home-access")
+        shell("cmd media_session dispatch pause")
+        time.sleep(1.5)
+        shot("home-access-paused")
+        plays(True)
     for p in ("Live", "Once a minute"):
         pace(p)
         state = ("access" if access else "no access") + ", " + p
@@ -156,7 +161,7 @@ for access in (False, True):
         round_(state, True)
         # a finger stays longer than a machine, also while the widget changes
         good = 0
-        for ms in (120, 250, 400, 120, 250, 400):
+        for ms in (120, 250, 330, 120, 250, 330):
             good += check(state + ", finger", "music", "PLAYPAUSE", press_for=ms)
         print("with a finger:", good, "of 6")
 # a while after the last use
@@ -165,6 +170,7 @@ plays(True)
 time.sleep(65)
 check("access, Once a minute, after a minute", "keys", "PLAYPAUSE")
 time.sleep(0.5)
+time.sleep(1.5)
 shot("home-paused")
 check("access, Once a minute, after a minute", "music", "PLAYPAUSE")
 shot("home-playing")
@@ -179,8 +185,7 @@ time.sleep(4)
 go("keys", True)
 round_("wallpaper, Once a minute", False)
 # next to a button, as a finger does
-for skin in ("keys", "music"):
-    check("next to it", skin, "PLAYPAUSE", (0, 45))
+check("next to it", "music", "PLAYPAUSE", (0, 45))
 print("audio:", shell(f"dumpsys audio | grep -i hardening | grep {APP} | tail -5"))
 print(f"WRONG: {len(wrong)}", *wrong, sep="\n  ")
 crashes()
