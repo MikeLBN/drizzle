@@ -18,6 +18,8 @@ Text=Next alarm: %1
 - **On and off** are the numbers 1 and 0, so `IfCondition=MeasureVpn = 1` works
 - **Empty** is an empty text, like when no alarm is set. `Substitute` can put something else there
 
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/phone.webp" width="334" alt="The skin Phone: the next alarm, the battery, the sound and the mobile network">
+
 The skin **Phone** in the suite Drizzle uses it. In the list of skins, open its editor to see how.
 
 ## The battery
