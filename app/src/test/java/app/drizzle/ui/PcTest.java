@@ -140,7 +140,7 @@ public class PcTest {
         assertFalse(text.contains("\r"));
         JSONObject k = ask("look?" + at, null).json();
         assertTrue(k.toString(), k.getInt("w") > 100 && k.getString("png").length() > 500);
-        assertEquals(k.getString("log"), 0, k.getJSONArray("log").length());
+        assertEquals("only the font: " + k.getString("log"), 1, k.getJSONArray("log").length());
 
         byte[] before = Files.readAllBytes(f.toPath());
         JSONObject save = new JSONObject().put("d", 0).put("p", "Drizzle/Clock/Clock.ini").put("text", text).put("stamp", o.getLong("stamp"));

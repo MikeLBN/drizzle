@@ -173,7 +173,7 @@ public final class Skin {
     // ---- loading
 
     private void load() throws IOException {
-        notice(null, "Refreshing skin");
+        if (!looking) notice(null, "Refreshing skin");
         boolean debug = host.log().debug;
         if (debug) parser.watchOptions();
         parser.load(path());
