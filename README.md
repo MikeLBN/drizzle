@@ -64,6 +64,7 @@ Drizzle looks for a new release once a day when you open it, or with **Settings 
 - A **tap** on the wallpaper is a click. A finger has no wheel and can't hover, so:
   - on a skin with wheel actions, the left third is the wheel down and the right third the wheel up
   - if hovering shows something, the first tap shows it and a second one clicks. It goes back after 6 seconds
+  - right and middle clicks are in the menu of the skin, for the place you held. What takes only a right click gets it with a tap
 - Text fields (`InputText`, `TextEdit`) open a small window to type in
 - **Skins**: the folders as in Rainmeter, with a picture of each skin and a check at what is loaded. **⋮** has the details of a skin, and unloads or deletes a folder
 - **Install**: `.rmskin` packages, and `.zip` files with skin folders. Old versions go to `@Backup`, your variables stay. Plugins in them are Windows programs and are left out
@@ -118,12 +119,20 @@ adb shell settings put secure screensaver_components app.drizzle/.ui.Saver
 | **Files** | UTF-16, UTF-8 and Windows-1252, nested `@Include`, `MeterStyle`, `@Inherit`, variables, section and nested variables, `DynamicVariables`, `UpdateDivider`, formulas, `Substitute`, `IfCondition`, `IfMatch` and the other actions |
 | **Meters** | String, Image, Bar, Line, Histogram, Shape, Roundline, Rotator, Bitmap, Button, TextEdit. Containers, transformations, gradients, bevels, masks, all image options, inline settings |
 | **Measures** | Calc, String, Time, Uptime, CPU, PhysicalMemory, SwapMemory, VirtualMemory, NetIn, NetOut, NetTotal, FreeDiskSpace, WebParser, NowPlaying, MediaKey, SysInfo, Loop |
-| **Plugins** | ActionTimer, Quote, FolderInfo, Ping, InputText, Power, WiFiStatus, Win7Audio, UsageMonitor for the processor, network and drives. They are part of Drizzle, not the DLLs |
+| **Plugins** | ActionTimer, AdvancedCPU, AudioLevel, FileView, FolderInfo, InputText, PerfMon, Ping, Power, Quote, UsageMonitor, WiFiStatus, Win7Audio. They are part of Drizzle, not the DLLs |
 | **Bangs** | Options, variables, meters, measures, groups, mouse actions, `!WriteKeyValue`, `!CommandMeasure`, `!Delay`, `!LoadLayout`, `!SetWallpaper`, `!SetWindowPosition`, `!SetTransparency`, `!Log`, sounds, skins on and off, and more |
 
 ### WebParser
 
 `RegExp`, `JsonPointer`, children, `Download`, headers, code pages and the error actions. It works only if a skin uses it, as often as the skin says (every 10 minutes if it doesn't), at most every 15 seconds, and not while the screen is off. Pages are only ever text: at most 8 MB, with a limit on the time an expression may take, so a bad page can't stall the wallpaper.
+
+### Sound
+
+AudioLevel hears what all apps play together, in one channel. Android files that under recording audio, so Drizzle asks for this permission once a skin needs it. It never uses the microphone and keeps nothing.
+
+### Programs
+
+A skin that starts a program gets the app that does the same: browsers, players and chats by their name, the phone's own calculator, mail, music, gallery and files, and the pages of Android's settings. The log says when the phone has nothing for it.
 
 ### Media keys and NowPlaying
 
@@ -141,7 +150,7 @@ NowPlaying shows whichever app is playing, whatever `PlayerName` says: title, ar
 | **Wi-Fi name, brightness** | Need a permission, asked for in Settings |
 | **User name** | Android doesn't tell it. Set it in Settings |
 
-`–` always means that the phone doesn't tell. Drizzle never makes up a number. Skins can read and write only in the skins folder they are in.
+`–` always means that the phone doesn't tell. Drizzle never makes up a number. Skins can write only in the skins folder they are in, and read the phone's own files only when you allow **Files** in Settings.
 
 ## What doesn't work
 
@@ -149,10 +158,9 @@ NowPlaying shows whichever app is playing, whatever `PlayerName` says: title, ar
 |---|---|
 | **Lua scripts** (`Script`) | Not planned |
 | **Other plugins** (DLLs) | They are Windows programs |
-| **AudioLevel** | Would need the microphone permission |
 | **Registry, RecycleManager, RunCommand, WindowMessage, ResMon, iTunes, DragDrop, CoreTemp, SpeedFan** | There is nothing like it on Android, or apps can't reach it |
-| **Process, AdvancedCPU, PerfMon** | Android hides other apps' processes |
-| **Desktop things**: blur behind a skin, other keys in `!SendKey`, click through, snapping, FileView, the Mouse plugin | Wallpapers and widgets have no windows, keyboard or mouse. These bangs do nothing |
+| **Process, and single programs in AdvancedCPU, PerfMon and UsageMonitor** | Android hides other apps' processes |
+| **Desktop things**: blur behind a skin, other keys in `!SendKey`, click through, snapping, the Mouse plugin | Wallpapers and widgets have no windows, keyboard or mouse. These bangs do nothing |
 | **In a widget**: animations faster than once a second, dragging | Android shows widgets as pictures with areas to tap |
 | **NowPlaying lyrics** | Players don't tell Android |
 

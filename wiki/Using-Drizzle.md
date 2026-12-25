@@ -27,6 +27,7 @@ A finger has no wheel and can't hover:
 
 - **Wheel:** on a skin with wheel actions, a tap on the left third is the wheel down and on the right third the wheel up
 - **Hover:** if hovering shows something, the first tap shows it and the second one clicks. It goes back after 6 seconds
+- **Right and middle click:** hold the skin, its menu has them for the place you held. What takes only a right click gets it with a tap
 - **Typing:** `InputText` and `TextEdit` open a small window
 
 ## Loading skins

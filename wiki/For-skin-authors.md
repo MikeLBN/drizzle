@@ -10,6 +10,8 @@ Most skins need no changes. These points help when a skin should look right on b
 
 - Give things to tap enough room, about 40 pixels in a skin 400 pixels wide
 - Don't hide something important behind hovering or the wheel. Both work with taps, but a phone shows no hint of them
+- Right and middle clicks work from the menu of a held skin. A meter with only a right click gets it with a tap
+- `ToolTipText` shows in that menu too
 - Entries in `ContextTitle` show up in the skin's menu when the user holds it
 
 ## As a widget
@@ -26,11 +28,13 @@ Most skins need no changes. These points help when a skin should look right on b
 | `["C:\"]`, `explorer.exe C:` | Opens the phone's files |
 | `taskmgr.exe`, `appwiz.cpl` | Opens the list of apps |
 | `control.exe`, `ms-settings:` | Opens Android's settings |
-| Any other program | Writes a line in the log |
+| A program that Android has as an app: `firefox.exe`, `calc`, `outlook.exe` | Opens that app, or the phone's own for it. A web address after a browser goes along |
+| A folder or file by its path, like `C:\Users\Me\Music` | Opens the phone's own, with **Files** allowed in Settings |
+| Anything else | Writes a line in the log |
 
 ## Files
 
-A skin can read and write only in the skins folder it is in. `!WriteKeyValue` works there.
+A skin can write only in the skins folder it is in, and `!WriteKeyValue` works there. Pictures, sounds, `FolderInfo`, `FileView` and `Quote` can also read the phone's own files, with **Files** allowed in Settings.
 
 Bring your fonts in `@Resources\Fonts`, because a phone has none of those from Windows.
 

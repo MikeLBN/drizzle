@@ -19,8 +19,9 @@ All of them are optional. Drizzle works without them, and only the skins that ne
 | **Music info** | Title, artist, cover and position of what is playing, in any app. Android gives that only to apps with notification access. Drizzle doesn't read your notifications. Play, pause, next, previous and volume work without it |
 | **Steps** | Your steps, only for skins that show them. Android calls it physical activity |
 | **Bluetooth devices** | The names of connected devices, only for skins that show them. Android calls it nearby devices |
+| **Sound levels** | Skins that move to the music. Android calls it recording audio, but Drizzle hears only what the phone plays, never the microphone, and keeps nothing |
+| **Files** | Skins that show pictures or files of the phone, and folders with skins or fonts that you add yourself |
 | **Open apps from the wallpaper** | Links and windows a skin opens from the home screen. Without it, Android may block them |
-| **Access to files** | Only for folders with skins or fonts that you add yourself |
 | **Photos** | Only for a folder as the background's slideshow, and to pick a picture on a TV. Picking pictures in the gallery needs nothing |
 
 Android allows these without asking: running at the start of the phone, alarms on the minute, and staying on in the background. Only widgets use them, and **Edit on a PC** while it is on.

@@ -21,7 +21,7 @@ Both are suites like any other. Edit, unload or delete them. **Settings > Start 
 
 ## Update
 
-Drizzle looks for a new release once a day when you open it. You can also look yourself: **Settings > Check for updates**. Nothing is installed until you tap **Install**, and your skins, layouts and settings stay.
+Drizzle looks for a new release once a day when you open it. You can also look yourself: **Settings > Check for updates** shows what it finds, the download and, if something goes wrong, why. Nothing is installed until you tap **Install**, and your skins, layouts and settings stay.
 
 ## Uninstall
 
