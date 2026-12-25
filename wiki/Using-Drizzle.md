@@ -37,6 +37,8 @@ They are Rainmeter's own `Rainmeter.ini` files, so layouts in `.rmskin` packages
 
 ## Background
 
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/landscapes.webp" width="260" alt="The background's settings, with the landscapes to choose from">
+
 - **Gradient** and **Color**
 - **Landscapes:** five that come with the app. **Change** makes them a slideshow
 - **Pictures:** pick one or more in your gallery. They are copied into the app, so they stay when you delete the originals
