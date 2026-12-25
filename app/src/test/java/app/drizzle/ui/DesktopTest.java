@@ -299,6 +299,7 @@ public class DesktopTest {
         move(d, "HistogramW11\\Time", 1300, 700);
         d.setZoom(d.find("HistogramW11\\Time"), 120);
         d.save();
+        d.keep();
         String flat = where(d);
         d.size(1080, 2400);
         assertEquals(upright, where(d));
@@ -866,6 +867,7 @@ public class DesktopTest {
         d.size(2400, 1080);
         assertEquals(0, d.placed.size());
         assertEquals("color", d.background.kind);
+        d.keep();
         Desktop again = new Desktop(app);
         again.size(1080, 2400);
         assertEquals("still empty after a restart", 0, again.placed.size());
@@ -1238,7 +1240,9 @@ public class DesktopTest {
         press(find(page, "Landscapes"));
         press(find(page, "Done"));
         wait(1);
+        press(find(page, "Save"));
         a.onPause();
+        a.onStop();
         wait(2);
         assertEquals("the area's own background", 0xFF, picture(home.getViewFor(id)).getPixel(w.width - 5, 5) >>> 24);
         assertEquals("gradient", d.background.kind);

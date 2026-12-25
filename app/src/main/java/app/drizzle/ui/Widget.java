@@ -271,8 +271,41 @@ final class Widget extends Desktop {
         for (; count > AREAS.length; count--) { List<int[]> most = each.get(0); for (List<int[]> l : each) if (l.size() > most.size()) most = l; most.remove(0); }
         List<int[]> flat = new ArrayList<>();
         for (List<int[]> l : each) flat.addAll(l);
+        roomy(flat);
         return flat;
     }
+
+    /** The last ones that grew, as they were and as they are. */
+    private String small = "";
+    private List<int[]> grown = new ArrayList<>();
+
+    /** A button made for a mouse is small for a finger: its area grows to 48 dp where nothing else is in the way, neighbors share what is between them. */
+    private void roomy(List<int[]> l) {
+        StringBuilder k = new StringBuilder(width + "x" + height);
+        for (int[] r : l) for (int i = 0; i < 4; i++) k.append(' ').append(r[i]);
+        if (!k.toString().equals(small)) {
+            small = k.toString();
+            int want = Ui.dp(c, 48), step = Math.max(1, Ui.dp(c, 1));
+            grown = new ArrayList<>();
+            for (int[] r : l) grown.add(r.clone());
+            for (boolean more = true; more; ) {
+                more = false;
+                for (int i = 0; i < l.size(); i++) for (int side = 0; side < 4; side++) {
+                    int[] r = grown.get(i), was = l.get(i);
+                    int by = side < 2 ? -step : step, end = side == 2 ? width : side == 3 ? height : 0;
+                    // as much on both sides as is missing
+                    if (Math.abs(r[side] - was[side]) * 2 >= want - (was[side % 2 + 2] - was[side % 2]) || (side < 2 ? r[side] <= 0 : r[side] >= end)) continue;
+                    int[] n = r.clone();
+                    n[side] = side < 2 ? Math.max(0, r[side] + by) : Math.min(end, r[side] + by);
+                    boolean free = true;
+                    for (int j = 0; j < l.size() && free; j++) free = j == i || meet(r, grown.get(j)) || !meet(n, grown.get(j));
+                    if (free) { grown.set(i, n); more = true; }
+                }
+            }
+        }
+        for (int i = 0; i < l.size(); i++) System.arraycopy(grown.get(i), 0, l.get(i), 0, 4);
+    }
+    private static boolean meet(int[] a, int[] b) { return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]; }
 
     /** Its page. */
     private PendingIntent open() { return PendingIntent.getActivity(c, id, page(WidgetActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
