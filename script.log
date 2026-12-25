@@ -1,0 +1,36 @@
+Performing Streamed Install
+Success
+
+picture chrome
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture chrome-playing
+picture music-asks
+asks: ['Show what is playing?', "Music shows the title, artist and cover from any music app. Android gives them only to apps with notification access. Drizzle doesn't read your notifications.", 'Not now', 'Allow']
+places: {'Keys': {'config': 'Test\\Keys', 'file': 'Keys.ini', 'folder': '', 'variant': 0, 'x': 0.05000000074505806, 'y': 0.31691664457321167, 'zoom': 262}, 'Music': {'config': 'Drizzle\\Music', 'file': 'Music.ini', 'folder': '', 'variant': 0, 'x': 0.05000000074505806, 'y': 0.053999997675418854, 'zoom': 262}} [32, 427, 1048, 1923]
+PLAYPAUSE -> (('PAUSED', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+PLAYPAUSE -> (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+NEXT -> (('PLAYING', '0', 'Second song, The Others, Emulated too'), ('false', '5'))
+BACK -> (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+LOUDER -> (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '6'))
+LOUDER -> (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '7'))
+QUIETER -> (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '6'))
+MUTE -> (('PLAYING', '0', 'First song, The Testers, Emulated'), ('true', '0'))
+MUTE -> (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '6'))
+picture keys-without-permission
+picture access-1
+Android's page: ['Drizzle', 'Drizzle: what is playing', 'Allow notification access', 'Real-time', 'Ongoing communication from apps in use, navigation, phone calls, and more', 'Conversations', 'SMS, text messages, and other communications', 'Notifications', 'May ring or vibrate based on settings', 'Silent', 'Notifications that never make sound or vibrations', 'See all apps', 'Change settings for each app that sends notifications']
+picture access-2
+then: ['Allow notification access for Drizzle?', 'The Drizzle app will be able to:', 'Read your notifications', 'It can read your notifications, including personal information such as contacts, messages, and photos.', 'Reply to messages', 'It can reply to messages and take action on buttons in notifications, including snoozing or dismissing notifications and answering calls.', 'Change settings', 'It can turn Do Not Disturb on or off and change related settings.', 'Allow', 'Deny']
+given: True
+picture music
+NEXT -> (('PLAYING', '0', 'Second song, The Others, Emulated too'), ('false', '6'))
+picture music-next
+HALF -> (('PLAYING', '0', 'Second song, The Others, Emulated too'), ('false', '6'))
+picture music-half
+PLAYPAUSE -> (('PAUSED', '0', 'Second song, The Others, Emulated too'), ('false', '6'))
+picture music-playpause
+PLAYPAUSE -> (('PLAYING', '0', 'Second song, The Others, Emulated too'), ('false', '6'))
+STOP -> (('PAUSED', '0', 'Second song, The Others, Emulated too'), ('false', '6'))
+picture music-stop
+picture music-log
+crashes:
