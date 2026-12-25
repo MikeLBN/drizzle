@@ -1,4 +1,6 @@
-"""What !Android has the phone do, tapped in a skin, and what Android says about it afterwards."""
+"""What !Android has the phone do, tapped in a skin, and what Android says about it afterwards.
+On the home screen a few of them, and with the word app all of them on the app's page."""
+import sys
 from homescreen import *
 
 print(adb("install", "-r", apk, check=True))
@@ -53,7 +55,7 @@ def do(k):
     time.sleep(2)
 
 
-for allowed in (False, True):
+for allowed in (False, True) if "app" in sys.argv else ():
     if allowed:
         shell(f"cmd notification allow_dnd {APP}; appops set {APP} WRITE_SETTINGS allow")
     for k, (n, look) in enumerate(does):
@@ -83,6 +85,8 @@ def round_(where, at):
 
 
 # behind the home screen, without and with what lets a wallpaper open apps
+shell("input keyevent BACK")
+time.sleep(2)
 start()
 press("Layouts")
 press("New empty layout")
