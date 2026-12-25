@@ -1,0 +1,234 @@
+Android 14 34
+Performing Streamed Install
+Success
+
+picture chrome
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture chrome-playing
+picture page-keys
+picture page-music
+widget 2: [{'w': 966, 'h': 585, 'skins': {'test\\keys': [259.79998779296875, 0, 124]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 585, 'skins': {'drizzle\\music': [1.0649642944335938, 0, 267]}, 'held': 0}]
+skins: {'keys': [259.79998779296875, 0, 124], 'music': [1.0649642944335938, 0, 267]}
+picture home-keys
+picture home-music
+the player doesn't (None, ('false', '5'))
+Chrome is gone
+picture chrome
+Chrome plays: (('PLAYING', '0', 'First song, The Testers, Emulated'), ('false', '5'))
+picture chrome-playing
+ok    no access, Live, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Live, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Live, there keys QUIETER   5 -> 4
+ok    no access, Live, there keys LOUDER   4 -> 5
+ok    no access, Live, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Live, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Live, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Live, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Live, ended keys QUIETER   5 -> 4
+ok    no access, Live, ended keys LOUDER   4 -> 5
+ok    no access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Live, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-1
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:02:21.630   522  3257 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:21.632   522  3257 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=420522000000, downTime=420522000000, deviceI
+      12-25 12:02:21.633   522  3257 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:24.497   522   897 D MediaSessionService: Sending KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=423389000000, downTime=423389000000, devic
+      12-25 12:02:24.497   522   897 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:24.498   522   897 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=423389000000, downTime=423389000000, deviceI
+      12-25 12:02:24.498   522   897 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:24.817   522   897 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+ok    no access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Live, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-2
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:02:31.214   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:31.214   522  2402 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=430106000000, downTime=430106000000, deviceI
+      12-25 12:02:31.214   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:34.080   522   536 D MediaSessionService: Sending KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=432972000000, downTime=432972000000, devic
+      12-25 12:02:34.081   522   536 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:34.081   522   536 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=432972000000, downTime=432972000000, deviceI
+      12-25 12:02:34.081   522   536 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:02:34.385   522  2402 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+with a finger: 4 of 6
+ok    no access, Once a minute, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Once a minute, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Once a minute, there keys QUIETER   5 -> 4
+ok    no access, Once a minute, there keys LOUDER   4 -> 5
+ok    no access, Once a minute, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    no access, Once a minute, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    no access, Once a minute, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    no access, Once a minute, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    no access, Once a minute, ended keys QUIETER   5 -> 4
+ok    no access, Once a minute, ended keys LOUDER   4 -> 5
+ok    no access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Once a minute, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-3
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:04:49.816   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:04:49.817   522  2402 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=568707000000, downTime=568707000000, deviceI
+      12-25 12:04:49.817   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:04:52.664   522   911 D MediaSessionService: Sending KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=571556000000, downTime=571556000000, devic
+      12-25 12:04:52.664   522   911 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:04:52.664   522   911 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=571556000000, downTime=571556000000, deviceI
+      12-25 12:04:52.664   522   911 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:04:52.968   522  2399 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+ok    no access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    no access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG no access, Once a minute, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-4
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:04:59.282   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:04:59.282   522  2402 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=578174000000, downTime=578174000000, deviceI
+      12-25 12:04:59.282   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:05:02.147   522  2402 D MediaSessionService: Sending KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=581039000000, downTime=581039000000, devic
+      12-25 12:05:02.147   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:05:02.147   522  2402 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=581039000000, downTime=581039000000, deviceI
+      12-25 12:05:02.147   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE [WIU] [FGS]
+      12-25 12:05:02.452   522  2402 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+with a finger: 4 of 6
+picture home-access
+ok    access, Live, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Live, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Live, there keys QUIETER   5 -> 4
+ok    access, Live, there keys LOUDER   4 -> 5
+ok    access, Live, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Live, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Live, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Live, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Live, ended keys QUIETER   5 -> 4
+ok    access, Live, ended keys LOUDER   4 -> 5
+ok    access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Live, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-5
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:07:27.646   522  2397 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
+      12-25 12:07:30.497   522   956 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+      12-25 12:07:30.500   522  2397 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+      12-25 12:07:30.506   522  2397 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.chrome; callingUid: 10150; uidState: SVC ; uidBFSL: n/a; intent: Intent { cmp=com.android.chrome/org.chromium.chrome.br
+ok    access, Live, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Live, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Live, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-6
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:07:37.052   522  2397 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
+      12-25 12:07:39.915   522  2464 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+      12-25 12:07:39.919   522  1802 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+      12-25 12:07:39.945   522  1802 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.chrome; callingUid: 10150; uidState: SVC ; uidBFSL: n/a; intent: Intent { cmp=com.android.chrome/org.chromium.chrome.br
+with a finger: 4 of 6
+ok    access, Once a minute, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Once a minute, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Once a minute, there keys QUIETER   5 -> 4
+ok    access, Once a minute, there keys LOUDER   4 -> 5
+ok    access, Once a minute, ended, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, ended, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, ended, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    access, Once a minute, ended, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    access, Once a minute, ended, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    access, Once a minute, ended, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    access, Once a minute, ended keys QUIETER   5 -> 4
+ok    access, Once a minute, ended keys LOUDER   4 -> 5
+ok    access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Once a minute, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-7
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:09:55.281   522  2402 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
+      12-25 12:09:58.130   522  2397 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+      12-25 12:09:58.133   522  2399 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+      12-25 12:09:58.137   522  2399 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.chrome; callingUid: 10150; uidState: SVC ; uidBFSL: n/a; intent: Intent { cmp=com.android.chrome/org.chromium.chrome.br
+ok    access, Once a minute, finger music PLAYPAUSE  120 PLAYING -> PAUSED
+ok    access, Once a minute, finger music PLAYPAUSE  250 PAUSED -> PLAYING
+WRONG access, Once a minute, finger music PLAYPAUSE  400 PLAYING -> PLAYING
+picture wrong-8
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:10:04.714   522  2397 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
+      12-25 12:10:07.564   522  3257 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+      12-25 12:10:07.567   522  2399 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: com.android.chrome/Chrome (userId=0)
+      12-25 12:10:07.574   522  1820 I ActivityManager: Background started FGS: Allowed [callingPackage: com.android.chrome; callingUid: 10150; uidState: SVC ; uidBFSL: n/a; intent: Intent { cmp=com.android.chrome/org.chromium.chrome.br
+with a finger: 4 of 6
+a minute without the app
+ok    access, Once a minute, after a minute keys PLAYPAUSE   PLAYING -> PAUSED
+picture home-paused
+ok    access, Once a minute, after a minute music PLAYPAUSE   PAUSED -> PLAYING
+picture home-playing
+ok    wallpaper, Once a minute, there, playing keys PLAYPAUSE   PLAYING -> PAUSED
+ok    wallpaper, Once a minute, there, paused keys PLAYPAUSE   PAUSED -> PLAYING
+ok    wallpaper, Once a minute, there, playing keys NEXT   First song, The Testers, Emulated -> Second song, The Others, Emulated too
+ok    wallpaper, Once a minute, there, playing music PLAYPAUSE   PLAYING -> PAUSED
+ok    wallpaper, Once a minute, there, paused music PLAYPAUSE   PAUSED -> PLAYING
+ok    wallpaper, Once a minute, there, playing music NEXT   Second song, The Others, Emulated too -> First song, The Testers, Emulated
+ok    wallpaper, Once a minute, there keys QUIETER   5 -> 4
+ok    wallpaper, Once a minute, there keys LOUDER   4 -> 5
+WRONG next to it keys PLAYPAUSE (0, 45)  PLAYING -> PLAYING
+picture wrong-9
+     in front: topResumedActivity=ActivityRecord{db5f0d4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}
+     
+      12-25 12:12:49.051   522  1799 D MediaSessionService: Sending KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PREVIOUS, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=1047942000000, downTime=1047942000000, devic
+      12-25 12:12:49.051   522  1799 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PREVIOUS [WIU] [FGS]
+      12-25 12:12:49.052   522  1820 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PREVIOUS, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=1047942000000, downTime=1047942000000, deviceI
+      12-25 12:12:49.052   522  1820 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PREVIOUS [WIU] [FGS]
+ok    next to it music PLAYPAUSE (0, 45)  PLAYING -> PAUSED
+audio: 
+WRONG: 9
+  ('no access, Live, finger', 'music', 'PLAYPAUSE')
+  ('no access, Live, finger', 'music', 'PLAYPAUSE')
+  ('no access, Once a minute, finger', 'music', 'PLAYPAUSE')
+  ('no access, Once a minute, finger', 'music', 'PLAYPAUSE')
+  ('access, Live, finger', 'music', 'PLAYPAUSE')
+  ('access, Live, finger', 'music', 'PLAYPAUSE')
+  ('access, Once a minute, finger', 'music', 'PLAYPAUSE')
+  ('access, Once a minute, finger', 'music', 'PLAYPAUSE')
+  ('next to it', 'keys', 'PLAYPAUSE')
+crashes: []
+log:
+  12-25 12:11:23.016   522  2399 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAU
+  12-25 12:11:23.018   522  2399 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE
+  12-25 12:11:34.551   522  1820 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+  12-25 12:12:12.533   522  2399 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAU
+  12-25 12:12:12.536   522  2399 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE
+  12-25 12:12:15.161   522  1799 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY_PAU
+  12-25 12:12:15.162   522  1799 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY_PAUSE
+  12-25 12:12:17.786   522  2399 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_NEXT [WI
+  12-25 12:12:17.787   522  1824 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_NEXT [WIU]
+  12-25 12:12:28.264   522  2464 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
+  12-25 12:12:30.885   522  2399 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:play [WIU] [FGS]
+  12-25 12:12:33.515   522  1799 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:next [WIU] [FGS]
+  12-25 12:12:49.051   522  1799 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PREVIOUS
+  12-25 12:12:49.052   522  1820 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:action=ACTION_UP;code=KEYCODE_MEDIA_PREVIOUS [
+  12-25 12:12:59.800   522  1790 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:app.drizzle targetPackage:com.android.chrome reason:MediaSessionRecord:pause [WIU] [FGS]
