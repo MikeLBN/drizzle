@@ -62,7 +62,7 @@ def press(text, wait=15, must=True):
     return False
 
 
-def start(activity=".ui.MainActivity"):
+def start(activity=".ui.WallpaperActivity"):
     shell(f"am start -W -n {APP}/{activity}")
     time.sleep(4)
 

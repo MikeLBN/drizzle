@@ -49,8 +49,8 @@ public class TvTest {
     @Test public void remote() throws Exception {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         Desktop d = app.desktop();
-        org.robolectric.android.controller.ActivityController<MainActivity> all = Robolectric.buildActivity(MainActivity.class).setup();
-        MainActivity a = all.get();
+        org.robolectric.android.controller.ActivityController<WallpaperActivity> all = Robolectric.buildActivity(WallpaperActivity.class).setup();
+        WallpaperActivity a = all.get();
         View v = a.getWindow().getDecorView();
         v.measure(View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, 1920, 1080);

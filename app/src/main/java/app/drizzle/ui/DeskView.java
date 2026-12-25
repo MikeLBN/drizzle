@@ -73,10 +73,10 @@ final class DeskView extends View implements Desktop.Screen {
     private float scale = 1;
 
     /** The screen as the wallpaper has it. */
-    private Point screen() {
-        if (!(getContext() instanceof Activity)) return new Point(getWidth(), getHeight());       // the screensaver, which has all of it
+    private Point screen() { return getContext() instanceof Activity ? screen(getContext()) : new Point(getWidth(), getHeight()); }      // the screensaver has all of it
+    static Point screen(Context c) {
         Point all = new Point();
-        WindowManager m = getContext().getSystemService(WindowManager.class);
+        WindowManager m = c.getSystemService(WindowManager.class);
         if (Build.VERSION.SDK_INT >= 30) { Rect r = m.getMaximumWindowMetrics().getBounds(); all.set(r.width(), r.height()); } 
         if (all.x < 1) m.getDefaultDisplay().getRealSize(all);
         return all;

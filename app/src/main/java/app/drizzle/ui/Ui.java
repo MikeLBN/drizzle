@@ -73,6 +73,13 @@ final class Ui {
         return new RippleDrawable(ColorStateList.valueOf(0x30FFFFFF), s, shape(a, 0xFFFFFFFF, corner));
     }
 
+    static java.io.InputStream stream(Context c, android.net.Uri u) throws java.io.IOException {
+        java.io.InputStream in;
+        try { in = "file".equals(u.getScheme()) ? new java.io.FileInputStream(String.valueOf(u.getPath())) : c.getContentResolver().openInputStream(u); } catch (SecurityException e) { throw new java.io.IOException("Android doesn't allow reading this file"); }
+        if (in == null) throw new java.io.IOException("Can't read the file");
+        return in;
+    }
+
     static TextView text(Context a, String s, float size, int color) {
         TextView t = new TextView(a);
         t.setText(s);

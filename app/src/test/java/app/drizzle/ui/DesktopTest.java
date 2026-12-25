@@ -115,7 +115,7 @@ public class DesktopTest {
     private static android.app.AlertDialog dialog() { return (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); }
 
     @Test public void theAppShowsTheSkins() throws Exception {
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         View v = a.getWindow().getDecorView();
         save(draw(v, 1080, 2400), "own-pixels");
@@ -284,7 +284,7 @@ public class DesktopTest {
         d.size(1080, 2400);
         d.adapt("HistogramW11", 200);
         String upright = where(d);
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         View v = a.getWindow().getDecorView();
         save(draw(v, 1080, 2400), "turn-1");
         assertEquals(upright, where(d));
@@ -396,7 +396,7 @@ public class DesktopTest {
         try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 90, o); }
         assertTrue(Background.isPicture(f));
         d.background.add(f);
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         View v = a.getWindow().getDecorView();
         press(find(v, "Background"));
@@ -501,7 +501,7 @@ public class DesktopTest {
 
         // the panel tells what it is
         org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.READ_MEDIA_IMAGES);
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         View v = a.getWindow().getDecorView();
         press(find(v, "Background"));
         ShadowLooper.idleMainLooper();
@@ -526,7 +526,7 @@ public class DesktopTest {
         Desktop d = app.desktop();
         d.adapt("HistogramW11", 200);
         File one = picture(new File(app.getCacheDir(), "one.png"), 0xFFFF0000), two = picture(new File(app.getCacheDir(), "two.png"), 0xFF00FF00);
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         View v = a.getWindow().getDecorView();
         press(find(v, "Background"));
@@ -866,7 +866,7 @@ public class DesktopTest {
         Desktop d = app.desktop();
         d.size(1080, 2400);
         d.background.kind = "color";
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         dialog().dismiss();
         View v = a.getWindow().getDecorView();
@@ -1030,7 +1030,7 @@ public class DesktopTest {
         assertEquals("Music", d.wantsMusic);
         assertEquals("–", p.skin.shown("M"));
         d.setSuiteZoom("Music", 100);
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         ShadowLooper.idleMainLooper(3, java.util.concurrent.TimeUnit.SECONDS);
         assertTrue(dialog().isShowing());
         save(draw(dialog().getWindow().getDecorView(), 960, 900), "music");
@@ -1073,7 +1073,7 @@ public class DesktopTest {
         // one after the other, without a folder
         g.show(4);
         g.every = 10;
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        WallpaperActivity a = Robolectric.buildActivity(WallpaperActivity.class).setup().get();
         View v = a.getWindow().getDecorView();
         draw(v, 1080, 2400);
         g.next();
@@ -1409,8 +1409,8 @@ public class DesktopTest {
     @Test public void saving() throws Exception {
         Desktop d = app.desktop();
         for (String s : new String[]{"HistogramW11", "Drizzle"}) d.setSuiteZoom(s, 200);
-        org.robolectric.android.controller.ActivityController<MainActivity> k = Robolectric.buildActivity(MainActivity.class).setup();
-        MainActivity a = k.get();
+        org.robolectric.android.controller.ActivityController<WallpaperActivity> k = Robolectric.buildActivity(WallpaperActivity.class).setup();
+        WallpaperActivity a = k.get();
         View page = a.getWindow().getDecorView();
         assertNotNull(find(page, "Save"));
         assertFalse("nothing to save yet", d.edited());

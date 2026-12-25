@@ -12,7 +12,7 @@ import android.widget.TextView;
 
 import app.drizzle.R;
 
-/** The app's places: the wallpaper, the widgets and the settings. Below the page, or left of it on a wide screen. */
+/** The app's places: where it opens, the wallpaper, the widgets and the settings. Below the page, or left of it on a wide screen. */
 final class Nav {
     private Nav() {}
 
@@ -26,8 +26,9 @@ final class Nav {
         nav.setBackgroundColor(Ui.BACK);
         nav.setTag("nav");
         if (wide) nav.setPadding(Ui.dp(a, 6), 0, Ui.dp(a, 6), 0); else nav.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
-        boolean wallpapers = MainActivity.wallpapers(a);
-        add(a, nav, wide, wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? "Wallpaper" : "Screensaver", MainActivity.class);
+        boolean wallpapers = WallpaperActivity.wallpapers(a);
+        add(a, nav, wide, R.drawable.i_home, "Home", MainActivity.class);
+        add(a, nav, wide, wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? "Wallpaper" : "Screensaver", WallpaperActivity.class);
         if (Widgets.can(a)) add(a, nav, wide, R.drawable.i_widgets, "Widgets", WidgetsActivity.class);
         add(a, nav, wide, R.drawable.i_settings, "Settings", SettingsActivity.class);
         LinearLayout.LayoutParams p = wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, 0, 1);
@@ -58,13 +59,13 @@ final class Nav {
         t.setPadding(0, Ui.dp(a, 5), 0, 0);
         t.setGravity(Gravity.CENTER);
         l.addView(t);
-        l.setOnClickListener(v -> { if (here) return; if (a instanceof MainActivity) ((MainActivity) a).leaving(() -> go(a, to)); else go(a, to); });
+        l.setOnClickListener(v -> { if (here) return; if (a instanceof WallpaperActivity) ((WallpaperActivity) a).leaving(() -> go(a, to)); else go(a, to); });
         LinearLayout.LayoutParams p = wide ? new LinearLayout.LayoutParams(-1, -2) : new LinearLayout.LayoutParams(0, -2, 1);
         if (wide) p.setMargins(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
         nav.addView(l, p);
     }
 
-    /** The wallpaper is at the bottom of them, so Back comes to it from the others and leaves the app from there. */
+    /** Home is at the bottom of them, so Back comes to it from the others and leaves the app from there. */
     private static void go(Activity a, Class<?> to) {
         a.startActivity(new Intent(a, to).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
         if (!(a instanceof MainActivity)) a.finish();

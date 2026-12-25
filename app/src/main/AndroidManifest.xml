@@ -75,6 +75,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ui.WallpaperActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:launchMode="singleTop" />
+
         <!-- also opens .rmskin packages from other apps, and asks before installing anything -->
         <activity
             android:name=".ui.SkinsActivity"

@@ -1020,6 +1020,51 @@ public class Desktop implements Host {
         fonts = new Fonts(List.of(new File(c.getFilesDir(), "Fonts"), new File("/system/fonts"), new File("/product/fonts"), new File("/system_ext/fonts")), own);
     }
 
+    // ---- the fonts the user installed for all skins
+
+    private File ownFontsDir() { return new File(c.getFilesDir(), "Fonts"); }
+    List<File> ownFonts() {
+        File[] l = ownFontsDir().listFiles(f -> f.isFile() && f.getName().matches("(?i).*\\.(ttf|otf|ttc)"));
+        if (l == null) return new ArrayList<>();
+        java.util.Arrays.sort(l);
+        return new ArrayList<>(java.util.Arrays.asList(l));
+    }
+
+    /** Keeps a font, or every font of a .zip, and gives their names. */
+    List<String> installFonts(InputStream in) throws IOException {
+        java.io.BufferedInputStream b = new java.io.BufferedInputStream(in, 1 << 16);
+        b.mark(4);
+        boolean zip = b.read() == 'P' && b.read() == 'K';
+        b.reset();
+        File dir = ownFontsDir();
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Can't create " + dir.getName());
+        List<String> names = new ArrayList<>();
+        if (!zip) { names.add(installFont(dir, b)); return names; }
+        try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(b)) {
+            for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null && names.size() < 500; ) {
+                String n = e.getName().substring(e.getName().lastIndexOf('/') + 1);
+                if (!e.isDirectory() && !n.startsWith(".") && n.matches("(?i).*\\.(ttf|otf|ttc)")) names.add(installFont(dir, z));
+            }
+        }
+        if (names.isEmpty()) throw new IOException("There are no fonts in this file");
+        return names;
+    }
+    private static String installFont(File dir, InputStream in) throws IOException {
+        File tmp = File.createTempFile("new", ".font", dir);
+        try {
+            try (java.io.OutputStream o = new java.io.FileOutputStream(tmp)) {
+                byte[] k = new byte[1 << 16];
+                long all = 0;
+                for (int n; (n = in.read(k)) > 0; ) { if ((all += n) > 64 << 20) throw new IOException("This file is too big for a font"); o.write(k, 0, n); }
+            }
+            if (Fonts.family(tmp) == null) throw new IOException("This isn't a font file");
+            File to = new File(dir, Fonts.fileName(tmp));
+            if (!tmp.renameTo(to)) throw new IOException("Can't write " + to.getName());
+            return to.getName().replaceFirst("\\.\\w+$", "");
+        } finally { tmp.delete(); }
+    }
+    void fontsChanged() { loadFonts(); if (folder != null) fonts.folder(folder); refreshAll(); }
+
     // ---- the fonts folder, whose fonts count as installed
 
     private FontFolder folder;
@@ -1278,8 +1323,8 @@ public class Desktop implements Host {
         if (p == null || p.skin == null) for (Placed o : placed) if (o.skin != null && o.config.equalsIgnoreCase(config)) return o;
         return p;
     }
-    @Override public void menu(Skin s) { open(page(isWidget() ? WidgetActivity.class : MainActivity.class).putExtra("menu", id(s.config, s.files.id))); }
-    @Override public void manage() { open(page(isWidget() ? WidgetActivity.class : MainActivity.class)); }
+    @Override public void menu(Skin s) { open(page(isWidget() ? WidgetActivity.class : WallpaperActivity.class).putExtra("menu", id(s.config, s.files.id))); }
+    @Override public void manage() { open(page(isWidget() ? WidgetActivity.class : WallpaperActivity.class)); }
 
     private android.media.MediaPlayer sound;
     @Override public void play(File f, boolean loop) {

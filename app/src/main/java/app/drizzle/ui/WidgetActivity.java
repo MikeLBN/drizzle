@@ -18,7 +18,7 @@ import java.util.List;
 import app.drizzle.R;
 
 /** A widget in its real size, where its skins are added, moved and sized like those on the wallpaper. */
-public final class WidgetActivity extends MainActivity {
+public final class WidgetActivity extends WallpaperActivity {
     private TextView pace;
 
     /** Asks the home screen for a new one. Its page opens once it's there. False when it can't be asked. */

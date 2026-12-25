@@ -16,7 +16,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -74,11 +73,15 @@ public final class SkinsActivity extends Activity {
         for (Desktop.Placed p : desk.placed) for (int i = p.config.indexOf('\\'); i > 0; i = p.config.indexOf('\\', i + 1)) open.add(Desktop.id(p.config.substring(0, i), Desktop.folder(p.id())));
         read();
         importing = getIntent().getBooleanExtra("import", false);
+        installing = getIntent().getBooleanExtra("install", false);
+        importing |= installing;
         if (b == null) { if (importing) pickPackage(); else opened(getIntent()); }
     }
 
     /** Opened by Import on the page of the wallpaper or a widget, which comes back once that is done. */
     private boolean importing;
+    /** Only to install, with nothing to load into. */
+    private boolean installing;
     private void imported() { if (importing) finish(); else show(); }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); opened(i); }
@@ -86,7 +89,7 @@ public final class SkinsActivity extends Activity {
     private boolean here;
     @Override protected void onStart() { super.onStart(); if (!here && (desk.editing() || desk.draft())) { here = true; desk.enter(); } }
     @Override protected void onStop() { if (here) { here = false; desk.leave(); } super.onStop(); }
-    @Override public void onBackPressed() { if (isTaskRoot() && desk.edited()) startActivity(desk.page(desk.isWidget() ? WidgetActivity.class : MainActivity.class)); super.onBackPressed(); }
+    @Override public void onBackPressed() { if (isTaskRoot() && desk.edited()) startActivity(desk.page(desk.isWidget() ? WidgetActivity.class : WallpaperActivity.class)); super.onBackPressed(); }
 
     @Override protected void onResume() { super.onResume(); desk.front = this; show(); }
     @Override protected void onPause() { desk.front = null; super.onPause(); }
@@ -336,17 +339,10 @@ public final class SkinsActivity extends Activity {
         if (u != null && !"drizzle".equals(u.getScheme())) took(PACKAGE, u);
     }
 
-    private InputStream stream(Uri u) throws IOException {
-        InputStream in;
-        try { in = "file".equals(u.getScheme()) ? new FileInputStream(String.valueOf(u.getPath())) : getContentResolver().openInputStream(u); } catch (SecurityException e) { throw new IOException("Android doesn't allow reading this file"); }
-        if (in == null) throw new IOException("Can't read the file");
-        return in;
-    }
-
     private void took(int what, Uri u) {
         if (what == FONT) { addFont(u); return; }
         Package[] p = {null};
-        busy(() -> { try (InputStream in = stream(u)) { p[0] = desk.open(in); } }, () -> install(p[0]));
+        busy(() -> { try (InputStream in = Ui.stream(this, u)) { p[0] = desk.open(in); } }, () -> install(p[0]));
     }
 
     private void addFont(Uri u) {
@@ -357,7 +353,7 @@ public final class SkinsActivity extends Activity {
         busy(() -> {
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Can't create " + dir.getName());
             File tmp = new File(dir, "new.font");
-            try (InputStream from = stream(u)) { Ini.save(tmp, Ini.bytes(from)); }
+            try (InputStream from = Ui.stream(this, u)) { Ini.save(tmp, Ini.bytes(from)); }
             String family = app.drizzle.engine.Fonts.family(tmp);
             if (family == null) { tmp.delete(); throw new IOException("This isn't a font file"); }
             File to = new File(dir, app.drizzle.engine.Fonts.fileName(tmp));
@@ -388,7 +384,7 @@ public final class SkinsActivity extends Activity {
         if (!size.isEmpty() && !desk.isWidget()) {
             load.setChecked(false);
             all.addView(Ui.text(this, "This layout is for a widget of " + size + ". Once it's installed, open a widget and tap Layouts.", 14, Ui.FAINT));
-        } else if (!p.loadLayout.isEmpty() || !p.loadSkins.isEmpty()) all.addView(load);
+        } else if (!p.loadLayout.isEmpty() || !p.loadSkins.isEmpty()) { if (installing) load.setChecked(false); else all.addView(load); }
         if (!p.plugins.isEmpty()) {
             TextView t = Ui.text(this, "Plugins are Windows programs and stay out: " + String.join(", ", p.plugins), 13, Ui.WARN);
             t.setPadding(0, Ui.dp(this, 8), 0, 0);
@@ -406,7 +402,7 @@ public final class SkinsActivity extends Activity {
         looks.clear();
         desk.refreshAll();
         if (load) {
-            if (!p.loadLayout.isEmpty() && p.layouts.contains(p.loadLayout)) { MainActivity.load(this, desk, p.loadLayout, this::imported); Ui.say(this, "Installed"); return; }
+            if (!p.loadLayout.isEmpty() && p.layouts.contains(p.loadLayout)) { WallpaperActivity.load(this, desk, p.loadLayout, this::imported); Ui.say(this, "Installed"); return; }
             for (String c : p.loadSkins) {
                 int i = c.lastIndexOf('\\');
                 boolean ini = c.toLowerCase(java.util.Locale.ROOT).endsWith(".ini");
