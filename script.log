@@ -1,0 +1,128 @@
+Performing Streamed Install
+Success
+
+78 values
+power ac off OK
+power status discharging OK
+power capacity 55 OK
+sensor set light 250 OK
+sensor set pressure 1004 OK
+sensor set temperature 21.5 OK
+sensor set humidity 44 OK
+sensor set acceleration 0:9.81:0 OK
+gsm signal-profile 3 OK
+svc nfc enable 
+cmd media_session volume --stream 3 --set 5 [V] will control stream=3 (STREAM_MUSIC)
+[V] will set volume to index=5
+[V] Connecting to AudioService
+settings put system screen_off_timeout 1800000 
+settings put system font_scale 1.0 
+cmd uimode night yes Night mode: yes
+am start -a android.intent.action.SET_ALARM --ei android.intent.extra.alarm.HOUR 7 --ei android.intent.extra.alarm.MINUTES 30 --ez android.intent.extra.alarm.SKIP_UI true Starting: Intent { act=android.intent.action.SET_ALARM (has extras) }
+asks: ['Show Bluetooth devices?', 'Part 2 shows what is connected, like headphones. Android calls it nearby devices.', 'Not now', 'Allow']
+picture asks-bluetooth
+picture android-asks-1
+Android asks: ['Allow Drizzle to find, connect to, and determine the relative position of nearby devices?', 'Allow', 'Don’t allow']
+asks: ['Count your steps?', 'Part 3 shows the steps that the phone counts. Android calls it physical activity.', 'Not now', 'Allow']
+picture asks-steps
+picture android-asks-2
+Android asks: ['Allow Drizzle to access your physical activity?', 'Allow', 'Don’t allow']
+picture phone-data
+picture phone-data-log
+picture settings
+  BatteryTemperature: ('25', '25')
+  BatteryVoltage: ('5', '5')
+  BatteryCurrent: ('-900', '-900')
+  BatteryPower: ('-4.5', '-4.5')
+  BatteryCharge: ('10000', '10000')
+  BatteryCycles: ('10', '10')
+  BatteryHealth: ('Good', '1')
+  BatteryStatus: ('Discharging', '0')
+  BatteryPlug: ('None', '0')
+  BatteryTechnology: ('Li-ion', '0')
+  TimeToFull: ('', '0')
+  TimeToEmpty: ('–', '–')
+  PowerSave: ('Off', '0')
+  NextAlarm: ('Sat 7:30 AM', '13442743800')
+  NextAlarmIn: ('18:42', '67351')
+  Ringer: ('Ring', '2')
+  DoNotDisturb: ('Off', '0')
+  VolumeMedia: ('33', '33')
+  VolumeRing: ('71', '71')
+  VolumeNotification: ('71', '71')
+  VolumeAlarm: ('83', '83')
+  VolumeCall: ('50', '50')
+  Headphones: ('', '0')
+  MicrophoneMuted: ('No', '0')
+  Network: ('Wi-Fi', '1')
+  Metered: ('No', '0')
+  Vpn: ('Off', '0')
+  AirplaneMode: ('Off', '0')
+  WifiOn: ('On', '1')
+  WifiSpeed: ('6', '6')
+  WifiBand: ('2.4 GHz', '2.4')
+  WifiSignal: ('-50', '-50')
+  MobileType: ('3G', '3')
+  MobileSignal: ('75', '75')
+  MobileSignalDbm: ('-79', '-79')
+  Operator: ('T-Mobile', '1')
+  Roaming: ('No', '0')
+  MobileReceived: ('14587', '14587')
+  MobileSent: ('27058', '27058')
+  BluetoothOn: ('On', '1')
+  BluetoothDevices: ('', '0')
+  NfcOn: ('–', '–')
+  LocationOn: ('On', '1')
+  Flashlight: ('Off', '0')
+  ThermalStatus: ('Normal', '0')
+  ThermalHeadroom: ('0.43', '0.43')
+  ScreenWidth: ('1080', '1080')
+  ScreenHeight: ('2400', '2400')
+  ScreenDpi: ('420', '420')
+  RefreshRate: ('60', '60')
+  Orientation: ('Vertical', '0')
+  DarkMode: ('On', '1')
+  AutoBrightness: ('Off', '0')
+  AutoRotate: ('On', '1')
+  ScreenTimeout: ('1800', '1800')
+  FontScale: ('1', '1')
+  Light: ('250', '250')
+  Pressure: ('1004', '1004')
+  Temperature: ('–', '–')
+  Humidity: ('44', '44')
+  Compass: ('SW', '209')
+  TiltX: ('0', '0')
+  TiltY: ('89.9', '89.9')
+  Near: ('No', '0')
+  Steps: ('–', '–')
+  StepsToday: ('–', '–')
+  Manufacturer: ('Google', '0')
+  Model: ('sdk_gphone64_x86_64', '0')
+  DeviceName: ('sdk_gphone64_x86_64', '0')
+  AndroidVersion: ('14', '14')
+  ApiLevel: ('34', '34')
+  SecurityPatch: ('2023-09-05', '0')
+  Build: ('sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys', '0')
+  Chip: ('AOSP ranchu', '0')
+  Cores: ('2', '2')
+  Kernel: ('6.1.23-android14-4-00257-g7e35917775b8-ab9964412', '0')
+  Language: ('English', '0')
+  Country: ('United States', '0')
+missing in the log: []
+right BatteryStatus Discharging wanted Discharging
+right BatteryPlug None wanted None
+right Light 250 wanted 250
+right Pressure 1004 wanted 1004
+right Humidity 44 wanted 44
+right LocationOn On wanted On
+right DarkMode On wanted On
+right ScreenWidth 1080 wanted 1080
+right ScreenHeight 2400 wanted 2400
+right ScreenTimeout 1800 wanted 1800
+right ApiLevel 34 wanted 34
+right Model sdk_gphone64_x86_64 wanted sdk_gphone64_x86_64
+right NextAlarm Sat 7:30 AM
+picture phone
+listening now: 0
+listening 25 seconds after leaving: 0
+crashes:
