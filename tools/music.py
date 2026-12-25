@@ -53,6 +53,8 @@ if not playing()[0]:
 for n in ("PLAYPAUSE", "PLAYPAUSE", "NEXT", "BACK", "LOUDER", "LOUDER", "QUIETER", "MUTE", "MUTE"):
     key(n)
 shot("keys-without-permission")
+press("Save")
+time.sleep(2)
 
 # the permission, the way a person gives it
 press("Settings")
