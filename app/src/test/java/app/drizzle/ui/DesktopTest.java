@@ -1457,6 +1457,12 @@ public class DesktopTest {
         k.restart().start().resume();
         assertEquals(1, w.placed.size());
         assertFalse(w.live);
+        k.pause().stop();
+        org.robolectric.android.controller.ActivityController<WidgetActivity> old = k;
+        k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup();
+        assertTrue("no second one behind it", old.get().isFinishing());
+        old.destroy();
+        assertEquals(1, w.placed.size());
         press(find(k.get().getWindow().getDecorView(), "Save"));
         assertTrue("back to the home screen", k.get().isFinishing());
         k.pause().stop();

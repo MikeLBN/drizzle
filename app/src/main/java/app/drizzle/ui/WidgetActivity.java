@@ -31,6 +31,9 @@ public final class WidgetActivity extends MainActivity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (!desk.isWidget()) { finish(); return; }       // it was removed
+        // one opened before may still be there, and would show up when this one closes
+        for (WidgetActivity a : new java.util.ArrayList<>(OPEN)) if (a.desk == desk) a.finish();
+        OPEN.add(this);
         android.graphics.Rect all = getIntent().getSourceBounds();        // tapped where all of it does this
         if (all != null && b == null) desk.widgets.real(((Widget) desk).id, all.width(), all.height());
         // it stays there however this page is left
@@ -38,6 +41,9 @@ public final class WidgetActivity extends MainActivity {
         // the widget has another size when the phone is turned, and the home screen most likely doesn't turn
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED);
     }
+
+    private static final java.util.Set<WidgetActivity> OPEN = new java.util.LinkedHashSet<>();
+    @Override protected void onDestroy() { OPEN.remove(this); super.onDestroy(); }
 
     /** The wallpaper shows between the top and the buttons. */
     @Override void show(LinearLayout page) {
