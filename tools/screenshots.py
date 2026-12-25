@@ -13,7 +13,11 @@ shot("first-start")
 press("Fit this screen.*")
 time.sleep(3)
 shot("histogram")
-shell("input swipe 540 485 540 485 1200")      # hold the processor skin
+n = bounds(find("The screen"))
+size = list(map(int, re.findall(r"\d+", shell("wm size"))[-2:]))
+x, y = n[0] + (n[2] - n[0]) // 2, n[1] + int((n[2] - n[0]) / size[0] * 485)
+print("the screen", n)
+shell(f"input swipe {x} {y} {x} {y} 1200")      # hold the processor skin
 time.sleep(2)
 shot("menu")
 print("menu:", [n["text"] for n in screen() if n.get("text")])
@@ -23,8 +27,6 @@ time.sleep(1)
 press("Skins")
 time.sleep(4)
 shot("skins")
-size = list(map(int, re.findall(r"\d+", shell("wm size"))[-2:]))
-print("size", size)
 
 # an empty layout, then the skins of the suite Drizzle, each ticked in the list
 shell("input keyevent BACK")

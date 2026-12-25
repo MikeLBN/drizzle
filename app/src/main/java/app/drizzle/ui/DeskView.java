@@ -129,7 +129,13 @@ final class DeskView extends View implements Desktop.Screen {
 
     @Override protected void onDraw(Canvas c) {
         c.concat(shown);
-        if (desk.isWidget()) drawWidget(c); else desk.draw(c);
+        if (desk.isWidget()) drawWidget(c); else {
+            c.save();
+            c.clipRect(0, 0, desk.width, desk.height);
+            desk.draw(c);
+            c.restore();
+            if (scale < 1) edge(c);
+        }
         if (marked != null && !desk.shown().contains(marked)) marked = null;
         if (marked != null) frame(c, marked, moving ? 0xFFF2B84B : Ui.ACCENT);
         if (chosen != null && !desk.shown().contains(chosen)) chosen = null;
@@ -157,6 +163,15 @@ final class DeskView extends View implements Desktop.Screen {
         c.drawRoundRect(x - w / 2, y, x + w / 2, y + dp(28), dp(14), dp(14), p);
         p.setColor(0xFFFFFFFF);
         c.drawText(s, x, y + dp(19), p);
+    }
+
+    /** A line around the screen, which may be as dark as the page behind it. */
+    private void edge(Canvas c) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0x26FFFFFF);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(2));
+        c.drawRoundRect(0, 0, desk.width, desk.height, dp(22), dp(22), p);
     }
 
     /** The one that was touched last. The dot at its corner changes its size. */

@@ -1266,6 +1266,28 @@ public class DesktopTest {
         return l;
     }
 
+    @Test public void stillSkins() throws Exception {
+        Desktop d = app.desktop();
+        int before = d.log.entries().size();
+        for (java.util.Map.Entry<String, java.util.List<String>> e : d.all().entrySet()) for (String f : e.getValue()) {
+            Skin s = Skin.still(new Still(d), d.files(""), e.getKey(), f);
+            assertTrue(e.getKey(), s.width > 0 && s.height > 0);
+            for (Skin.Spot k : s.spots(32)) assertTrue(e.getKey(), k.x >= k.left && k.x < k.right && k.y >= k.top && k.y < k.bottom);
+            s.close();
+        }
+        assertEquals("choosing says nothing in the log", before, d.log.entries().size());
+        File ini = new File(d.skinsDir(), "Drizzle/Clock/Clock.ini");
+        byte[] was = Files.readAllBytes(ini.toPath());
+        Skin clock = Skin.still(new Still(d), d.files(""), "Drizzle\\Clock", "Clock.ini");
+        clock.run("[!WriteKeyValue Variables Twelve 1]", null);
+        org.junit.Assert.assertArrayEquals("looking changes no file", was, Files.readAllBytes(ini.toPath()));
+        Skin weather = Skin.still(new Still(d), d.files(""), "Drizzle\\Weather", "Weather.ini");
+        Bitmap w = Bitmap.createBitmap(weather.width, weather.height, Bitmap.Config.ARGB_8888);
+        weather.draw(new Canvas(w));
+        save(w, "still-weather");
+        assertTrue("the clock switches between 12 and 24 hours", Skin.still(new Still(d), d.files(""), "Drizzle\\Clock", "Clock.ini").spots(32).size() > 0);
+    }
+
     @Test public void releases() throws Exception {
         String sha = "sha256:" + "ab".repeat(32), url = "https://api.github.com/repos/MikeLBN/drizzle/releases/assets/1";
         Updater.Release r = Updater.parse("{\"tag_name\":\"v1.0.12\",\"assets\":[{\"name\":\"drizzle-1.0.12.apk\",\"url\":\"" + url + "\",\"digest\":\"" + sha + "\"}]}");
