@@ -312,7 +312,7 @@ public final class SkinsActivity extends Activity {
     private void pick(int what, int access) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
         boolean tv = getPackageManager().hasSystemFeature("android.software.leanback");
-        if (!tv && i.resolveActivity(getPackageManager()) != null) try { startActivityForResult(i, what); return; } catch (RuntimeException e) { /* the other way */ }
+        if (!tv) try { startActivityForResult(i, what); return; } catch (RuntimeException e) { /* the other way */ }
         if (!Storage.allowed(this)) { Storage.ask(this, access); return; }
         Storage.browse(this, null, what == FONT ? new String[]{".ttf", ".otf", ".ttc"} : new String[]{".rmskin", ".zip"}, f -> took(what, Uri.fromFile(f)));
     }
