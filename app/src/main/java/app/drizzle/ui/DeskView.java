@@ -54,6 +54,8 @@ final class DeskView extends View implements Desktop.Screen {
             @Override public boolean onScale(ScaleGestureDetector d) { desk.setZoom(one, zoom = Desktop.limit(zoom * d.getScaleFactor())); return true; }
             @Override public void onScaleEnd(ScaleGestureDetector d) { desk.setZoom(one, Math.round(zoom)); desk.save(); }
         });
+        // a tap and then the dot isn't a double tap that zooms
+        pinch.setQuickScaleEnabled(false);
         setFocusable(true);
         setDefaultFocusHighlightEnabled(false);
         setContentDescription(desk.isWidget() ? "The widget" : "The screen");
@@ -276,7 +278,7 @@ final class DeskView extends View implements Desktop.Screen {
     private boolean touch(MotionEvent e) {
         keys = false;
         if (marked != null) { back(); marked = null; }
-        pinch.onTouchEvent(e);
+        if (!sizing || e.getActionMasked() == MotionEvent.ACTION_DOWN) pinch.onTouchEvent(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pinched = longDone = moved = sizing = false;

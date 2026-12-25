@@ -1199,6 +1199,7 @@ public class DesktopTest {
         assertTrue("it went along", Math.abs(p.x * w.width - x0 - 137) < 60 && Math.abs(p.y * w.height - y0 + 91) < 60);
         save(draw(page, 1080, 2400), "widget-chosen");
         // the dot at its corner changes its size
+        for (int k = 0; k < 2; k++) v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 10 + 20 * k, k, left + p.x * w.width + p.shownWidth() - 9, top + p.y * w.height + p.shownHeight() / 2, 0));     // right after a tap too
         float zoom = p.zoom, cx = left + p.x * w.width + p.shownWidth(), cy = top + p.y * w.height + p.shownHeight();
         v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 100, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0));
         v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 150, android.view.MotionEvent.ACTION_MOVE, cx - p.shownWidth() / 2, cy - p.shownHeight() / 2, 0));
