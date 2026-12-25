@@ -46,7 +46,7 @@ final class PictureBrowser extends Dialog {
         roots = Storage.roots(a);
         LinearLayout all = Ui.column(a);
         all.setBackgroundColor(Ui.BACK);
-        use = Ui.primary(a, "Use this folder", this::use);
+        use = Ui.primary(a, "Use", this::use);
         LinearLayout bar = Ui.bar(a, " ", " ", false, Ui.button(a, "Cancel", this::dismiss), use);
         title = bar.findViewWithTag("title");
         about = bar.findViewWithTag("about");

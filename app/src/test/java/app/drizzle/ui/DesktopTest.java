@@ -511,7 +511,7 @@ public class DesktopTest {
         until(() -> find(w, "5 pictures") != null);
         for (int i = 0; i < 15; i++) { draw(w, 1080, 2400); Thread.sleep(20); ShadowLooper.idleMainLooper(); }
         save(draw(w, 1080, 2400), "browser");
-        press(find(w, "Use this folder"));
+        press(find(w, "Use"));
         assertTrue(!b.isShowing());
         press(find(v, "Cancel"));
         assertNotNull(find(v, "Skins"));
