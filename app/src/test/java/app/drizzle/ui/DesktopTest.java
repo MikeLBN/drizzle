@@ -66,7 +66,7 @@ public class DesktopTest {
             assertTrue("fits across", p.x * d.width + p.shownWidth() < d.width);
         }
         assertTrue("all fit on the screen", bottom < d.height);
-        assertEquals(16 + 6, d.all().size());
+        assertEquals(16 + 7, d.all().size());
     }
 
     @Test public void theLayoutStays() {
@@ -927,7 +927,7 @@ public class DesktopTest {
         d.delete("HistogramW11");
         assertEquals(0, d.placed.size());
         Desktop again = new Desktop(app);
-        assertEquals(6, again.placed.size() + again.all().size());
+        assertEquals(7, again.placed.size() + again.all().size());
         assertNull(again.newSuite());
         File mine = new File(again.skinsDir(), "Mine/a.ini");
         assertTrue(mine.getParentFile().mkdirs());

@@ -61,6 +61,7 @@ import app.drizzle.engine.Phone.Fact;
  * What Plugin=Android shows. Nothing here runs before a skin asks for it, and what has to listen, like a sensor, stops again some seconds
  * after the last skin asked.
  */
+@android.annotation.SuppressLint("MissingPermission")       // asked for first, or nothing the user is asked for
 final class Facts {
     private final Context c;
     private final SharedPreferences prefs;
@@ -317,15 +318,18 @@ final class Facts {
     private final Map<String, Runnable> stops = new LinkedHashMap<>();
     private final Map<String, Long> asked = new HashMap<>();
 
+    /** Runs when what started to listen has its first values, for widgets that only update once a minute. */
+    Runnable news = () -> { };
+
     /** True when it is on already. */
     private boolean wanted(String what, Runnable stop) {
         asked.put(what, SystemClock.elapsedRealtime());
         if (stops.containsKey(what)) return true;
         if (stops.isEmpty()) main.postDelayed(this::rest, 10000);
         stops.put(what, stop);
+        main.postDelayed(() -> news.run(), 700);
         return false;
     }
-    /** A skin that updates once a minute gets what was there last, and a new value the next time. */
     private void rest() {
         long now = SystemClock.elapsedRealtime();
         stops.entrySet().removeIf(e -> { if (now - asked.get(e.getKey()) < 10000) return false; e.getValue().run(); return true; });

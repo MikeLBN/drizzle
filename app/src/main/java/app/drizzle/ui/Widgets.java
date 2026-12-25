@@ -60,7 +60,7 @@ public final class Widgets {
         manager = can(c) ? AppWidgetManager.getInstance(c) : null;
         provider = new ComponentName(c, WidgetProvider.class);
         // widgets that rest between the minutes show that too
-        desk.phone.onMusic(() -> { main.removeCallbacks(rest); main.postDelayed(rest, 200); });
+        desk.phone.onNews(() -> { main.removeCallbacks(rest); main.postDelayed(rest, 200); });
     }
     private final Runnable rest = this::rest;
     private void rest() {
