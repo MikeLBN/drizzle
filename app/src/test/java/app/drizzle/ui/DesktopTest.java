@@ -1286,7 +1286,7 @@ public class DesktopTest {
         ini.append("[T]\nMeter=String\nDynamicVariables=1\nText=#N#\n");
         File f = new File(app.getFilesDir(), "Skins/Buttons/b.ini");
         f.getParentFile().mkdirs();
-        Files.writeString(f.toPath(), ini);
+        Files.write(f.toPath(), ini.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         Desktop d = app.desktop();
         d.setSuiteZoom("Buttons", 300);
         Widget w = d.widgets.get(id);
