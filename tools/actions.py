@@ -82,6 +82,10 @@ def round_(where, at):
         time.sleep(1)
         shot(f"few-{where}-{k}")
         print(f"{where}: {n} ->", look())
+        if n in ("Settings Battery", "Brightness 60"):
+            time.sleep(3)
+            shot(f"few-{where}-{k}-later")
+            print("     ", [w["text"] for w in screen() if w.get("text")][:6])
     # its banner would take the next taps
     shell("am force-stop com.google.android.deskclock")
 

@@ -1396,6 +1396,8 @@ public class Desktop implements Host {
     }
 
     public boolean open(Intent i) {
+        // else Settings may only come to the front, with the page that was open last
+        if (i.getAction() != null && i.getAction().startsWith("android.settings.")) i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
         try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
         catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
