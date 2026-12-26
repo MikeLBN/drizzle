@@ -96,7 +96,9 @@ final class BackgroundPanel {
         r.setPadding(wide ? Ui.dp(a, 3) : 0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
         for (int i = 0; i < namesAndWork.length; i += 2) {
             String n = (String) namesAndWork[i];
-            r.addView(Ui.chip(a, n.replace(ON, ""), n.startsWith(ON), (Runnable) namesAndWork[i + 1]), Ui.gap(a, -2, -2, 0, 3));
+            TextView t = Ui.chip(a, n.replace(ON, "").replace(MORE, ""), n.startsWith(ON), (Runnable) namesAndWork[i + 1]);
+            if (n.endsWith(MORE)) Ui.more(t);
+            r.addView(t, Ui.gap(a, -2, -2, 0, 3));
         }
         if (wide) { rows.addView(r); return; }
         HorizontalScrollView s = new HorizontalScrollView(a);
@@ -167,7 +169,7 @@ final class BackgroundPanel {
             if (folder || own || b.pictures.size() > 1) { l.add("Change: " + every().toLowerCase(java.util.Locale.ROOT)); l.add((Runnable) () -> Ui.choose(a, "Next picture every", Arrays.asList(EVERY_NAMES), Arrays.asList(EVERY_NAMES).indexOf(every()), i -> set(() -> b.every = EVERY[i]))); }
             buttons(l.toArray());
             int fit = Math.max(0, Arrays.asList(FITS).indexOf(b.fit));
-            buttons(FIT_NAMES[fit] + " ▾", (Runnable) () -> Ui.choose(a, "Placement", Arrays.asList(FIT_NAMES), fit, i -> set(() -> b.fit = FITS[i])), "Turn", (Runnable) () -> set(() -> b.turn = (b.turn + 90) % 360),
+            buttons(FIT_NAMES[fit] + MORE, (Runnable) () -> Ui.choose(a, "Placement", Arrays.asList(FIT_NAMES), fit, i -> set(() -> b.fit = FITS[i])), "Turn", (Runnable) () -> set(() -> b.turn = (b.turn + 90) % 360),
                     (b.mirror ? ON : "") + "Mirror", (Runnable) () -> set(() -> b.mirror = !b.mirror), "Color behind", (Runnable) () -> color("Color behind the picture", b.color, c -> b.color = c),
                     "Reset", (Runnable) () -> set(() -> { b.fit = "fill"; b.x = b.y = 50; b.zoom = b.saturation = 100; b.turn = b.blur = b.dim = 0; b.mirror = false; b.color = 0xFF000000; }));
             slider("Size", 10, 400, 5, Math.min(400, b.zoom), "%", v -> b.zoom = v);
@@ -225,7 +227,7 @@ final class BackgroundPanel {
     }
 
     /** In front of the name of what is chosen. */
-    private static final String ON = "\u0001";
+    private static final String ON = "\u0001", MORE = "\u0002";
     private String mark(String name, String kind) { return b.kind.equals(kind) ? ON + name : name; }
     private String every() { for (int i = 0; i < EVERY.length; i++) if (EVERY[i] == b.every) return EVERY_NAMES[i]; return EVERY_NAMES[0]; }
 

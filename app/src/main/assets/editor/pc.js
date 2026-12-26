@@ -20,6 +20,7 @@ const problem = e => { if (e.message !== 'login' && !away) state(e.message); };
 const low = s => s.toLowerCase(), same = (a, b) => !!a && !!b && a.d === b.d && low(a.p) === low(b.p);
 const included = f => !!seen && seen.d === f.d && includes.some(p => low(p) === low(f.p));
 const last = p => p.slice(p.lastIndexOf('/') + 1), suite = p => p.split('/')[0], skin = p => /\.ini$/i.test(p);
+function icon(name) { const s = 'http://www.w3.org/2000/svg', x = document.createElementNS(s, 'svg'), u = document.createElementNS(s, 'use'); x.setAttribute('class', 'i'); x.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + name); x.append(u); return x; }
 function make(tag, words, kind) { const x = document.createElement(tag); if (words) x.textContent = words; if (kind) x.className = kind; return x; }
 
 $('login').onsubmit = async e => {
@@ -66,13 +67,13 @@ function branch(to, files, d, at, was) {
   for (const [n, l] of dirs) {
     const x = make('details');
     x.dataset.at = d + '/' + at + n; x.open = was.has(x.dataset.at) || panes.some(p => p.file && p.file.d === d && p.file.p.startsWith(at + n + '/'));
-    x.append(make('summary', n)); branch(x, l, d, at + n + '/', was); to.append(x);
+    const s = make('summary'); s.append(icon('chevron'), n); x.append(s); branch(x, l, d, at + n + '/', was); to.append(x);
   }
   for (const n of here) {
     const r = make('div', '', 'row'), b = make('button', n, 'open'), k = make('button', '', 'next'), f = { d, p: at + n };
     r.dataset.at = d + '/' + at + n; k.title = 'Open next to the other file'; k.setAttribute('aria-label', 'Open ' + n + ' next to the other file');
     b.onclick = e => pick(f, e.ctrlKey || e.metaKey ? beside() : active); b.onauxclick = e => { if (e.button === 1) pick(f, beside()); }; k.onclick = () => pick(f, beside());
-    r.append(b, k); to.append(r);
+    k.append(icon('next')); r.append(b, k); to.append(r);
   }
 }
 function mark() { for (const r of document.querySelectorAll('nav .row')) r.classList.toggle('now', panes.some(p => p.file && low(r.dataset.at) === low(p.file.d + '/' + p.file.p))); }

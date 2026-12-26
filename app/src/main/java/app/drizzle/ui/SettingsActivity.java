@@ -129,7 +129,7 @@ public final class SettingsActivity extends Activity {
         if (updates.hasToken() || updates.needsToken()) row("GitHub token", updates.hasToken() ? "Saved" : "None", updates::token);
 
         row("Drizzle " + BuildConfig.VERSION_NAME, "Made by Claude, directed by MikeLBN", () -> Ui.box(this, "Drizzle " + BuildConfig.VERSION_NAME)
-                .setView(Ui.pad(this, Ui.words(this, "Made by Claude, directed by MikeLBN. Provided as is, without any warranty or liability.\n\nBased on Rainmeter, © Rainmeter Team. GNU GPL v2. Not an official Rainmeter product."))).setPositiveButton("Close", null).show());
+                .setView(Ui.pad(this, Ui.words(this, "Made by Claude, directed by MikeLBN. Provided as is, without any warranty or liability.\n\nBased on Rainmeter, © Rainmeter Team. GNU GPL v2. Not an official Rainmeter product.\n\nIcons: Fluent UI System Icons, MIT License. Font: Selawik, SIL Open Font License. Both © Microsoft."))).setPositiveButton("Close", null).show());
         row("GitHub", "github.com/" + app.drizzle.phone.Updater.REPO, () -> desk.open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + app.drizzle.phone.Updater.REPO))));
         if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); } else if (Ui.tv(this)) list.requestFocus();
     }

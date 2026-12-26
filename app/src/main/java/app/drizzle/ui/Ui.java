@@ -125,6 +125,16 @@ final class Ui {
         t.setPadding(dp(t, 13), 0, t.getPaddingEnd(), 0);
         return t;
     }
+    /** One that opens a list. */
+    static void more(TextView t) {
+        Drawable d = t.getContext().getDrawable(R.drawable.i_down).mutate();
+        d.setTint(t.getCurrentTextColor());
+        int s = dp(t, 16);
+        d.setBounds(0, 0, s, s);
+        t.setCompoundDrawablesRelative(null, null, d, null);
+        t.setCompoundDrawablePadding(dp(t, 6));
+        t.setPadding(t.getPaddingStart(), 0, dp(t, 12), 0);
+    }
     /** One of several to choose from, or something that is on or off. */
     static TextView chip(Context a, String s, boolean on, Runnable r) {
         TextView t = pill(a, s, on ? ON : TEXT, on ? ACCENT : HIGH, r);

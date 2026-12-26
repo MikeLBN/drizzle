@@ -15,7 +15,7 @@ A live wallpaper and home screen widgets, straight from the skin files: <code>.i
   <img src="docs/img/drizzle.webp" width="24%" alt="The suite Drizzle on the screen: a clock, the weather, music, system rings, the network and a note">
   <img src="docs/img/histogram.webp" width="24%" alt="The suite HistogramW11 on the screen">
   <img src="docs/img/widgets.webp" width="24%" alt="Two widgets on the home screen, one with a clock and one with five skins">
-  <img src="docs/img/skins.webp" width="24%" alt="The list of skins">
+  <img src="docs/img/gallery.webp" width="24%" alt="The gallery, with a picture of each skin">
 </p>
 
 <p align="center"><sub>Screenshots of Drizzle on a test phone, an Android emulator, with the two suites that come with it. The readings are the test phone's own. It has no processor counters and plays no music.</sub></p>
@@ -199,7 +199,7 @@ To build it yourself: JDK 17 or newer, the Android SDK and Gradle 8.14, then `gr
 
 [GNU GPL v2](LICENSE). The engine follows [Rainmeter](https://github.com/rainmeter/rainmeter)'s source, © Rainmeter Team, GPL v2, and parts of it are Rainmeter's code rewritten in Java. The editor's rules, word lists and color schemes are [RainLexer](https://github.com/rainmeter/rainmeter/tree/master/RainLexer)'s, from the same repository.
 
-Selawik is © Microsoft, [SIL Open Font License 1.1](app/src/main/assets/fonts/LICENSE.txt). HistogramW11 is MikeLBN's own. The suite Drizzle is part of Drizzle and under the same license.
+Selawik is © Microsoft, [SIL Open Font License 1.1](app/src/main/assets/fonts/LICENSE.txt). The icons of the app, the PC editor and the website are [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons), © Microsoft, [MIT License](app/src/main/assets/icons/LICENSE.txt). HistogramW11 is MikeLBN's own. The suite Drizzle is part of Drizzle and under the same license.
 
 The weather skin shows [weather data by Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded to whole degrees. Cities are found with its search, which is based on [GeoNames](https://www.geonames.org). Its free service is for non-commercial use.
 
@@ -216,6 +216,6 @@ It is not an official product of Anthropic, of the Rainmeter Team or of any comp
 ## Dependencies
 
 - Services: Open-Meteo for the weather skin, once you choose a city. No key, no account
-- No libraries in the app: it uses only what is in Android. It comes with the font Selawik (SIL OFL 1.1) and RainLexer's word lists and colors (GPL v2)
+- No libraries in the app: it uses only what is in Android. It comes with the font Selawik (SIL OFL 1.1), the icons it uses of Fluent UI System Icons (MIT) and RainLexer's word lists and colors (GPL v2)
 - To build: [Gradle](https://gradle.org) and the Android Gradle Plugin (Apache 2.0)
 - Tests only: [JUnit 4](https://junit.org/junit4/) (EPL 1.0), [Robolectric](https://robolectric.org) (MIT), and [illustro](https://github.com/rainmeter/rainmeter/tree/master/Build/Skins/illustro), Rainmeter's own skins (CC BY-NC-SA 3.0), fetched by the build and not part of this repository or the app

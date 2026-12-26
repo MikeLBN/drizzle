@@ -27,10 +27,10 @@ final class Nav {
         nav.setTag("nav");
         if (wide) nav.setPadding(Ui.dp(a, 6), 0, Ui.dp(a, 6), 0); else nav.setPadding(Ui.dp(a, 12), Ui.dp(a, 6), Ui.dp(a, 12), Ui.dp(a, 6));
         boolean wallpapers = WallpaperActivity.wallpapers(a);
-        add(a, nav, wide, R.drawable.i_home, "Home", MainActivity.class);
-        add(a, nav, wide, wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? "Wallpaper" : "Screensaver", WallpaperActivity.class);
-        if (Widgets.can(a)) add(a, nav, wide, R.drawable.i_widgets, "Widgets", WidgetsActivity.class);
-        add(a, nav, wide, R.drawable.i_settings, "Settings", SettingsActivity.class);
+        add(a, nav, wide, R.drawable.i_home, R.drawable.i_home_on, "Home", MainActivity.class);
+        add(a, nav, wide, wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? R.drawable.i_wallpaper_on : R.drawable.i_screen_on, wallpapers ? "Wallpaper" : "Screensaver", WallpaperActivity.class);
+        if (Widgets.can(a)) add(a, nav, wide, R.drawable.i_widgets, R.drawable.i_widgets_on, "Widgets", WidgetsActivity.class);
+        add(a, nav, wide, R.drawable.i_settings, R.drawable.i_settings_on, "Settings", SettingsActivity.class);
         LinearLayout.LayoutParams p = wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, 0, 1);
         if (wide) { all.addView(nav, new LinearLayout.LayoutParams(Ui.dp(a, 104), -1)); all.addView(page, p); }
         else { all.addView(page, p); all.addView(nav, new LinearLayout.LayoutParams(-1, -2)); }
@@ -41,7 +41,7 @@ final class Nav {
         return nav;
     }
 
-    private static void add(Activity a, LinearLayout nav, boolean wide, int icon, String name, Class<?> to) {
+    private static void add(Activity a, LinearLayout nav, boolean wide, int icon, int on, String name, Class<?> to) {
         boolean here = a.getClass() == to;
         LinearLayout l = Ui.column(a);
         l.setGravity(Gravity.CENTER);
@@ -52,7 +52,7 @@ final class Nav {
         l.setContentDescription(name);
         FrameLayout f = new FrameLayout(a);
         f.setBackground(Ui.shape(a, here ? 0x30A1C6EA : 0, 15));
-        f.addView(Ui.icon(a, icon, here ? Ui.ACCENT : Ui.FAINT), new FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER));
+        f.addView(Ui.icon(a, here ? on : icon, here ? Ui.ACCENT : Ui.FAINT), new FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER));
         l.addView(f, new LinearLayout.LayoutParams(Ui.dp(a, 58), Ui.dp(a, 30)));
         TextView t = Ui.medium(Ui.text(a, name, 12, here ? Ui.TEXT : Ui.FAINT));
         t.setSingleLine();

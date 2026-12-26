@@ -249,6 +249,9 @@ public class DesktopTest {
         // a full widget: all get smaller, so that none lies on another
         k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra(WallpaperActivity.ADD, "Drizzle\\Clock").putExtra(WallpaperActivity.FILE, "Clock.ini")).setup();
         wait(1);
+        Desktop.Placed clock = w.find("Drizzle\\Clock");
+        w.setZoom(clock, w.fill(clock));
+        clock.x = clock.y = 0;
         k.get().save();
         k.pause().stop().destroy();
         k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra(WallpaperActivity.ADD, "Drizzle\\Levels").putExtra(WallpaperActivity.FILE, "Levels.ini")).setup();
