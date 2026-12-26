@@ -62,7 +62,7 @@ What to tap, and what goes over the network, is in the [wiki](https://github.com
 ### The skins that come with it
 
 - **HistogramW11** by MikeLBN is on the screen at first, so that it isn't empty
-- **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network, a note, and what only a phone has: the next alarm, the battery's temperature, the sound and the mobile network. Put them on the screen in **Skins**
+- **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network and a note. And skins for what only a phone has: quick controls like the flashlight, volume and brightness, alarms and timers, your apps, battery details, steps, a compass with a level, and a sound spectrum. Put them on the screen in **Skins**. All of them are [in the wiki](https://github.com/MikeLBN/drizzle/wiki/Skins-that-come-with-it)
 
 Both are suites like any other: edit them, unload them, or delete them with **⋮** in **Skins**. After an update they stay the way you left them, and a new one only shows up in the list.
 
