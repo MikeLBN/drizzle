@@ -243,10 +243,10 @@ public class WholeSkinsTest {
             android.graphics.Paint p = new android.graphics.Paint(1);
             p.setColor(0xFF000000 | a.hashCode() | 0x404040);
             new Canvas(b).drawCircle(96, 96, 96, p);
-            File f = new File(d.files.dir, a + ".png");
+            File f = d.files.find(app.drizzle.engine.Files.CACHE + a + ".png");
             try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
             fact(d, "appname:" + a, 1, a);
-            fact(d, "appicon:" + a, 1, f.getPath());
+            fact(d, "appicon:" + a, 1, app.drizzle.engine.Files.CACHE + a + ".png");
         }
         fact(d, "appname:Music", 0, "");
         fact(d, "appicon:Music", 0, "");

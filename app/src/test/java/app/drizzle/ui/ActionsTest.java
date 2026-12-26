@@ -197,8 +197,8 @@ public class ActionsTest {
             assertEquals(w[0], w[1], i.getComponent().getPackageName());
         }
         assertEquals("Fire Fox", p.skin.shown("TName"));
-        File icon = new File(p.skin.shown("TIcon"));
-        assertTrue(icon.getPath(), icon.length() > 0 && icon.getName().startsWith("org.example.fox-"));
+        File icon = d.folders().get(0).find(p.skin.shown("TIcon"));
+        assertTrue(icon + "", icon != null && icon.length() > 0 && icon.getName().startsWith("App-org.example.fox-"));
 
         // the user picks another one
         run("PickApp One");

@@ -108,9 +108,10 @@ public final class Apps {
     private static String picture(Context c, One o) {
         long changed = 0;
         try { changed = c.getPackageManager().getPackageInfo(o.id, 0).lastUpdateTime; } catch (PackageManager.NameNotFoundException e) { /* gone this moment */ }
-        File dir = new File(c.getCacheDir(), "AppIcons"), f = new File(dir, o.id + "-" + Long.toHexString(changed) + ".png");
-        if (f.length() > 0) return f.getPath();
-        File[] old = dir.listFiles((d, n) -> n.startsWith(o.id + "-"));
+        File dir = AndroidPhone.cache(c), f = new File(dir, "App-" + o.id + "-" + Long.toHexString(changed) + ".png");
+        String path = app.drizzle.engine.Files.CACHE + f.getName();
+        if (f.length() > 0) return path;
+        File[] old = dir.listFiles((d, n) -> n.startsWith("App-" + o.id + "-"));
         if (old != null) for (File x : old) x.delete();
         dir.mkdirs();
         Bitmap b = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
@@ -118,6 +119,6 @@ public final class Apps {
         i.setBounds(0, 0, SIZE, SIZE);
         i.draw(new Canvas(b));
         try (FileOutputStream out = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, out); } catch (IOException e) { f.delete(); return ""; } finally { b.recycle(); }
-        return f.getPath();
+        return path;
     }
 }
