@@ -27,8 +27,12 @@ Android asks for access to files when you add the first one. Installing packages
 
 Drizzle looks for a font as Rainmeter does: installed fonts first, then the suite's `@Resources\Fonts`, then `LocalFont`. If it is nowhere, the skin shows in Selawik, Microsoft's open font with the widths of Segoe UI.
 
-- **For all skins:** on **Home**, tap **Install** below the fonts and pick files, or a `.zip` with fonts in it. They count as installed, as in Windows. Tap the number of fonts to see or remove them
+- **For all skins:** on **Home**, tap **Install** below the fonts and pick files, or a `.zip` with fonts in it. They count as installed, as in Windows
 - **For one suite:** load the skin, open its **⋮** in **Skins**. It names the missing fonts, and **Add the font** copies one into the suite
 - **For all skins:** **Settings > Fonts folder**. The fonts in that folder count as installed, like those in `C:\Windows\Fonts`
+
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/fonts.webp" width="260" alt="The list of fonts, each name in its own letters"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/font.webp" width="260" alt="One font with letters, digits, bold and italic">
+
+On **Home**, tap the number of fonts to see all of them: those you installed, those in your fonts folder and the phone's own, each name in its own letters. A tap shows more of a font and copies the name that `FontFace` needs. It also removes one that you installed.
 
 `.ttf`, `.otf`, `.ttc` and variable fonts work. Old `.fon` and Type 1 fonts don't. Check a font's license before you copy it from Windows.

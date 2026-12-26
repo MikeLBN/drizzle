@@ -64,7 +64,7 @@ A browser on a PC in the same network can edit the skins on the phone, with a li
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/editor.webp" width="260" alt="The editor"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/log.webp" width="260" alt="The log">
 
-Hold a skin and tap **Edit**. The editor has RainLexer's colors and keeps the encoding of the file. **Save** refreshes the skins.
+Hold a skin and tap **Edit**. The editor has RainLexer's colors and keeps the encoding of the file. **Save** refreshes the skins. **Font** shows every font the skin can use, each in its own letters, those of the suite first. A tap puts the name into the line with the caret, like `FontFace=`, or into a new line below. If the line says `FontFace=#Font#`, the variable gets it.
 
 **Debug** in the same menu shows the live values of a skin's measures and variables. With **Debug mode** on, the log also has the files and fonts a skin reads, options that do nothing on Android, and what a tap ran.
 

@@ -114,6 +114,8 @@ A skin's pixel is a pixel of the screen. Because that is small on a phone, Drizz
 
 As in Rainmeter: the installed font, then the suite's `@Resources\Fonts`, then `LocalFont`. A font that is nowhere becomes Segoe UI, as on Windows, shown with [Selawik](https://github.com/microsoft/Selawik), Microsoft's open font with the same widths. A skin's details name the missing fonts and can add a file.
 
+Tap the number of fonts on **Home** to see all of them, each in its own letters. Both editors offer the same list where you write a skin.
+
 **Settings > Fonts folder** takes a folder whose fonts count as installed, like `C:\Windows\Fonts`. `.ttf`, `.otf`, `.ttc` and variable fonts work, old `.fon` and Type 1 fonts don't. Windows' fonts belong to Microsoft and others, and their licenses decide where you may use them.
 
 ### Log and debug mode

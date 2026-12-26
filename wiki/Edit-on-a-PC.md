@@ -19,8 +19,11 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 - The picture runs a copy of the skin that can't change anything: taps, `!WriteKeyValue` and `!CommandMeasure` do nothing in it
 - The log shows what is wrong with this skin. A click on a line goes to its section
 - **New file** makes a file, and the folders on the way to it. A new `.ini` starts as a small skin that works
+- **Font** shows every font the skin can use, each in its own letters as the phone draws them, those of the suite first. A click puts the name into the line with the caret, like `FontFace=`, or into a new line below. If the line says `FontFace=#Font#`, the variable gets it. **Ctrl+Z** takes it back
 - Files keep their encoding. If a file was changed on the phone meanwhile, Drizzle asks before it saves over it
 - **Colors** switches between RainLexer's dark and light colors
+
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-fonts.webp" width="800" alt="The fonts to choose from, over the text of a skin">
 
 ## Two files at once
 
