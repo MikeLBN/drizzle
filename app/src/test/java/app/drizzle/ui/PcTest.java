@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.util.concurrent.FutureTask;
 
 import app.drizzle.App;
+import app.drizzle.engine.Ini;
 
 /** The page for the PC, asked over a real connection. */
 @RunWith(RobolectricTestRunner.class)
@@ -210,7 +211,7 @@ public class PcTest {
     private static java.util.Map<String, String> entries(byte[] b) throws Exception {
         java.util.Map<String, String> m = new java.util.TreeMap<>();
         try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(b))) {
-            for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null; ) m.put(e.getName(), app.drizzle.engine.Ini.decode(app.drizzle.engine.Ini.bytes(z)).text);
+            for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null; ) m.put(e.getName(), Ini.decode(Ini.bytes(z)).text);
         }
         return m;
     }
