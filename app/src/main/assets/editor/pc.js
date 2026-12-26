@@ -86,6 +86,7 @@ async function pick(f, to) {
   if (to.changed() && !confirm('Leave ' + to.file.p + ' without saving?')) return null;
   try { const o = await call('file?' + where(f)); to.open(f, o); } catch (e) { if (!to.file && panes.length > 1) to.close(); problem(e); return null; }
   state(''); mark();
+  for (let x = document.querySelector('nav .now[data-at="' + CSS.escape(f.d + '/' + f.p) + '"]'); x; x = x.parentElement) if (x.tagName === 'DETAILS') x.open = true;
   if (skin(f.p) && !included(f)) see(f);
   else {
     // a file that skins include: the skin seen last stays, to see what a change does to it

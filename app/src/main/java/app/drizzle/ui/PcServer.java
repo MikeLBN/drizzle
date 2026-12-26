@@ -327,7 +327,7 @@ final class PcServer {
         waiting = new Package(f);
         Files home = desk.home(waiting.skins);
         JSONArray parts = new JSONArray();
-        for (String n : waiting.skins) parts.put(new JSONObject().put("name", n).put("note", !home.find(Files.ROOT + n).isDirectory() ? "" : waiting.replaces() ? "takes the place of yours, which goes to @Backup" : "added to yours"));
+        for (String n : waiting.skins) parts.put(new JSONObject().put("name", n).put("note", !home.find(Files.ROOT + n).isDirectory() ? "" : waiting.replaces() ? "takes the place of yours, which goes to @Backup" : "added to yours, files with the same name take the place of the old ones"));
         for (String n : waiting.layouts) parts.put(new JSONObject().put("name", n).put("layout", true).put("note", new File(desk.layoutsDir(), n).isDirectory() ? "takes the place of yours" : ""));
         return new JSONObject().put("id", ++number).put("name", waiting.name).put("author", waiting.author).put("version", waiting.version).put("parts", parts).put("plugins", new JSONArray(waiting.plugins));
     }

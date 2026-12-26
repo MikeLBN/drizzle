@@ -234,7 +234,7 @@ public class PcTest {
         // one skin is added to the suite, and only what was chosen is installed
         java.nio.file.Files.delete(skins("Mine/A/A.ini").toPath());
         JSONObject o = ask("upload?name=a.rmskin", one.body).json();
-        assertEquals(o.toString(), "added to yours", o.getJSONArray("parts").getJSONObject(0).getString("note"));
+        assertTrue(o.toString(), o.getJSONArray("parts").getJSONObject(0).getString("note").startsWith("added to yours"));
         assertEquals("Me", o.getString("author"));
         assertFalse("nothing before the user says so", skins("Mine/A/A.ini").exists());
         assertEquals(200, post("install", new JSONObject().put("id", o.getInt("id"))).status);
