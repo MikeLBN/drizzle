@@ -1,0 +1,81 @@
+picture fonts
+fonts: ['Fonts', 'Install', 'Find a font', 'In Windows, here with Selawik', 'Segoe UI', 'Segoe UI', 'Segoe UI Light', 'Segoe UI Light', 'Segoe UI Semibold', 'Segoe UI Semibold', 'Segoe UI Semilight', 'Segoe UI Semilight', 'On the phone', 'AndroidClock', 'AndroidClock', 'Carrois Gothic SC', 'Carrois Gothic SC', 'Coming Soon', 'Coming Soon', 'Cutive Mono']
+picture font
+picture font-picker
+picture font-in-editor
+picture pc-off
+picture pc-on
+['Edit on a PC', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '563 307', 'No PC is there now.', 'Turn off']
+wrong code: That isn't the code. 4 tries left
+picture pc-login
+picture pc-list
+open: ['', 'Clock.ini, 361 × 171 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False] [['Includes', '@Resources/Look.inc']]
+picture pc-clock
+not saved yet: ['• Clock.ini', 'Clock.iniDrizzle/Clock *']
+saved: ['Saved Clock.ini at 1:59:49 AM', 'Clock.ini, 361 × 171 pixels', ["Notice The font Segoe UI isn't here, using Selawik", 'Error [MeasureBroken] Calc: Extra operation: (1+'], False] ['Clock.ini', 'Clock.iniDrizzle/Clock']
+rows match the text: True
+goes to: [MeasureBroken]
+picture pc-light
+next to it: ['Clock.ini', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources'] ['Used by', 'Alarm/Alarm.ini', 'Apps/Apps.ini', 'Battery/Battery.ini'] Clock.ini, 361 × 171 pixels
+picture pc-two
+the second isn't saved: ['• Look.inc', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources *']
+saved both: ['Look.inc', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources'] the picture changed: 25478 25722
+picture pc-two-saved
+a skin that uses it, in the other place: ['Look.inc', 'Weather.iniDrizzle/Weather', 'Look.incDrizzle/@Resources'] Weather.ini, 361 × 177 pixels
+on the phone's page: ['563 307', 'A PC is editing now.', 'Turn off']
+picture pc-connected
+picture pc-download
+asks: Download Weather
+
+A .rmskin package for Drizzle and Rainmeter, with the skin’s folder, its suite’s @Resources and what else it includes.
+
+Skins can hold private things, like your city or a key. Look before you share it.
+
+Cancel
+All of Drizzle
+Only Weather
+downloaded: Weather.rmskin 64929 b'RMSKIN\x00' Downloaded Weather.rmskin
+['RMSKIN.ini', 'Skins/Drizzle/Weather/Weather.ini', 'Skins/Drizzle/@Resources/Weather/MoonCloud.png', 'Skins/Drizzle/@Resources/Weather/Cloud.png', 'Skins/Drizzle/@Resources/Weather/Fog.png', 'Skins/Drizzle/@Resources/Weather/Moon.png', 'Skins/Drizzle/@Resources/Weather/Rain.png', 'Skins/Drizzle/@Resources/Weather/Snow.png', 'Skins/Drizzle/@Resources/Weather/Storm.png', 'Skins/Drizzle/@Resources/Weather/Sun.png', 'Skins/Drizzle/@Resources/Weather/SunCloud.png', 'Skins/Drizzle/@Resources/Look.inc'] [rmskin]
+Name=Weather
+Author=Drizzle
+Version=1.0
+LoadType=Skin
+Load=Drizzle\Weather\Weather.ini
+MergeSkins=1
+
+picture pc-upload
+asks: Install Weather?
+
+By Drizzle, version 1.0
+
+Drizzle
+added to yours, files with the same name take the place of the old ones
+Cancel
+Install
+installed: Installed Drizzle ['Weather.ini', 'Weather.iniDrizzle/Weather', 'Look.incDrizzle/@Resources']
+a .zip: ['Installed Hello', 'Hello.ini, 270 × 41 pixels', ['Nothing is wrong'], False] ['Hello.ini', 'Hello.iniHello', 'Look.incDrizzle/@Resources']
+picture pc-add
+asks: Add note.txt?
+Into the folder
+
+Nothing there has the same name.
+
+Cancel
+Add
+added: Added note.txt ['/data/data/app.drizzle/files/Skins:', 'Drizzle', 'Hello', 'HistogramW11', '/data/data/app.drizzle/files/Skins/Hello:', 'Hello.ini', 'note.txt']
+dropped: ['Add Drop.ini?\nInto the folder\n\nNothing there has the same name.\n\nCancel\nAdd', 'Drizzle/']
+picture pc-fonts
+fonts: [191, 10, ['In Windows, here with Selawik', 'On the phone']]
+picture pc-fonts-found
+in the text: ['MeterStyle=Words\nFontFace=Dancing Script\nMeasureName=Measure', 'ng Script']
+picture pc-fonts-used
+with it: ['Saved Clock.ini at 2:00:58 AM', 'Clock.ini, 361 × 171 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False]
+home screen in front: ['', 'System.ini, 361 × 151 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False]
+screen off: ['', 'Weather.ini, 361 × 177 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False]
+picture pc-weather
+picture pc-phone
+nc: connect: Connection refused
+off: 
+0
+ of its service left
+
