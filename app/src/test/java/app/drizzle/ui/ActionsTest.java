@@ -230,10 +230,11 @@ public class ActionsTest {
         run("Settings Drizzle");
         Intent own = next();
         assertEquals(SettingsActivity.class.getName(), own.getComponent().getClassName());
-        SettingsActivity page = org.robolectric.Robolectric.buildActivity(SettingsActivity.class, own).setup().get();
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
-        android.widget.ScrollView scroll = scroll(page.getWindow().getDecorView());
-        assertTrue("at the permissions", scroll.getScrollY() > 100);
+        org.robolectric.shadows.ShadowEnvironment.addExternalDir(new File("build/storage").getPath());
+        try (org.robolectric.android.controller.ActivityController<SettingsActivity> w = org.robolectric.Robolectric.buildActivity(SettingsActivity.class, own).setup()) {
+            ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+            assertTrue("at the permissions", scroll(w.get().getWindow().getDecorView()).getScrollY() > 100);
+        }
     }
     private static android.widget.ScrollView scroll(android.view.View v) {
         if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
