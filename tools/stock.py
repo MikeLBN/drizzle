@@ -13,6 +13,18 @@ volume = lambda: re.search(r"STREAM_MUSIC:.*?streamVolume:(\d+)", shell("dumpsys
 get = lambda k: shell(f"settings get {k}").strip()
 
 
+def page():
+    """The page Wallpaper, with its picture of the screen."""
+    for _ in range(4):
+        start()
+        n = find("The screen")
+        if n:
+            return bounds(n)
+        press("Wallpaper", wait=2, must=False)
+    shot("no-page")
+    return bounds(find("The screen"))
+
+
 def layout(name, *skins):
     """A new layout with these skins, from top to bottom."""
     start()
@@ -40,7 +52,12 @@ def at(p, x, y): return int(p["x"] * size[0] + x * p["zoom"] / 100), int(p["y"] 
 
 start()
 press("Fit this screen.*", must=False)
-layout("Hands", "Controls", "Levels", "Alarm", "Apps")
+# the home screen without its own icons, which would cover the skins
+db = shell("ls /data/data/com.google.android.apps.nexuslauncher/databases/launcher*.db").split()
+for f in db:
+    print(f, shell(f"sqlite3 {f} 'delete from favorites; select count(*) from favorites'"))
+shell("am force-stop com.google.android.apps.nexuslauncher")
+layout("Hands", "Compass", "Controls", "Levels", "Alarm")
 shot("hands-page")
 print({k: (round(p["x"], 3), round(p["y"], 3), p["zoom"]) for k, p in placed().items()})
 press("Set wallpaper")
@@ -79,11 +96,22 @@ do("Levels", 200, 159, "brightness to 50", lambda: get("system screen_brightness
 do("Alarm", 100, 50, "alarms", front)
 do("Alarm", 134, 135, "5 minutes", front, "timer")
 shell("am force-stop com.google.android.deskclock")
+# the others, and what they look like when something isn't allowed
+layout("Facts", "Battery", "Steps", "Spectrum", "Apps")
+time.sleep(3)
+shot("facts-page")
+press("Save", wait=2, must=False)
+p = placed()
+home()
+time.sleep(3)
+shot("facts")
+do("Steps", 200, 60, "steps", front, "steps")
+do("Battery", 200, 60, "battery", front, "battery")
+
 for k, x, y in ((1, 60, 40), (3, 220, 40), (8, 300, 130)):
     do("Apps", x, y, f"app {k}", front, f"app-{k}")
 # another app in the last place, from the skin's own menu in the app
-start()
-view = bounds(find("The screen"))
+view = page()
 x, y = in_app(*at(p["Apps"], 180, 90), view)
 shell(f"input swipe {x} {y} {x} {y} 900")
 time.sleep(1.5)
@@ -96,18 +124,6 @@ time.sleep(3)
 shot("apps-picked")
 print("App8 is", re.findall(r"App8=.*", shell(f"cat /data/data/{APP}/files/Skins/Drizzle/Apps/Apps.ini")))
 
-# the others, and what they look like when something isn't allowed
-layout("Facts", "Battery", "Steps", "Compass", "Spectrum")
-time.sleep(3)
-shot("facts-page")
-press("Save", wait=2, must=False)
-p = placed()
-home()
-time.sleep(3)
-shot("facts")
-do("Steps", 200, 60, "steps", front, "steps")
-do("Battery", 200, 60, "battery", front)
-
 # in a widget
 start()
 press("Widgets")
@@ -115,27 +131,47 @@ before = ids()
 press("Add")
 time.sleep(2)
 pin()
-if not find("Layouts"):
-    on_home("Tap to add skins")
-    press("Tap to add skins")
-    time.sleep(3)
+i = [i for i in ids() if i not in before][0]
+a, b, c, d = on_home("Tap to add skins")
+shell(f"input swipe {(a + c) // 2} {(b + d) // 2} {(a + c) // 2} {(b + d) // 2} 900")
+time.sleep(1.5)
+drag(((a + c) // 2, d - 2), ((a + c) // 2, size[1] * 0.72, 0.6), hold=0.3)
+shell("input keyevent BACK")
+time.sleep(1)
+on_home("Tap to add skins")
+press("Tap to add skins")
+time.sleep(3)
 press("Skins")
 time.sleep(3)
-tick("Drizzle", "Controls")
+tick("Drizzle", "Controls", "Levels", "Apps")
 shell("input keyevent BACK")
 time.sleep(2)
 press("Fit this widget.*", wait=2, must=False)
+shot("widget-page")
 press("Save")
 time.sleep(2)
-i = [i for i in ids() if i not in before][0]
-sx, sy, sz = list(places(i)["skins"].values())[0]
-for n in ("widget-off", "widget-on"):
-    a = on_home("Controls")
-    was = torch()
-    tap(int(a[0] + sx + 60 * sz / 100), int(a[1] + sy + 40 * sz / 100))
+k = {n.split("\\")[-1].lower(): v for n, v in places(i)["skins"].items()}
+
+
+def there(skin, x, y, what, look, name=None):
+    a = on_home(r"Controls.*")
+    sx, sy, sz = k[skin.lower()]
+    was = look()
+    tap(int(a[0] + sx + x * sz / 100), int(a[1] + sy + y * sz / 100))
     time.sleep(2.5)
-    print("widget: flashlight:", was, "->", torch())
-    shot(n)
+    print(f"widget: {skin}: {what}: {was} -> {look()}")
+    if name:
+        shot(name)
+
+
+shell("settings put global zen_mode 0")
+there("Controls", 300, 40, "auto rotate", lambda: get("system accelerometer_rotation"))
+there("Controls", 60, 40, "flashlight", torch, "widget")
+there("Controls", 60, 40, "flashlight", torch)
+there("Controls", 140, 130, "Bluetooth", front)
+there("Levels", 245, 33, "media to 75", volume)
+there("Levels", 180, 33, "media to 40", volume, "widget-2")
+there("Apps", 220, 40, "app 3", front)
 start(".ui.LogActivity")
 shot("log")
 print("log:", [n["text"] for n in screen() if n.get("text")][:80])
