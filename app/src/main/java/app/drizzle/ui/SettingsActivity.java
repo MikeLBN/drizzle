@@ -27,7 +27,7 @@ import app.drizzle.R;
 public final class SettingsActivity extends Activity {
     private Desktop desk;
     private Updates updates;
-    private LinearLayout list, card;
+    private LinearLayout list, card, permissions;
     private ScrollView scroll;
     private long asked;
 
@@ -36,6 +36,18 @@ public final class SettingsActivity extends Activity {
         desk = ((App) getApplication()).desktop();
         updates = new Updates(this, desk, this::show);
         build();
+        if (b == null) toPermissions(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); toPermissions(i); }
+
+    /** A skin that may not do something yet brings the user right to where it is allowed. */
+    private void toPermissions(Intent i) {
+        if (i.getBooleanExtra("permissions", false)) scroll.postDelayed(() -> {
+            int y = 0;
+            for (View v = permissions; v != null && v != list; v = (View) v.getParent()) y += v.getTop();
+            scroll.scrollTo(0, Math.max(0, y - Ui.dp(this, 48)));
+        }, 100);
     }
 
     private void build() {
@@ -96,6 +108,7 @@ public final class SettingsActivity extends Activity {
         row("Edit on a PC", PcServer.on == null ? "In the browser of a PC in the same network" : "On, at " + PcServer.on.address, () -> startActivity(new Intent(this, PcActivity.class)));
 
         head("What skins may use");
+        permissions = card;
         flag("Wi-Fi name", "Android counts it as location", may(Manifest.permission.ACCESS_FINE_LOCATION), this::location);
         flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
         flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));

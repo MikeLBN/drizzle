@@ -2,7 +2,7 @@ Two suites come with the app. **HistogramW11** by MikeLBN is on the screen at fi
 
 ## The suite Drizzle
 
-<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/controls.webp" width="260" alt="Compass, Controls, Levels and Alarm on the home screen of a test phone"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/facts.webp" width="260" alt="Battery, Steps, Spectrum and Apps on the home screen of a test phone">
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/controls.webp" width="260" alt="Alarm, Compass, Controls and Levels on the live wallpaper, in the app"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/facts.webp" width="260" alt="Apps, Battery, Spectrum and Steps on the live wallpaper, in the app">
 
 These need Android. In Rainmeter on Windows they load, but show no values:
 
@@ -12,7 +12,7 @@ These need Android. In Rainmeter on Windows they load, but show no values:
 | **Levels** | Volumes of media, ringer and alarm, and the brightness | Sets the level where you tap the line |
 | **Alarm** | The next alarm and how long until then | The time opens your alarms. The buttons start a timer of 3, 5, 10 or 25 minutes |
 | **Apps** | Eight apps of your choice | Opens the app. Hold the skin in Drizzle, then **Change app**, for another one |
-| **Battery** | Charge, time left, power, temperature, health, and the power of the last minutes | Opens Android's page for the battery |
+| **Battery** | Charge, time left, power, temperature, health, and the power of the last minutes | Opens the battery saver |
 | **Steps** | Your steps today and how far that is from the goal. Hold the skin for another goal | |
 | **Compass** | Where north is, and a level | |
 | **Spectrum** | The sound that is playing, from low to high. It moves best on the live wallpaper | |
