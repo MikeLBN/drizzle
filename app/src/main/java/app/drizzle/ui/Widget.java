@@ -181,6 +181,30 @@ final class Widget extends Desktop {
         return best;
     }
 
+    /** Whether one lies on another. */
+    boolean covers(Placed p) {
+        float l = p.x * width, t = p.y * height, r = l + p.shownWidth(), b = t + p.shownHeight();
+        for (Placed o : shown()) if (o != p && o.skin != null && l < o.x * width + o.shownWidth() - 1 && r > o.x * width + 1 && t < o.y * height + o.shownHeight() - 1 && b > o.y * height + 1) return true;
+        return false;
+    }
+
+    /** How much smaller all skins have to be to lie next to each other, and with does they are. */
+    float smaller(boolean does) {
+        List<Placed> l = new ArrayList<>();
+        for (Placed p : shown()) if (p.skin != null) l.add(p);
+        for (float s = 1; s > 0.1f; s -= 0.01f) {
+            List<float[]> there = new ArrayList<>();
+            for (Placed p : l) { float k = p.scale() * s; float[] r = free(there, p.width() * k, p.height() * k, GAP * k); if (r == null) break; there.add(r); }
+            if (there.size() < l.size()) continue;
+            if (does) {
+                for (int i = 0; i < l.size(); i++) { Placed p = l.get(i); setZoom(p, p.zoom * s); p.x = there.get(i)[0] / width; p.y = there.get(i)[1] / height; }
+                save();
+            }
+            return s;
+        }
+        return 0;
+    }
+
     /** One that is too big for the widget at the size it would have on the wallpaper comes in as big as fits. */
     @Override void enter(Placed p) { if (p.skin != null) p.zoom = limit(Math.min(p.zoom, (float) Math.floor(fill(p)))); room(p); }
 

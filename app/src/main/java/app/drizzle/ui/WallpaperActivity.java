@@ -182,6 +182,9 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
     /** A skin that was chosen in the gallery, and its file. */
     static final String ADD = "add", FILE = "file";
 
+    /** The one from the gallery, until it was looked at whether it has room. */
+    private Desktop.Placed added;
+
     /** It comes in like one from the list of skins, with a frame around it. The home screen has it after Save. */
     private void add(String id, String file) {
         Desktop.Placed p = desk.find(id);
@@ -189,6 +192,7 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
             p = desk.add(id, file);
             say(tv ? "Added. Save keeps it." : "Drag it where you want it, then tap Save");
         }
+        added = p;
         view.choose(p);
         changed();
     }
@@ -234,7 +238,7 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
     /** Skins have their own pixels, which are small on a phone. Asked once for each suite. */
     private void askSize() {
         String suite = asking || isFinishing() ? null : desk.newSuite();
-        if (suite == null) { askMusic(); return; }
+        if (suite == null) { if (!askRoom()) askMusic(); return; }
         asking = true;
         boolean was = desk.edited();
         int fit = Math.round(desk.fitZoom(suite)), wide = 0;
@@ -250,6 +254,22 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
                     if (!was) desk.keep();       // they just said what they want
                     askSize();
                 }).show();
+    }
+
+    /** A widget is small: a skin that comes into a full one would lie on the others. */
+    private boolean askRoom() {
+        Desktop.Placed p = asking || isFinishing() ? null : added;
+        if (p == null) return false;
+        added = null;
+        Widget w = desk.isWidget() ? (Widget) desk : null;
+        int all = w == null || p.skin == null || !desk.placed.contains(p) || !w.covers(p) ? 0 : Math.round(100 * w.smaller(false));
+        if (all == 0) return false;
+        asking = true;
+        Ui.box(this, "No room for " + p.config.substring(p.config.lastIndexOf('\\') + 1))
+                .setView(Ui.pad(this, Ui.words(this, "It lies on the others now. You can also make the widget bigger on the home screen.")))
+                .setPositiveButton(all > 99 ? "Put them next to each other" : "Make all smaller, " + all + "%", (d, x) -> { w.smaller(true); changed(); }).setNegativeButton("Keep the sizes", null)
+                .setOnDismissListener(d -> { asking = false; askMusic(); }).show();
+        return true;
     }
 
     /** Once, when a skin shows what is playing. */

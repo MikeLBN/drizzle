@@ -245,6 +245,25 @@ public class DesktopTest {
         assertEquals(1, w.placed.size());
         k.get().save();
         k.pause().stop().destroy();
+
+        // a full widget: all get smaller, so that none lies on another
+        k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra(WallpaperActivity.ADD, "Drizzle\\Clock").putExtra(WallpaperActivity.FILE, "Clock.ini")).setup();
+        wait(1);
+        k.get().save();
+        k.pause().stop().destroy();
+        k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra(WallpaperActivity.ADD, "Drizzle\\Levels").putExtra(WallpaperActivity.FILE, "Levels.ini")).setup();
+        wait(1);
+        Desktop.Placed levels = w.find("Drizzle\\Levels");
+        assertTrue("on the others", w.covers(levels));
+        float was = levels.zoom;
+        assertNotNull(find(dialog().getWindow().getDecorView(), "No room for Levels"));
+        dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(3, w.placed.size());
+        for (Desktop.Placed x : w.placed) assertTrue(x.config, !w.covers(x) && x.x >= 0 && x.y >= 0 && x.x * w.width + x.shownWidth() <= w.width + 1 && x.y * w.height + x.shownHeight() <= w.height + 1);
+        assertTrue(levels.zoom < was);
+        k.get().save();
+        k.pause().stop().destroy();
         a.onResume();
         until(() -> { draw(v, 1080, 2400); return find(v, "In a widget") != null; });
     }

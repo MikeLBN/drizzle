@@ -41,7 +41,7 @@ On **Home**, tap the number of skins to see all of them with their pictures. Tap
 - **Add to the wallpaper** opens the wallpaper with the skin on it
 - **Add to a widget** asks which one, or makes a new widget with the skin in it
 
-Drag it where you want it and tap **Save**. The pictures show the skins on your phone, so a skin that needs the internet or music can look empty there.
+Drag it where you want it and tap **Save**. If a widget has no room left, Drizzle offers to make all its skins smaller. The pictures show the skins on your phone, so a skin that needs the internet or music can look empty there.
 
 On the pages of the wallpaper and of a widget, **Skins** lists the folders as Rainmeter does, with a picture of each skin and a check at what is loaded. Tap a file to load or unload it. **⋮** has the details of a skin and its editor, and on a folder it can unload or delete everything in it.
 
