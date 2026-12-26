@@ -163,7 +163,7 @@ public class DesktopTest {
         int id = home.createWidget(WidgetProvider.class, R.layout.widget);
         sized(id, 340, 260);
         Desktop d = app.desktop();
-        for (String s : new String[]{"HistogramW11", "Drizzle"}) d.setSuiteZoom(s, 200);
+        for (String s : new String[]{"HistogramW11", "Drizzle", "Mine"}) d.setSuiteZoom(s, 200);
         File two = new File(d.ownSkins(), "Mine\\Two".replace('\\', '/'));
         assertTrue(two.mkdirs());
         for (String f : new String[]{"Big", "Small"}) Files.write(new File(two, f + ".ini").toPath(), ("[Rainmeter]\n[Metadata]\nInformation=The " + f + " one\nAuthor=Me\n[A]\nMeter=String\nText=" + f + "\nFontColor=255,255,255\nFontSize=" + (f.equals("Big") ? 60 : 12) + "\n").getBytes());
