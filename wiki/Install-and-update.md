@@ -43,7 +43,7 @@ A skin's pixel is a pixel of the screen, which is small on a phone. So Drizzle a
 Two suites come with the app:
 
 - **HistogramW11** is on the screen at first
-- **Drizzle** has a clock, the weather, music, system rings, the network, a note, and a phone's own data. Load them in **Skins**
+- **Drizzle** has a clock, the weather, music and system rings, and skins that control the phone or show its sensors. See [Skins that come with it](https://github.com/MikeLBN/drizzle/wiki/Skins-that-come-with-it). Load them in **Skins**
 
 Both are suites like any other. Edit, unload or delete them. **Settings > Start over** brings the default ones back.
 
