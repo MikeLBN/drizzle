@@ -98,7 +98,7 @@ public final class Fonts {
     // ---- all of them, to choose one
 
     /** Where a font is, in the order in which they are listed. */
-    public static final String SUITE = "In this suite", YOURS = "Installed by you", FOLDER = "In your fonts folder", PHONE = "On the phone";
+    public static final String SUITE = "In this suite", YOURS = "Installed by you", FOLDER = "In your fonts folder", WINDOWS_OWN = "In Windows, here with Selawik", PHONE = "On the phone";
 
     /** A font by the name a skin has to give for it. */
     public static final class Named {
@@ -107,7 +107,7 @@ public final class Fonts {
         /** Whether it can write its own name. */
         public final boolean latin;
         private final Fonts in;
-        Named(Fonts in, Face f, String where) { this.in = in; name = f.family; this.where = where; file = f.file; latin = FontFile.latin(f); }
+        Named(Fonts in, String name, Face f, String where) { this.in = in; this.name = name; this.where = where; file = f.file; latin = FontFile.latin(f); }
         /** As a skin shows it, also bold or italic. */
         public Typeface face(boolean bold, boolean italic) { return in.get(name, bold ? BOLD : OWN, italic, false); }
     }
@@ -120,16 +120,18 @@ public final class Fonts {
         Fonts as = suite == null ? this : suite(suite);
         Map<String, Named> all = new java.util.TreeMap<>();
         Set<String> had = new HashSet<>();
-        for (int i = 0; i < 4; i++) {
-            Fonts in = i == 0 ? suite == null ? null : as : i == 2 ? folder : this;
+        for (int i = 0; i < 5; i++) {
+            Fonts in = i == 0 ? suite == null ? null : as : i == 2 ? folder : i == 3 ? standIns : this;
             if (in == null) continue;
             in.own("");
-            String where = i == 0 ? SUITE : i == 1 ? YOURS : i == 2 ? FOLDER : PHONE;
+            String where = i == 0 ? SUITE : i == 1 ? YOURS : i == 2 ? FOLDER : i == 3 ? WINDOWS_OWN : PHONE;
             Set<Face> faces = new LinkedHashSet<>();
             for (List<Face> l : new ArrayList<>(in.byName.values())) faces.addAll(l);
             for (Face f : faces) {
                 if (f.at != null || f.family.isEmpty() || f.family.startsWith(".") || in == this && (i == 1) != (yours != null && yours.equals(f.file.getParentFile()))) continue;
-                if (had.add(Text.low(f.family))) all.put(i + Text.low(f.family), new Named(as, f, where));
+                // the font of most skins, by the name it has in Windows
+                String name = i == 3 ? f.family.replace("Selawik", "Segoe UI") : f.family;
+                if (had.add(Text.low(name))) all.put(i + Text.low(name), new Named(as, name, f, where));
             }
         }
         return new ArrayList<>(all.values());

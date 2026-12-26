@@ -276,7 +276,7 @@ public class PcTest {
         JSONArray f = ask("fonts?d=0&p=Mine/A/A.ini", null).json().getJSONArray("fonts");
         assertEquals("My Own Font", f.getJSONObject(0).getString("name"));
         assertEquals("In this suite", f.getJSONObject(0).getString("where"));
-        assertTrue(f.toString(), f.length() > 1 && f.getJSONObject(1).getString("where").equals("On the phone") && f.getJSONObject(0).getBoolean("latin"));
+        assertTrue(f.toString(), f.length() > 1 && f.getJSONObject(1).getString("name").equals("Segoe UI") && f.getJSONObject(0).getBoolean("latin"));
         assertFalse(ask("fonts?d=0&p=Drizzle/Clock/Clock.ini", null).json().toString().contains("My Own Font"));
         JSONArray l = post("letters", new JSONObject().put("d", 0).put("p", "Mine/A/A.ini").put("names", new JSONArray().put("My Own Font").put("No Such Font"))).json().getJSONArray("letters");
         android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(java.util.Base64.getDecoder().decode(l.getString(0)), 0, java.util.Base64.getDecoder().decode(l.getString(0)).length);

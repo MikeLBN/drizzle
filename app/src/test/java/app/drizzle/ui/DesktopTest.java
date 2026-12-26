@@ -208,6 +208,7 @@ public class DesktopTest {
         FontsActivity l = Robolectric.buildActivity(FontsActivity.class, Shadows.shadowOf(a).getNextStartedActivity()).setup().get();
         android.widget.ListView list = l.findViewById(android.R.id.list);
         until(() -> list.getAdapter().getCount() > 3);
+        assertEquals("Segoe UI", ((Fonts.Named) list.getAdapter().getItem(1)).name);
         l.install(java.util.List.of(android.net.Uri.fromFile(text)));
         until(() -> "This isn't a font file".equals(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()));
         assertEquals(0, d.ownFonts().size());
@@ -219,7 +220,7 @@ public class DesktopTest {
         save(draw(page, 1080, 2400), "fonts");
         assertEquals("Another Font", ((Fonts.Named) list.getAdapter().getItem(1)).name);
         assertEquals("BlinkMacSystemFont", ((Fonts.Named) list.getAdapter().getItem(2)).name);
-        assertEquals(Fonts.PHONE, list.getAdapter().getItem(3));
+        assertEquals(Fonts.WINDOWS_OWN, list.getAdapter().getItem(3));
         // found by a part of the name, looked at, and removed
         field(page).setText("another");
         assertEquals(2, list.getAdapter().getCount());
