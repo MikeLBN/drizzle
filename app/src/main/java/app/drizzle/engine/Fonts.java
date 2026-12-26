@@ -38,7 +38,7 @@ public final class Fonts {
     private final Fonts system;
     private final Map<String, List<Face>> byName = new HashMap<>();
     private final Map<String, Typeface> styled = new HashMap<>();
-    private final Map<String, Fonts> suites = new HashMap<>();
+    private final Map<String, Fonts> suites = new java.util.concurrent.ConcurrentHashMap<>();
     private List<File> later = new ArrayList<>();
     private Fonts standIns, folder;
 
@@ -90,9 +90,61 @@ public final class Fonts {
     /** For the log. */
     String names() { java.util.TreeSet<String> s = new java.util.TreeSet<>(); for (List<Face> l : byName.values()) for (Face f : l) s.add(f.family); return s.isEmpty() ? "none" : String.join(", ", s); }
 
-    private List<Face> own(String name) {
+    private synchronized List<Face> own(String name) {
         if (!later.isEmpty()) { List<File> l = later; later = new ArrayList<>(); for (File d : l) add(d); }
         return byName.get(name);
+    }
+
+    // ---- all of them, to choose one
+
+    /** Where a font is, in the order in which they are listed. */
+    public static final String SUITE = "In this suite", YOURS = "Installed by you", FOLDER = "In your fonts folder", PHONE = "On the phone";
+
+    /** A font by the name a skin has to give for it. */
+    public static final class Named {
+        public final String name, where;
+        public final File file;
+        /** Whether it can write its own name. */
+        public final boolean latin;
+        private final Fonts in;
+        Named(Fonts in, Face f, String where) { this.in = in; name = f.family; this.where = where; file = f.file; latin = FontFile.latin(f); }
+        /** As a skin shows it, also bold or italic. */
+        public Typeface face(boolean bold, boolean italic) { return in.get(name, bold ? BOLD : OWN, italic, false); }
+    }
+
+    /** A font by its name, as the skins of a suite show it. suite: as in list. */
+    public Typeface face(File suite, String name) { return (suite == null ? this : suite(suite)).get(name, OWN, false, false); }
+
+    /** The fonts skins can name, each once. suite: a folder with fonts of its own, or null. yours: the folder of the fonts the user installed. */
+    public List<Named> list(File suite, File yours) {
+        Fonts as = suite == null ? this : suite(suite);
+        Map<String, Named> all = new java.util.TreeMap<>();
+        Set<String> had = new HashSet<>();
+        for (int i = 0; i < 4; i++) {
+            Fonts in = i == 0 ? suite == null ? null : as : i == 2 ? folder : this;
+            if (in == null) continue;
+            in.own("");
+            String where = i == 0 ? SUITE : i == 1 ? YOURS : i == 2 ? FOLDER : PHONE;
+            Set<Face> faces = new LinkedHashSet<>();
+            for (List<Face> l : new ArrayList<>(in.byName.values())) faces.addAll(l);
+            for (Face f : faces) {
+                if (f.at != null || f.family.isEmpty() || f.family.startsWith(".") || in == this && (i == 1) != (yours != null && yours.equals(f.file.getParentFile()))) continue;
+                if (had.add(Text.low(f.family))) all.put(i + Text.low(f.family), new Named(as, f, where));
+            }
+        }
+        return new ArrayList<>(all.values());
+    }
+
+    // ---- where a skin names one
+
+    private static final java.util.regex.Pattern NAMES = java.util.regex.Pattern.compile("(?i)^(\\s*(?:FontFace\\d*\\s*=|InlineSetting\\d*\\s*=\\s*Face\\s*\\|)\\s*)(.*?)\\s*$"),
+            KEEPS = java.util.regex.Pattern.compile("(?i)^(\\s*(?!Font(?:Size|Color|Weight|Effect)|LocalFont)[^=;\\[\\]]*(?:font|face)[^=;]*=\\s*)((?!\\d)[^\\[(]*?)\\s*$");
+
+    /** The part of a line that is a font's name, as start and end, or null. variable: also what a variable for a font has, like Font=Arial. */
+    public static int[] named(String line, boolean variable) {
+        java.util.regex.Matcher m = NAMES.matcher(line);
+        if (!m.matches()) { if (!variable) return null; m = KEEPS.matcher(line); if (!m.matches()) return null; }
+        return new int[]{m.end(1), m.end(1) + m.group(2).length()};
     }
 
     // ---- finding one

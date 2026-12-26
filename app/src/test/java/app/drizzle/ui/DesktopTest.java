@@ -203,20 +203,44 @@ public class DesktopTest {
             z.putNextEntry(new java.util.zip.ZipEntry("Family/../../bold.ttf"));
             z.write(fonts[1]);
         }
-        a.install(java.util.List.of(android.net.Uri.fromFile(text)));
+        v.findViewWithTag("fonts").performClick();
+        FontsActivity l = Robolectric.buildActivity(FontsActivity.class, Shadows.shadowOf(a).getNextStartedActivity()).setup().get();
+        android.widget.ListView list = l.findViewById(android.R.id.list);
+        until(() -> list.getAdapter().getCount() > 3);
+        l.install(java.util.List.of(android.net.Uri.fromFile(text)));
         until(() -> "This isn't a font file".equals(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()));
         assertEquals(0, d.ownFonts().size());
-        a.install(java.util.List.of(android.net.Uri.fromFile(one1), android.net.Uri.fromFile(zip)));
+        l.install(java.util.List.of(android.net.Uri.fromFile(one1), android.net.Uri.fromFile(zip)));
         until(() -> d.ownFonts().size() == 2 && String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).startsWith("Installed"));
         assertTrue("the skins started again with it", d.placed.get(0).skin.standIns().isEmpty());
-        v.findViewWithTag("fonts").performClick();
+        until(() -> app.drizzle.engine.Fonts.YOURS.equals(list.getAdapter().getItem(0)));
+        View page = l.getWindow().getDecorView();
+        save(draw(page, 1080, 2400), "fonts");
+        assertEquals("Another Font", ((app.drizzle.engine.Fonts.Named) list.getAdapter().getItem(1)).name);
+        assertEquals("BlinkMacSystemFont", ((app.drizzle.engine.Fonts.Named) list.getAdapter().getItem(2)).name);
+        assertEquals(app.drizzle.engine.Fonts.PHONE, list.getAdapter().getItem(3));
+        // found by a part of the name, looked at, and removed
+        field(page).setText("another");
+        assertEquals(2, list.getAdapter().getCount());
+        list.performItemClick(null, 1, 1);
+        View big = dialog().getWindow().getDecorView();
+        save(draw(big, 960, 1100), "font");
+        assertNotNull(find(big, "FontFace=Another Font"));
+        dialog().getButton(android.content.DialogInterface.BUTTON_NEUTRAL).performClick();
         ShadowLooper.idleMainLooper();
-        View menu = dialog().getWindow().getDecorView();
-        save(draw(menu, 960, 1100), "home-fonts");
-        press(find(menu, d.ownFonts().get(0).getName().replace(".ttf", "")));
         dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         ShadowLooper.idleMainLooper();
         assertEquals(1, d.ownFonts().size());
+        until(() -> list.getAdapter().getCount() == 0);
+        field(page).setText("");
+
+        // from the editor: the one that is there is marked, a tap gives the name back
+        l = Robolectric.buildActivity(FontsActivity.class, new Intent(app, FontsActivity.class).putExtra("pick", "blinkmacsystemfont")).setup().get();
+        android.widget.ListView choose = l.findViewById(android.R.id.list);
+        until(() -> choose.getAdapter().getCount() > 2);
+        choose.performItemClick(null, 1, 1);
+        assertTrue(l.isFinishing());
+        assertEquals("BlinkMacSystemFont", Shadows.shadowOf(l).getResultIntent().getStringExtra("name"));
         for (File f : d.ownFonts()) assertTrue(f.delete());
         d.fontsChanged();
     }
@@ -1291,6 +1315,20 @@ public class DesktopTest {
     }
 
     /** Its page is the app's first one, for the area. */
+    /** Where a chosen font's name goes in a skin's text. */
+    @Test public void fontInTheText() {
+        String s = "[Variables]\nFont=Arial\nFontSize=12\n[A]\nMeter=String\nFontFace = Segoe UI\nInlineSetting2=Face | Old One \n[B]\nFontFace=#Font#\nText=The face=\nFontFace=";
+        String[][] all = {{"Font=A", "Arial"}, {"FontFace = S", "Segoe UI"}, {"Setting2=F", "Old One"}, {"FontFace=#Fo", "Arial"}, {"Size=12", null}, {"[A", null}, {"Text=The", null}};
+        for (String[] x : all) {
+            int[] at = EditActivity.place(s, s.indexOf(x[0]) + x[0].length() - 1);
+            assertEquals(x[0], x[1] == null ? 1 : 0, at[2]);
+            if (x[1] != null) assertEquals(x[1], s.substring(at[0], at[1])); else assertTrue(x[0], at[0] == s.length() || s.charAt(at[0]) == '\n');
+        }
+        int[] at = EditActivity.place(s, s.length());
+        assertTrue(at[2] == 0 && at[0] == s.length() && at[1] == s.length());
+        assertEquals(1, EditActivity.place("", 0)[2]);
+    }
+
     /** Round corners cut the background and the skins, smoothly, and only in widgets with a background. */
     private void cornersOf(Widget w) throws Exception {
         String was = w.background.json().toString();

@@ -265,6 +265,24 @@ public class PcTest {
         for (String n : app.getCacheDir().list()) assertFalse(n, n.startsWith("pc"));
     }
 
+    /** All fonts by name, those of the suite first, and their letters as pictures. */
+    @Test public void fonts() throws Exception {
+        assertEquals(401, ask("fonts?d=0&p=Mine/A/A.ini", null).status);
+        enter();
+        mine();
+        skins("Mine/@Resources/Fonts").mkdirs();
+        try (InputStream in = app.getAssets().open("fonts/selawk.ttf")) { Files.write(skins("Mine/@Resources/Fonts/x.ttf").toPath(), app.drizzle.engine.PackageTest.named(in.readAllBytes(), "My Own Font")); }
+        JSONArray f = ask("fonts?d=0&p=Mine/A/A.ini", null).json().getJSONArray("fonts");
+        assertEquals("My Own Font", f.getJSONObject(0).getString("name"));
+        assertEquals("In this suite", f.getJSONObject(0).getString("where"));
+        assertTrue(f.toString(), f.length() > 1 && f.getJSONObject(1).getString("where").equals("On the phone") && f.getJSONObject(0).getBoolean("latin"));
+        assertFalse(ask("fonts?d=0&p=Drizzle/Clock/Clock.ini", null).json().toString().contains("My Own Font"));
+        JSONArray l = post("letters", new JSONObject().put("d", 0).put("p", "Mine/A/A.ini").put("names", new JSONArray().put("My Own Font").put("No Such Font"))).json().getJSONArray("letters");
+        android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(java.util.Base64.getDecoder().decode(l.getString(0)), 0, java.util.Base64.getDecoder().decode(l.getString(0)).length);
+        assertTrue(b.getWidth() > 100 && b.getHeight() == 72);
+        assertEquals(2, l.length());
+    }
+
     @Test public void droppedFiles() throws Exception {
         enter();
         JSONArray f = post("there", new JSONObject().put("d", 0).put("files", new JSONArray().put("Drizzle/Clock/Clock.ini").put("New/New.ini").put("New/x.exe").put("New/../../x.ini"))).json().getJSONArray("files");

@@ -76,6 +76,27 @@ final class FontFile {
     static boolean isCollection(File file) { try (RandomAccessFile r = new RandomAccessFile(file, "r")) { return r.readInt() == 0x74746366; } catch (IOException e) { return false; } }
     static boolean isCff(File file) { try (RandomAccessFile r = new RandomAccessFile(file, "r")) { return r.readInt() == 0x4F54544F; } catch (IOException e) { return false; } }
 
+    /** Whether a font says that it has the letters A to Z. */
+    static boolean latin(Face f) {
+        try (RandomAccessFile r = new RandomAccessFile(f.file, "r")) {
+            long start = 0;
+            if (r.readInt() == 0x74746366) { r.seek(12 + 4L * f.index); start = r.readInt() & 0xFFFFFFFFL; }
+            r.seek(start + 4);
+            int tables = r.readUnsignedShort();
+            r.skipBytes(6);
+            for (int i = 0; i < tables; i++) {
+                int t = r.readInt();
+                r.readInt();
+                long at = r.readInt() & 0xFFFFFFFFL;
+                r.readInt();
+                if (t != 0x4F532F32) continue;
+                r.seek(at + 42);
+                return (r.readInt() & 1) != 0;
+            }
+        } catch (IOException | RuntimeException e) { /* as if it had them */ }
+        return true;
+    }
+
     /** The fonts in a file; none when it isn't a font file. */
     static List<Face> read(File file) {
         List<Face> out = new ArrayList<>();

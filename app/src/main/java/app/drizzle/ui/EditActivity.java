@@ -2,6 +2,7 @@
 package app.drizzle.ui;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 
@@ -39,7 +40,7 @@ public final class EditActivity extends Activity {
         } catch (IOException e) { Ui.say(this, "Can't open " + file.getName()); finish(); return; }
 
         all = Ui.column(this);
-        LinearLayout bar = Ui.bar(this, file.getName(), "", true, Ui.button(this, "Colors", () -> Ui.choose(this, "RainLexer colors", List.of(SCHEMES), now(), i -> { desk.prefs.edit().putString("scheme", SCHEMES[i]).apply(); paint(); })), Ui.primary(this, "Save", this::save));
+        LinearLayout bar = Ui.bar(this, file.getName(), "", true, Ui.button(this, "Colors", () -> Ui.choose(this, "RainLexer colors", List.of(SCHEMES), now(), i -> { desk.prefs.edit().putString("scheme", SCHEMES[i]).apply(); paint(); })), Ui.button(this, "Font", this::font), Ui.primary(this, "Save", this::save));
         bar.setBackgroundColor(Ui.BACK);
         text = new CodeView(this, lexer);
         text.setText(before = doc.text.replace("\r\n", "\n"));
@@ -66,6 +67,49 @@ public final class EditActivity extends Activity {
         text.scheme(s);
         all.setBackgroundColor(Ui.BACK);
         text.setBackgroundColor(s.back);
+    }
+
+    // ---- fonts
+
+    /** The folder with the fonts of the suite that this file is in, or null. */
+    private String suite() {
+        for (app.drizzle.engine.Files f : desk.folders()) {
+            String r = f.dir.getPath() + File.separator, p = file.getPath();
+            if (!p.startsWith(r) || p.indexOf(File.separatorChar, r.length()) < 0) continue;
+            File d = f.find(app.drizzle.engine.Files.ROOT + p.substring(r.length(), p.indexOf(File.separatorChar, r.length())) + "\\@Resources\\Fonts");
+            return d == null ? null : d.getPath();
+        }
+        return null;
+    }
+
+    /** Where the name goes: start and end in the text, and 1 for a new line below, where the line at the caret names no font. */
+    static int[] place(String s, int caret) {
+        int from = s.lastIndexOf('\n', caret - 1) + 1, to = s.indexOf('\n', caret);
+        if (to < 0) to = s.length();
+        int[] at = app.drizzle.engine.Fonts.named(s.substring(from, to), true);
+        if (at == null) return new int[]{to, to, 1};
+        String name = s.substring(from + at[0], from + at[1]);
+        // FontFace=#Font# gets it where the variable is set, if that is in this file
+        if (name.matches("#[^#]+#")) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?im)^[ \\t]*" + java.util.regex.Pattern.quote(name.substring(1, name.length() - 1)) + "[ \\t]*=[ \\t]*(.*?)[ \\t]*$").matcher(s);
+            if (m.find()) return new int[]{m.start(1), m.end(1), 0};
+        }
+        return new int[]{from + at[0], from + at[1], 0};
+    }
+
+    private void font() {
+        String s = text.getText().toString();
+        int[] at = place(s, Math.max(0, text.getSelectionStart()));
+        startActivityForResult(new Intent(this, FontsActivity.class).putExtra("pick", s.substring(at[0], at[1])).putExtra("suite", suite()), 1);
+    }
+
+    @Override protected void onActivityResult(int what, int result, Intent data) {
+        if (result != RESULT_OK || data == null || text == null) return;
+        String s = text.getText().toString(), name = data.getStringExtra("name");
+        int[] at = place(s, Math.max(0, text.getSelectionStart()));
+        String put = at[2] == 0 ? name : (at[0] == 0 || s.charAt(at[0] - 1) == '\n' ? "" : "\n") + "FontFace=" + name;
+        text.getText().replace(at[0], at[1], put);
+        text.setSelection(at[0] + put.length());
     }
 
     private void save() {

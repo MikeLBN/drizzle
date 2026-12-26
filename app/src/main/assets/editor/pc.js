@@ -110,11 +110,11 @@ class Pane {
   constructor() {
     const x = $('pane').content.cloneNode(true).firstElementChild, q = n => x.querySelector('.' + n);
     this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null;
-    for (const n of ['name', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text']) this[n + (n === 'save' || n === 'close' ? 'Button' : '')] = q(n);
+    for (const n of ['name', 'font', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text']) this[n + (n === 'save' || n === 'close' || n === 'font' ? 'Button' : '')] = q(n);
     this.text.addEventListener('scroll', () => this.move());
     this.text.addEventListener('input', () => { this.show(); this.sync(); });
     this.text.addEventListener('focus', () => this.enter());
-    this.saveButton.onclick = () => this.save(); this.closeButton.onclick = () => this.close();
+    this.fontButton.onclick = () => this.font(); this.saveButton.onclick = () => this.save(); this.closeButton.onclick = () => this.close();
     $('panes').append(x); panes.push(this); if (!active) active = this;
     this.sync(); this.look(); sides();
   }
@@ -138,7 +138,7 @@ class Pane {
   changed() { return !!this.file && this.text.value !== this.saved; }
   sync() {
     const c = this.changed();
-    this.saveButton.disabled = !c; this.box.classList.toggle('changed', c);
+    this.fontButton.disabled = !this.file; this.saveButton.disabled = !c; this.box.classList.toggle('changed', c);
     document.title = (panes.some(p => p.changed()) ? '• ' : '') + (active && active.file ? last(active.file.p) : 'Drizzle');
   }
   /** What the skin includes, or which skins include the file. Each opens next to it. */
@@ -161,6 +161,25 @@ class Pane {
       if (e.status === 409) { if (confirm(last(f.p) + ' was changed on the phone. Save yours over it?')) return this.save(true); } else problem(e);
     }
     this.busy = false; this.sync(); picture();
+  }
+
+  /** Puts a font's name where the caret is: in place of the one in this line, or as a new line below. */
+  async font() {
+    const t = this.text, s = t.value, caret = t.selectionStart, from = s.lastIndexOf('\n', caret - 1) + 1;
+    let to = s.indexOf('\n', caret); if (to < 0) to = s.length;
+    const line = s.slice(from, to), m = /^(\s*(?:FontFace\d*\s*=|InlineSetting\d*\s*=\s*Face\s*\|)\s*)(.*?)\s*$/i.exec(line) || /^(\s*(?!Font(?:Size|Color|Weight|Effect)|LocalFont)[^=;[\]]*(?:font|face)[^=;]*=\s*)((?!\d)[^[(]*?)\s*$/i.exec(line);
+    let a = to, b = to, now = '', put = (from === to ? '' : '\n') + 'FontFace=';
+    if (m) {
+      a = from + m[1].length; now = m[2]; b = a + now.length; put = '';
+      // FontFace=#Font# gets it where the variable is set, if that is in this file
+      const v = /^#([^#]+)#$/.exec(now), w = v && new RegExp('^[ \\t]*' + v[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[ \\t]*=[ \\t]*(.*?)[ \\t]*$', 'im').exec(s);
+      if (w) { now = w[1]; b = w.index + w[0].trimEnd().length; a = b - now.length; }
+    }
+    const name = await chooseFont(this.file, now);
+    if (!name || t.value !== s) return;
+    t.focus(); t.setSelectionRange(a, b);
+    // this way Ctrl+Z takes it back
+    if (!document.execCommand('insertText', false, put + name)) { t.setRangeText(put + name, a, b, 'end'); t.dispatchEvent(new Event('input')); }
   }
 
   // the text and its colors: the phone colors each line, and equal lines only once
@@ -221,6 +240,48 @@ $('fresh').onclick = async () => {
   if (!p) return;
   try { const f = { d: here() ? here().d : 0, p: p.trim().replace(/\\/g, '/') }; await call('new', f); await again(); await pick(f, active); } catch (e) { problem(e); }
 };
+
+// ---- fonts: the phone draws their names, as this PC doesn't have them
+
+const letters = new Map();
+async function chooseFont(f, now) {
+  let all, name = null;
+  try { all = (await call('fonts?' + where(f))).fonts; } catch (e) { problem(e); return null; }
+  await ask('Choose a font', x => {
+    const find = make('input'), list = make('div', '', 'fonts'), rows = [], need = new Set();
+    find.placeholder = 'Find a font'; find.setAttribute('aria-label', 'Find a font'); x.classList.add('tall'); x.append(find, list);
+    let last = '', busy = false;
+    const key = n => f.d + '/' + suite(f.p) + '/' + n;
+    const draw = async () => {
+      if (busy) return;
+      busy = true;
+      while (need.size) {
+        const some = [...need].slice(0, 12); some.forEach(r => need.delete(r));
+        try { const o = await call('letters', { d: f.d, p: f.p, names: some.map(r => r.font.name) }); some.forEach((r, i) => { letters.set(key(r.font.name), o.letters[i]); show(r); }); } catch (e) { break; }
+      }
+      busy = false;
+    };
+    const show = r => { const l = letters.get(key(r.font.name)); if (l) { const i = make('img'); i.alt = ''; i.src = 'data:image/png;base64,' + l; r.firstChild.replaceWith(i); } };
+    const seen = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { seen.unobserve(e.target); if (letters.has(key(e.target.font.name))) show(e.target); else if (e.target.font.latin) need.add(e.target); } draw(); }, { root: list, rootMargin: '200px' });
+    for (const o of all) {
+      if (o.where !== last) { const h = make('h3', last = o.where); h.where = o.where; list.append(h); }
+      const r = make('button', '', o.name.toLowerCase() === now.toLowerCase() ? 'now' : ''); r.type = 'button'; r.font = o;
+      r.append(make('b', o.latin ? '' : o.name), make('small', o.name + (o.latin ? '' : ', has no Latin letters')));
+      r.onclick = () => { name = o.name; x.closest('dialog').close('yes'); };
+      rows.push(r); list.append(r); seen.observe(r);
+    }
+    const none = make('p', 'No font has this in its name', 'soft'); none.hidden = true; list.append(none);
+    find.oninput = () => {
+      const w = find.value.trim().toLowerCase(), left = new Set();
+      for (const r of rows) { r.hidden = !r.font.name.toLowerCase().includes(w); if (!r.hidden) left.add(r.font.where); }
+      for (const h of list.querySelectorAll('h3')) h.hidden = !left.has(h.where);
+      none.hidden = left.size > 0;
+    };
+    find.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const r = rows.find(r => !r.hidden); if (r) r.click(); } };
+    setTimeout(() => { const r = list.querySelector('.now'); if (r) r.scrollIntoView({ block: 'center' }); find.focus(); });
+  });
+  return name;
+}
 
 // ---- skins to the PC
 

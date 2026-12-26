@@ -241,11 +241,13 @@ final class PcServer {
         if (!post) switch (path) {
             case "/list": return list();
             case "/file": { File f = file(q.get("d"), q.get("p"), true); return new JSONObject().put("text", Ini.decode(Ini.bytes(f)).text.replace("\r\n", "\n")).put("stamp", f.lastModified()); }
+            case "/fonts": return fonts(files(q.get("d")), q.get("p"));
             case "/users": return new JSONObject().put("files", new JSONArray(users(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"))));
             case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"));
         } else switch (path) {
             case "/colors": return colors(new JSONObject(new String(body, StandardCharsets.UTF_8)).getJSONArray("lines"));
             case "/save": return save(new JSONObject(new String(body, StandardCharsets.UTF_8)));
+            case "/letters": return letters(new JSONObject(new String(body, StandardCharsets.UTF_8)));
             case "/install": return install(new JSONObject(new String(body, StandardCharsets.UTF_8)));
             case "/there": return there(new JSONObject(new String(body, StandardCharsets.UTF_8)));
             case "/refresh": refresh(); return new JSONObject();
@@ -383,6 +385,49 @@ final class PcServer {
             if (Skin.includes(still, in, s.substring(0, cut).replace('/', '\\'), s.substring(cut + 1)).stream().anyMatch(i -> i.getPath().equalsIgnoreCase(f.getPath()))) found.add(s);
         }
         return found;
+    }
+
+    // ---- fonts, whose letters the phone draws, because the PC doesn't have them
+
+    private static File fontsOf(Files in, String p) throws Refused {
+        if (p == null || p.indexOf('/') <= 0 || p.startsWith(".")) throw new Refused(400, "Which file?");
+        return in.find(Files.ROOT + p.substring(0, p.indexOf('/')) + "\\@Resources\\Fonts");
+    }
+
+    private JSONObject fonts(Files in, String p) throws JSONException, Refused {
+        JSONArray all = new JSONArray();
+        for (app.drizzle.engine.Fonts.Named f : desk.fonts().list(fontsOf(in, p), desk.ownFontsDir())) all.put(new JSONObject().put("name", f.name).put("where", f.where).put("latin", f.latin));
+        return new JSONObject().put("fonts", all);
+    }
+
+    private JSONObject letters(JSONObject o) throws IOException, JSONException, Refused {
+        JSONArray names = o.getJSONArray("names"), out = new JSONArray();
+        app.drizzle.engine.Fonts all = desk.fonts();
+        File suite = fontsOf(files(o.optString("d")), o.optString("p"));
+        for (int i = 0; i < names.length() && i < 40; i++) {
+            String n = names.getString(i);
+            Bitmap b = onMain(() -> {
+                android.graphics.Paint t = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.SUBPIXEL_TEXT_FLAG);
+                t.setTypeface(all.face(suite, n));
+                t.setTextSize(44);
+                t.setColor(0xFFE9EDF3);
+                android.graphics.Rect r = new android.graphics.Rect();
+                t.getTextBounds(n, 0, n.length(), r);
+                Bitmap x = Bitmap.createBitmap(Math.max(1, Math.min(1000, r.right + 4)), 72, Bitmap.Config.ARGB_8888);
+                // letters that reach far up or down stay in the picture
+                float k = Math.min(1, 68f / Math.max(1, r.height())), y = 50;
+                if (r.top + y < 2) y = 2 - r.top * k; else if (r.bottom + y > 70) y = 70 - r.bottom * k;
+                Canvas c = new Canvas(x);
+                c.translate(2, y);
+                c.scale(k, k);
+                c.drawText(n, 0, 0, t);
+                return x;
+            });
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, png);
+            out.put(Base64.getEncoder().encodeToString(png.toByteArray()));
+        }
+        return new JSONObject().put("letters", out);
     }
 
     private JSONObject list() throws IOException, JSONException {

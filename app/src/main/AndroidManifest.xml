@@ -144,6 +144,12 @@
             android:theme="@style/App" />
 
         <activity
+            android:name=".ui.FontsActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+            android:exported="false"
+            android:theme="@style/App" />
+
+        <activity
             android:name=".ui.EditActivity"
             android:exported="false"
             android:theme="@style/App"

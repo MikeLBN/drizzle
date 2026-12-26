@@ -1022,7 +1022,7 @@ public class Desktop implements Host {
 
     // ---- the fonts the user installed for all skins
 
-    private File ownFontsDir() { return new File(c.getFilesDir(), "Fonts"); }
+    File ownFontsDir() { return new File(c.getFilesDir(), "Fonts"); }
     List<File> ownFonts() {
         File[] l = ownFontsDir().listFiles(f -> f.isFile() && f.getName().matches("(?i).*\\.(ttf|otf|ttc)"));
         if (l == null) return new ArrayList<>();
