@@ -1284,6 +1284,12 @@ public class Desktop implements Host {
         if (!Settings.canDrawOverlays(c)) log.notice(s.config + "\\" + s.file, "If no window opens from the wallpaper, allow it in Settings: Live wallpaper, Open apps from it");
     }
 
+    /** Lets the user choose an app, whose package then stands in the skin's file. */
+    void pickApp(Skin s, String variable) {
+        root.questions.put(++root.question, new Object[]{null, (java.util.function.Consumer<String>) id -> s.run("[!WriteKeyValue Variables \"" + variable + "\" \"" + id + "\"][!Refresh]", null), s.config});
+        open(new Intent(c, PickAppActivity.class).putExtra("question", root.question).addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
+    }
+
     private final Runnable keepPlaces = this::save;
     @Override public void move(Skin s, int x, int y) {
         Placed p = of(s);
@@ -1351,7 +1357,7 @@ public class Desktop implements Host {
     }
     /** What loaded skins show that Android doesn't let them, with the skin's name. */
     final java.util.Map<String, String> wants = new java.util.LinkedHashMap<>();
-    @Override public void android(Skin s, String section, List<String> words) { main.post(() -> Actions.run(this, s.config + "\\" + s.file + (section == null ? "" : " - [" + section + "]"), words)); }
+    @Override public void android(Skin s, String section, List<String> words) { main.post(() -> Actions.run(this, s, s.config + "\\" + s.file + (section == null ? "" : " - [" + section + "]"), words)); }
     /** When a skin was tapped last. */
     long tapped = -60000;
     @Override public void asks(Skin s, String what) {

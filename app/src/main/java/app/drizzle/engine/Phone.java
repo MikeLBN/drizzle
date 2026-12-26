@@ -74,7 +74,7 @@ public interface Phone {
     java.io.File folder(String windowsPath);
     /** What SysInfo asks about the network and the system: a Double, a String, or null when Android doesn't tell. */
     Object about(String type);
-    /** What Plugin=Android shows for an AndroidType in small letters, or null when the phone doesn't tell, or may not. */
+    /** What Plugin=Android shows for an AndroidType in small letters, "appname:" and "appicon:" with the app after it, or null when the phone doesn't tell, or may not. */
     default Fact fact(String type) { return null; }
     /** A number, and the text for it where that says more. */
     final class Fact {

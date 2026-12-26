@@ -23,6 +23,8 @@ final class AudioLevel extends Measure {
     private int rate = 48000;
     private long last;
     private Boolean playing;
+    /** Whether the phone lets the sound be heard. */
+    private boolean there;
 
     AudioLevel(Skin s, String n) { super(s, n); }
 
@@ -82,6 +84,7 @@ final class AudioLevel extends Measure {
         last = now;
         Phone.Sound s = input ? null : skin.phone().sound();
         boolean on = s != null && s.playing;
+        there = s != null;
         if (playing == null ? on : playing != on) skin.run(on ? onStart : onEnd, null);
         playing = on;
         float[] w = s == null ? new float[0] : s.wave;
@@ -156,7 +159,7 @@ final class AudioLevel extends Measure {
             case "band": value = band < p.levels.length ? p.level(p.levels[band]) : 0; break;
             case "fftfreq": value = p.size == 0 ? 0 : Math.floor((double) bin * p.rate / p.size); break;
             case "bandfreq": value = band < p.edges.length ? p.edges[band] : 0; break;
-            case "devicestatus": value = p.input ? 0 : 1; break;
+            case "devicestatus": value = p.there ? 1 : 0; break;
             default: value = 0;
         }
     }

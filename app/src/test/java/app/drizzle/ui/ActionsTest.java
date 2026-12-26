@@ -158,4 +158,76 @@ public class ActionsTest {
         Skin.look(d, d.folders().get(0), "Do\\It", "it.ini");
         assertNull(next());
     }
+
+    /** An app with an icon on the home screen. */
+    private void install(String id, String name) {
+        org.robolectric.shadows.ShadowPackageManager m = Shadows.shadowOf(app.getPackageManager());
+        android.content.pm.PackageInfo i = new android.content.pm.PackageInfo();
+        i.packageName = id;
+        i.applicationInfo = new android.content.pm.ApplicationInfo();
+        i.applicationInfo.packageName = id;
+        i.applicationInfo.name = name;
+        i.applicationInfo.nonLocalizedLabel = name;
+        m.installPackage(i);
+        android.content.ComponentName c = new android.content.ComponentName(id, id + ".Main");
+        m.addActivityIfNotPresent(c);
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_MAIN);
+        f.addCategory(Intent.CATEGORY_LAUNCHER);
+        try { m.addIntentFilterForActivity(c, f); } catch (android.content.pm.PackageManager.NameNotFoundException e) { throw new AssertionError(e); }
+    }
+    private void can(String id, String action, String category, String scheme) throws Exception {
+        android.content.IntentFilter f = new android.content.IntentFilter(action);
+        f.addCategory(category);
+        f.addCategory(Intent.CATEGORY_DEFAULT);
+        if (scheme != null) f.addDataScheme(scheme);
+        Shadows.shadowOf(app.getPackageManager()).addIntentFilterForActivity(new android.content.ComponentName(id, id + ".Main"), f);
+    }
+
+    @Test public void appsOnThePhone() throws Exception {
+        install("org.example.fox", "Fire Fox");
+        install("org.example.tunes", "Tunes");
+        install("org.example.notes", "Notes");
+        can("org.example.fox", Intent.ACTION_VIEW, Intent.CATEGORY_BROWSABLE, "https");
+        can("org.example.tunes", Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC, null);
+        skin("[Name]\nMeasure=Plugin\nPlugin=Android\nAndroidType=AppName\nApp=#One#\n[Icon]\nMeasure=Plugin\nPlugin=Android\nAndroidType=AppIcon\nApp=#One#\n[TName]\nMeter=String\nMeasureName=Name\n[TIcon]\nMeter=String\nMeasureName=Icon\n[Variables]\nOne=Browser\n");
+        for (String[] w : new String[][]{{"App Browser", "org.example.fox"}, {"App Music", "org.example.tunes"}, {"App Notes", "org.example.notes"}, {"App org.example.notes", "org.example.notes"}, {"App \"fire fox\"", "org.example.fox"}}) {
+            run(w[0]);
+            Intent i = next();
+            assertNotNull(w[0] + ": " + last(), i);
+            assertEquals(w[0], w[1], i.getComponent().getPackageName());
+        }
+        assertEquals("Fire Fox", p.skin.shown("TName"));
+        File icon = new File(p.skin.shown("TIcon"));
+        assertTrue(icon.getPath(), icon.length() > 0 && icon.getName().startsWith("org.example.fox-"));
+
+        // the user picks another one
+        run("PickApp One");
+        Intent i = next();
+        try (org.robolectric.android.controller.ActivityController<PickAppActivity> w = org.robolectric.Robolectric.buildActivity(PickAppActivity.class, i).setup()) {
+            android.app.AlertDialog box = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            android.widget.ListView l = box.findViewById(android.R.id.list);
+            assertEquals("none, and the three by name", 4, l.getAdapter().getCount());
+            android.widget.LinearLayout row = (android.widget.LinearLayout) l.getAdapter().getView(2, null, l);
+            assertEquals("Notes", ((android.widget.TextView) row.getChildAt(1)).getText().toString());
+            l.performItemClick(row, 2, 2);
+            ShadowLooper.idleMainLooper();
+            assertTrue(w.get().isFinishing());
+        }
+        assertTrue(new String(Files.readAllBytes(new File(d.skinsDir(), "Do/It/it.ini").toPath())).contains("One=org.example.notes"));
+        assertEquals("Notes", p.skin.shown("TName"));
+        run("PickApp \"a b\"");
+        assertNull(next());
+
+        // who taps hears why nothing happens
+        run("App Nothing");
+        assertNull(org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        d.tapped = android.os.SystemClock.uptimeMillis();
+        run("App Nothing");
+        assertEquals("There is no app Nothing", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+
+        run("Timer 3:30 Egg");
+        assertEquals(210, next().getIntExtra(android.provider.AlarmClock.EXTRA_LENGTH, 0));
+        run("Settings Drizzle");
+        assertEquals(SettingsActivity.class.getName(), next().getComponent().getClassName());
+    }
 }

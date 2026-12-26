@@ -134,5 +134,6 @@ class Desk implements Host {
     @Override public void refreshAll() { ran.add("refresh all"); }
     @Override public void play(File f, boolean loop) { ran.add(f == null ? "silence" : (loop ? "loop " : "play ") + f.getName()); }
     @Override public void asksMusic(Skin s) { ran.add("asks music"); }
+    @Override public void android(Skin s, String section, List<String> words) { ran.add("!Android " + String.join(" ", words)); }
     @Override public void asks(Skin s, String what) { ran.add("asks " + what); }
 }

@@ -145,6 +145,31 @@ The skin **Phone** in the suite Drizzle uses it. In the list of skins, open its 
 | `Language` |  | English |
 | `Country` |  | Poland |
 
+## Apps
+
+| AndroidType | | Like |
+|---|---|---|
+| `AppName` | The name of the app in `App`. The number is 1 when the phone has it, and without it the text is empty | YouTube |
+| `AppIcon` | Its icon, as a picture for an Image meter with `MeasureName` | |
+
+`App` takes a package, a name, or what the app is for: `Phone`, `Messages`, `Browser`, `Camera`, `Mail`, `Maps`, `Calendar`, `Music`, `Gallery`, `Clock`, `Calculator` or `Settings`. That is the app you use for it, so a skin works on any phone:
+
+```ini
+[MeasureIcon]
+Measure=Plugin
+Plugin=Android
+AndroidType=AppIcon
+App=Browser
+UpdateDivider=60
+
+[Icon]
+Meter=Image
+MeasureName=MeasureIcon
+W=50
+H=50
+LeftMouseUpAction=[!Android App Browser]
+```
+
 The time of the alarm in a format of your own:
 
 ```ini
@@ -187,11 +212,12 @@ The same words can go to a measure with `Plugin=Android`: `[!CommandMeasure Meas
 | `Vibrate` | Milliseconds, 50 if there is no number |  |
 | `Message` | Shows a text for a moment: `[!Android Message "Tea is ready"]` |  |
 | `Speak` | Says a text. Without one, it stops |  |
-| `App` | Opens an app by its name or package: `[!Android App "YouTube Music"]` |  |
-| `Settings` | Opens Android's settings, or a page: `Wifi`, `Internet`, `Bluetooth`, `Mobile`, `DataUsage`, `Hotspot`, `Vpn`, `Nfc`, `Location`, `AirplaneMode`, `Sound`, `Volume`, `DoNotDisturb`, `Display`, `DarkMode`, `NightLight`, `Battery`, `Storage`, `Apps`, `Date`, `Language`, `Keyboard`, `Accessibility`, `Security`, `Accounts`, `Cast`, `Screensaver`, `Developer`, `About` |  |
+| `App` | Opens an app by its name, its package or what it is for, as in `App=`: `[!Android App "YouTube Music"]` |  |
+| `PickApp` | Shows the phone's apps. The one you pick is written into a variable of the skin: `[!Android PickApp App1]` |  |
+| `Settings` | Opens Android's settings, or a page: `Wifi`, `Internet`, `Bluetooth`, `Mobile`, `DataUsage`, `Hotspot`, `Vpn`, `Nfc`, `Location`, `AirplaneMode`, `Sound`, `Volume`, `DoNotDisturb`, `Display`, `DarkMode`, `NightLight`, `Battery`, `Storage`, `Apps`, `Date`, `Language`, `Keyboard`, `Accessibility`, `Security`, `Accounts`, `Cast`, `Screensaver`, `Developer`, `About`. `Drizzle` opens Drizzle's own |  |
 | `Wifi`, `Bluetooth`, `Internet`, `Nfc`, `Location`, `AirplaneMode`, `Hotspot`, `PowerSave`, `DarkMode`, `Vpn` | Opens the switch for it. Android lets only the user turn these on and off |  |
 | `Alarm` | Sets one: `[!Android Alarm 7:30 "Get up"]`. Without a time, it shows the alarms |  |
-| `Timer` | Seconds and a name: `[!Android Timer 300 Tea]`. Without, it shows the timers |  |
+| `Timer` | Seconds or minutes, and a name: `[!Android Timer 300 Tea]`, `[!Android Timer 5:00 Tea]`. Without, it shows the timers |  |
 | `Camera` | Opens it. `Video` for videos |  |
 | `Dial` | Opens the phone with a number in it, without calling |  |
 | `Sms` | Opens a message to a number, with a text if there is one, without sending |  |
@@ -199,7 +225,7 @@ The same words can go to a measure with `Plugin=Android`: `[!CommandMeasure Meas
 | `Share` | Hands a text to an app you pick |  |
 | `Assistant`, `Home` | The assistant, or the home screen |  |
 
-The last column is what Android has to allow first. A tap on something that needs it opens the right page, and the log says what is missing or what a phone refused. From the home screen, whatever opens another app wants **Settings > Live wallpaper > Open apps from it**.
+The last column is what Android has to allow first. A tap on something that needs it opens the right page, and the log says what is missing or what a phone refused. When a tap can't work, like the flashlight on a phone without one, a short message says why. From the home screen, whatever opens another app wants **Settings > Live wallpaper > Open apps from it**.
 
 ## Battery use
 
@@ -220,4 +246,4 @@ IfTrueAction=[!ShowMeterGroup Phone]
 
 ## What isn't there
 
-Your place, calendar, messages, calls, contacts, notifications and the apps you use. A skin can send what it knows to the web, so these stay out.
+Your place, calendar, messages, calls, contacts, notifications and the apps you use. A skin can send what it knows to the web, so these stay out. A skin can ask for one app by name, not for a list of them: only you see that, in `PickApp`.

@@ -25,7 +25,7 @@ import java.util.Map;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 34)
 public class WholeSkinsTest {
-    private static final String[] ALL = {"Clock", "Weather", "Music", "System", "Network", "Note", "Phone"};
+    private static final String[] ALL = {"Clock", "Weather", "Music", "System", "Network", "Note", "Phone", "Controls", "Levels", "Alarm", "Apps", "Battery", "Steps", "Compass", "Spectrum"};
 
     static void copy(File from, File to) throws java.io.IOException {
         if (from.isDirectory()) { to.mkdirs(); for (File f : from.listFiles()) copy(f, new File(to, f.getName())); }
@@ -171,6 +171,168 @@ public class WholeSkinsTest {
         assertEquals("Do not disturb", s.shown("Sound"));
         assertEquals("Discharging", s.shown("Charge"));
         assertEquals("None", s.shown("Alarm"));
+    }
+
+    private static void fact(Desk d, String t, double n, String s) { d.phone.facts.put(t, new Phone.Fact(n, s)); }
+    private static void show(Desk d, Skin s, String name) throws Exception { d.settle(1000); for (int i = 0; i < 61; i++) s.update(); d.settle(1000); Desk.save(Desk.picture(s, 3, 0xFF33406F), name); assertEquals(name, "", String.join("\n", s.messages())); }
+    /** Taps, and tells what the phone was to do. */
+    private static String tap(Desk d, Skin s, int x, int y) { d.ran.clear(); s.tap(x, y); d.settle(1000); return String.join("; ", d.ran); }
+
+    @Test public void controls() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Controls");
+        show(d, s, "controls-unknown");
+        String[] t = {"flashlight", "donotdisturb", "autorotate", "wifion", "bluetoothon", "locationon", "powersave"};
+        for (String x : t) fact(d, x, 0, "Off");
+        fact(d, "ringer", 2, "Ring");
+        show(d, s, "controls-off");
+        assertEquals("Ring", s.shown("RingerName"));
+        assertEquals("!Android Flashlight Toggle", tap(d, s, 60, 40));
+        assertEquals("!Android Ringer Toggle", tap(d, s, 140, 75));
+        assertEquals("!Android DoNotDisturb Toggle", tap(d, s, 220, 40));
+        assertEquals("!Android AutoRotate Toggle", tap(d, s, 300, 40));
+        assertEquals("!Android Wifi", tap(d, s, 60, 130));
+        assertEquals("!Android PowerSave", tap(d, s, 300, 130));
+        for (String x : t) fact(d, x, 1, "On");
+        fact(d, "ringer", 1, "Vibrate");
+        show(d, s, "controls-on");
+        assertEquals("Vibrate", s.shown("RingerName"));
+    }
+
+    @Test public void levels() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Levels");
+        show(d, s, "levels-unknown");
+        assertEquals("\u2013%", s.shown("MediaPercent"));
+        fact(d, "volumemedia", 60, null);
+        fact(d, "volumering", 100, null);
+        fact(d, "volumealarm", 0, null);
+        show(d, s, "levels");
+        assertEquals("60%", s.shown("MediaPercent"));
+        assertEquals("45%", s.shown("BrightPercent"));
+        assertEquals("!Android VolumeMedia 50", tap(d, s, 200, 33));
+        assertEquals("!Android Brightness 0", tap(d, s, 110, 150));
+        assertTrue(tap(d, s, 289, 150).matches("!Android Brightness (99|100)"));
+    }
+
+    @Test public void alarm() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Alarm");
+        fact(d, "nextalarm", 0, "");
+        fact(d, "nextalarmin", 0, "");
+        show(d, s, "alarm-none");
+        assertEquals("No alarm", s.shown("Alarm"));
+        fact(d, "nextalarm", 13443000000.0, "Mon 07:30");
+        fact(d, "nextalarmin", 8 * 3600 + 5 * 60, "8:05");
+        show(d, s, "alarm");
+        assertEquals("Mon 07:30", s.shown("Alarm"));
+        assertEquals("in 8 h 5 min", s.shown("In"));
+        fact(d, "nextalarmin", 300, "0:05");
+        show(d, s, "alarm");
+        assertEquals("in 5 min", s.shown("In"));
+        assertEquals("!Android Alarm", tap(d, s, 100, 50));
+        assertEquals("!Android Timer 3:00 3 min", tap(d, s, 50, 135));
+        assertEquals("!Android Timer 25:00 25 min", tap(d, s, 300, 120));
+    }
+
+    @Test public void apps() throws Exception {
+        Desk d = drizzle();
+        String[] all = {"Phone", "Messages", "Browser", "Camera", "Mail", "Maps", "Calendar"};
+        for (String a : all) {
+            Bitmap b = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+            android.graphics.Paint p = new android.graphics.Paint(1);
+            p.setColor(0xFF000000 | a.hashCode() | 0x404040);
+            new Canvas(b).drawCircle(96, 96, 96, p);
+            File f = new File(d.files.dir, a + ".png");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+            fact(d, "appname:" + a, 1, a);
+            fact(d, "appicon:" + a, 1, f.getPath());
+        }
+        fact(d, "appname:Music", 0, "");
+        fact(d, "appicon:Music", 0, "");
+        Skin s = open(d, "Apps");
+        show(d, s, "apps");
+        assertTrue(shows(s, "Plus8") && !shows(s, "Plus1"));
+        assertEquals("Add", s.shown("Name8"));
+        assertEquals("!Android App Phone", tap(d, s, 60, 40));
+        assertEquals("!Android App Calendar", tap(d, s, 220, 130));
+        assertEquals("!Android PickApp App8", tap(d, s, 300, 130));
+        assertEquals(8, s.menu().size());
+        d.ran.clear();
+        s.run(s.menu().get(2)[1], null);
+        assertEquals("[!Android PickApp App3]", d.ran.toString());
+    }
+
+    @Test public void battery() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Battery");
+        show(d, s, "battery-unknown");
+        assertEquals("Not known", s.shown("Time"));
+        fact(d, "batterystatus", 0, "Discharging");
+        fact(d, "timetofull", 0, "");
+        fact(d, "timetoempty", 66000, "18:20");
+        fact(d, "batterytemperature", 28.44, null);
+        fact(d, "batteryhealth", 1, "Good");
+        for (int i = 0; i < 320; i++) { fact(d, "batterypower", -1.2 - Math.sin(i / 20.0) * 0.6 - (i % 60 < 8 ? 2 : 0), null); s.update(); }
+        fact(d, "batterypower", -1.3, null);
+        show(d, s, "battery");
+        assertEquals("18:20 h left", s.shown("Time"));
+        assertEquals("-1.3 W", s.shown("Power"));
+        fact(d, "batterystatus", 2, "Charging");
+        fact(d, "timetofull", 4500, "1:15");
+        fact(d, "timetoempty", 0, "");
+        fact(d, "batterypower", 14.2, null);
+        show(d, s, "battery-charging");
+        assertEquals("1:15 h to full", s.shown("Time"));
+        assertEquals("!Android Settings Battery", tap(d, s, 100, 100));
+    }
+
+    @Test public void steps() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Steps");
+        show(d, s, "steps-off");
+        assertTrue(shows(s, "Ask") && !shows(s, "Steps"));
+        assertEquals("!Android Settings Drizzle", tap(d, s, 200, 60));
+        fact(d, "stepstoday", 5120, null);
+        show(d, s, "steps");
+        assertTrue(!shows(s, "Ask") && shows(s, "Steps"));
+        assertEquals("5120", s.shown("Steps"));
+        assertEquals("64%", s.shown("Share"));
+        assertEquals("about 3.8 km", s.shown("Distance"));
+        assertEquals("", tap(d, s, 200, 60));
+        s.run(s.menu().get(3)[1], null);
+        assertTrue(file(d, "Steps/Steps.ini").contains("\nGoal=12000\r\n") || file(d, "Steps/Steps.ini").contains("\nGoal=12000\n"));
+    }
+
+    @Test public void compass() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Compass");
+        show(d, s, "compass-unknown");
+        fact(d, "compass", 225, "SW");
+        fact(d, "tiltx", -12, null);
+        fact(d, "tilty", 20, null);
+        show(d, s, "compass");
+        assertEquals("SW", s.shown("Direction"));
+        assertEquals("225\u00B0", s.shown("Degrees"));
+        assertEquals("Tilt 23\u00B0", s.shown("Tilt"));
+        fact(d, "compass", 0, "N");
+        fact(d, "tiltx", 0.4, null);
+        fact(d, "tilty", 0.2, null);
+        show(d, s, "compass-flat");
+    }
+
+    @Test public void spectrum() throws Exception {
+        Desk d = drizzle();
+        Skin s = open(d, "Spectrum");
+        show(d, s, "spectrum-off");
+        assertTrue(shows(s, "AskText"));
+        assertEquals("!Android Settings Drizzle", tap(d, s, 200, 60));
+        float[] w = new float[1024];
+        for (int i = 0; i < w.length; i++) for (int k = 1; k < 40; k++) w[i] += (float) (Math.sin(2 * Math.PI * 60 * k * k * i / 44100 + k) / (k + 3) * 0.7);
+        d.phone.sound = new Phone.Sound(w, 44100, true);
+        show(d, s, "spectrum");
+        assertTrue(!shows(s, "AskText"));
+        assertEquals("", tap(d, s, 200, 60));
     }
 
     @Test public void musicOnAndOff() throws Exception {

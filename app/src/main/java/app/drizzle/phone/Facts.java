@@ -79,6 +79,7 @@ final class Facts {
     /** Null when this phone doesn't tell, or may not. */
     Fact get(String type) {
         try {
+            if (type.startsWith("appname:") || type.startsWith("appicon:")) return Apps.fact(c, type.startsWith("appicon:"), type.substring(8));
             if (type.startsWith("battery") || type.startsWith("timeto") || type.equals("powersave")) return battery(type);
             if (type.startsWith("volume") || type.equals("ringer") || type.equals("headphones") || type.equals("microphonemuted")) return sound(type);
             if (type.startsWith("mobile") || type.equals("operator") || type.equals("roaming")) return mobile(type);

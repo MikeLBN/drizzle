@@ -44,13 +44,20 @@ final class Actions {
 
     static final class Wrong extends RuntimeException { Wrong(String s) { super(s); } }
 
-    static void run(Desktop d, String from, List<String> words) {
+    static void run(Desktop d, app.drizzle.engine.Skin skin, String from, List<String> words) {
         if (words.isEmpty() || words.get(0).trim().isEmpty()) { d.log.error(from, "!Android: It needs to know what to do, like Flashlight"); return; }
         String what = words.get(0).trim().toLowerCase(Locale.ROOT), arg = words.size() > 1 ? words.get(1).trim() : "", more = words.size() > 2 ? words.get(2) : "";
         try {
-            if (!does(d, from, what, arg, more)) d.log.error(from, "!Android: Unknown: " + words.get(0));
+            if (what.equals("pickapp")) {
+                if (!arg.matches("\\w+")) throw new Wrong("It needs the name of a variable");
+                d.pickApp(skin, arg);
+            } else if (!does(d, from, what, arg, more)) d.log.error(from, "!Android: Unknown: " + words.get(0));
             else d.log.debug(from, "!Android " + String.join(" ", words));
-        } catch (Wrong e) { d.log.error(from, "!Android " + words.get(0) + ": " + e.getMessage()); }
+        } catch (Wrong e) {
+            d.log.error(from, "!Android " + words.get(0) + ": " + e.getMessage());
+            // who tapped wants to know why nothing happens
+            if (SystemClock.uptimeMillis() - d.root.tapped < 3000) MessageActivity.show(d, e.getMessage());
+        }
         catch (CameraAccessException | RuntimeException e) { d.log.warning(from, "!Android " + words.get(0) + ": The phone refused: " + e.getMessage()); }
     }
 
@@ -120,6 +127,7 @@ final class Actions {
             case "settings": {
                 String k = arg.toLowerCase(Locale.ROOT).replaceAll("[ _-]", "");
                 if (k.isEmpty()) { page(d, Settings.ACTION_SETTINGS); return true; }
+                if (k.equals("drizzle")) { d.open(new Intent(d.c, SettingsActivity.class)); return true; }
                 if (!PAGES.containsKey(k)) throw new Wrong("There is no page " + arg);
                 page(d, PAGES.get(k));
                 return true;
@@ -130,10 +138,9 @@ final class Actions {
                 return true;
             case "app": {
                 if (arg.isEmpty()) throw new Wrong("It needs the name of an app");
-                Intent i = d.c.getPackageManager().getLaunchIntentForPackage(arg);
-                if (i == null) i = Programs.app(d, arg.toLowerCase(Locale.ROOT));
-                if (i == null) throw new Wrong("There is no app " + arg);
-                open(d, i, "Android didn't open it");
+                app.drizzle.phone.Apps.One o = app.drizzle.phone.Apps.find(d.c, arg);
+                if (o == null) throw new Wrong("There is no app " + arg);
+                open(d, o.start(), "Android didn't open it");
                 return true;
             }
             case "home": open(d, new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), "There is no home screen"); return true;
@@ -153,7 +160,7 @@ final class Actions {
             }
             case "timer": {
                 if (arg.isEmpty()) { open(d, new Intent(AlarmClock.ACTION_SHOW_TIMERS), "There is no clock app"); return true; }
-                int s = (int) limit(number(arg, 0), 1, 86400);
+                int s = (int) limit(arg.matches("\\d+:\\d\\d") ? 60.0 * Integer.parseInt(arg.replaceFirst(":.*", "")) + Integer.parseInt(arg.replaceFirst(".*:", "")) : number(arg, 0), 1, 86400);
                 open(d, new Intent(AlarmClock.ACTION_SET_TIMER).putExtra(AlarmClock.EXTRA_LENGTH, s).putExtra(AlarmClock.EXTRA_MESSAGE, more), "There is no clock app");
                 return true;
             }

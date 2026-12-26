@@ -686,11 +686,11 @@ public class DesktopTest {
         app.getSharedPreferences("drizzle", 0).edit().remove("suites").apply();     // as an older version left it
         Desktop again = new Desktop(app);
         allShow(again, 8);
-        assertEquals(7, again.all().keySet().stream().filter(s -> s.startsWith("Drizzle")).count());
+        assertEquals(15, again.all().keySet().stream().filter(s -> s.startsWith("Drizzle")).count());
         assertTrue(!again.all().containsKey("HistogramW11\\RAM"));
         Desktop.Placed p = again.add("Drizzle\\Weather", "");
         assertEquals("Tap to choose your city", p.skin.shown("Ask"));
-        for (String s : new String[]{"Clock", "Music", "System", "Network", "Note", "Phone"}) assertNotNull(s, again.add("Drizzle\\" + s, "").skin);
+        for (String s : new String[]{"Clock", "Music", "System", "Network", "Note", "Phone", "Controls", "Levels", "Alarm", "Apps", "Battery", "Steps", "Compass", "Spectrum"}) assertNotNull(s, again.add("Drizzle\\" + s, "").skin);
         again.placed.removeIf(o -> o.config.startsWith("HistogramW11"));
         assertNotNull(again.newSuite());
         again.adapt("Drizzle", again.fitZoom("Drizzle"));

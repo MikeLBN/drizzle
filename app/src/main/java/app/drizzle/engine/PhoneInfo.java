@@ -20,7 +20,8 @@ final class PhoneInfo extends Measure {
             + "ThermalStatus 0 6|ThermalHeadroom 0 1|"
             + "ScreenWidth 0 1|ScreenHeight 0 1|ScreenDpi 0 640|RefreshRate 0 120|Orientation 0 1|DarkMode 0 1|AutoBrightness 0 1|AutoRotate 0 1|ScreenTimeout 0 600|FontScale 0 2|"
             + "Light 0 1000|Pressure 950 1050|Temperature 0 50|Humidity 0 100|Compass 0 360|TiltX -90 90|TiltY -90 90|Near 0 1|Steps 0 10000 steps|StepsToday 0 10000 steps|"
-            + "Manufacturer 0 1|Model 0 1|DeviceName 0 1|AndroidVersion 0 20|ApiLevel 0 40|SecurityPatch 0 1|Build 0 1|Chip 0 1|Cores 0 16|Kernel 0 1|Language 0 1|Country 0 1";
+            + "Manufacturer 0 1|Model 0 1|DeviceName 0 1|AndroidVersion 0 20|ApiLevel 0 40|SecurityPatch 0 1|Build 0 1|Chip 0 1|Cores 0 16|Kernel 0 1|Language 0 1|Country 0 1|"
+            + "AppName 0 1|AppIcon 0 1";
     private static final Map<String, String[]> KNOWN = new LinkedHashMap<>();
     static { for (String s : ALL.split("\\|")) KNOWN.put(Text.low(s.substring(0, s.indexOf(' '))), s.split(" ")); }
 
@@ -28,7 +29,7 @@ final class PhoneInfo extends Measure {
     static java.util.List<String> names() { java.util.List<String> l = new java.util.ArrayList<>(); for (String[] k : KNOWN.values()) l.add(k[0]); return l; }
     static boolean knows(String type) { return KNOWN.containsKey(Text.low(type.trim())); }
 
-    private String type = "", text;
+    private String type = "", app = "", text;
     PhoneInfo(Skin s, String n) { super(s, n); known = false; }
 
     @Override void read(Reader r) {
@@ -38,6 +39,7 @@ final class PhoneInfo extends Measure {
         super.read(r);
         if (k == null && (!t.equals(type) || t.isEmpty())) skin.error(name, "Unknown AndroidType=" + r.text("AndroidType", ""));
         type = k == null ? "" : t;
+        app = r.text("App", "").trim();
         if (k != null && k.length > 3) skin.asks(k[3]);
     }
 
@@ -45,7 +47,7 @@ final class PhoneInfo extends Measure {
     @Override void command(String c) { skin.host.android(skin, name, skin.words(c)); }
 
     @Override void measure() {
-        Phone.Fact f = type.isEmpty() ? null : skin.phone().fact(type);
+        Phone.Fact f = type.isEmpty() ? null : skin.phone().fact(type.startsWith("app") ? type + ":" + app : type);
         known = f != null;
         value = f == null || Double.isNaN(f.number) ? 0 : f.number;
         text = f == null ? null : f.text;

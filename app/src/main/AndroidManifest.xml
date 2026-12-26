@@ -159,6 +159,14 @@
             android:theme="@style/Ask" />
 
         <activity
+            android:name=".ui.PickAppActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Ask" />
+
+        <activity
             android:name=".ui.MessageActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
             android:excludeFromRecents="true"

@@ -2,15 +2,12 @@
 package app.drizzle.ui;
 
 import android.content.Intent;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.DocumentsContract;
 import android.provider.Settings;
 
 import java.io.File;
-import java.util.List;
 import java.util.Locale;
 
 /** What a skin starts on Windows, with what the phone has for it: addresses, folders, files, settings, and programs that exist as apps. */
@@ -103,18 +100,7 @@ final class Programs {
 
     /** The app with a program's name: "Firefox" for firefox.exe, or com.discord for discord.exe. */
     static Intent app(Desktop d, String p) {
-        if (p.length() < 3) return null;
-        PackageManager m = d.c.getPackageManager();
-        List<ResolveInfo> all = m.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
-        ResolveInfo found = null;
-        int best = 0;
-        String plain = p.replaceAll("[^\\p{L}\\p{N}]", "");
-        for (ResolveInfo i : all) {
-            if (i.activityInfo.packageName.equals(d.c.getPackageName())) continue;
-            String label = String.valueOf(i.loadLabel(m)).toLowerCase(Locale.ROOT);
-            int fits = label.replaceAll("[^\\p{L}\\p{N}]", "").equals(plain) ? 3 : List.of(label.split("[^\\p{L}\\p{N}]+")).contains(p) ? 2 : List.of(i.activityInfo.packageName.toLowerCase(Locale.ROOT).split("\\.")).contains(p) ? 1 : 0;
-            if (fits > best) { best = fits; found = i; }
-        }
-        return found == null ? null : new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(found.activityInfo.packageName, found.activityInfo.name);
+        app.drizzle.phone.Apps.One o = p.length() < 3 ? null : app.drizzle.phone.Apps.find(d.c, p);
+        return o == null ? null : o.start();
     }
 }
