@@ -1,0 +1,31 @@
+run 105 · d042ee4984cd1752d3d1bf595605a7a988d2ee28 · success
+
+BUILD SUCCESSFUL in 1m 51s
+58 actionable tasks: 58 executed
+
+---- last lines ----
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:lintVitalReportRelease SKIPPED
+> Task :app:lintVitalRelease SKIPPED
+> Task :app:minifyReleaseWithR8
+> Task :app:compileReleaseArtProfile
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1798250582055.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/drizzle/drizzle/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 51s
+58 actionable tasks: 58 executed
+total 936
+drwxr-xr-x 2 runner runner   4096 Dec 26 02:04 .
+drwxr-xr-x 3 runner runner   4096 Dec 26 02:04 ..
+-rw-r--r-- 1 runner runner 944586 Dec 26 02:04 app-release.apk
+-rw-r--r-- 1 runner runner    403 Dec 26 02:04 output-metadata.json

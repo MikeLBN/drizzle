@@ -1,0 +1,11 @@
+illustro\Recycle Bin\Recycle Bin.ini: [measureBinItems] Measure=RecycleManager isn't supported on Android
+illustro\Recycle Bin\Recycle Bin.ini: [measureBinSize] Measure=RecycleManager isn't supported on Android
+skin, update microseconds and KB, drawing microseconds and KB
+illustro\Google\Google.ini                         4    0.3    123    2.0
+illustro\Clock\Clock.ini                          18    8.7    130    2.6
+illustro\Welcome\Welcome.ini                       3    2.5    473   15.9
+illustro\Recycle Bin\Recycle Bin.ini               2    1.0     42    2.3
+illustro\Disk\1 Disk.ini                           5    3.9     89    2.8
+illustro\Disk\2 Disks.ini                          7    7.6     95    4.7
+illustro\Network\Network.ini                       4    4.6    135    6.1
+illustro\System\System.ini                         3    4.1    127    6.6
