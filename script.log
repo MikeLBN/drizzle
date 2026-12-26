@@ -1,0 +1,57 @@
+Performing Streamed Install
+Success
+
+/data/data/com.google.android.apps.nexuslauncher/databases/launcher_4_by_5.db 0
+
+picture hands-page
+{'Alarm': (0.062, 0.054, 262), 'Compass': (0.062, 0.263, 262), 'Controls': (0.062, 0.464, 262), 'Levels': (0.062, 0.686, 262)}
+picture hands
+Controls: flashlight:  -> Torch for camera id 1 turned on for client PID 3177
+picture light
+Controls: ringer: - mode (external) = NORMAL -> - mode (external) = VIBRATE
+Controls: quiet: 0 -> 1
+picture quiet
+Controls: quiet: 1 -> 0
+Controls: auto rotate: 1 -> 0
+picture turn
+auto rotate a little later: 0
+picture turn-later
+Controls: Wi-Fi: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.android.settings/.panel.SettingsPanelActivity
+picture wifi
+Levels: media to 25: 5 -> 4
+Levels: media to 75: 4 -> 11
+picture volume
+Levels: brightness to 50: 102 -> 102
+Alarm: 5 minutes: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+picture timer
+Alarm: alarms: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.google.android.calendar/.launch.oobe.WhatsNewFullScreen
+picture facts-page
+picture facts
+Steps: steps: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> app.drizzle/.ui.SettingsActivity
+picture steps
+Battery: battery: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.android.settings/.Settings$BatterySaverSettingsActivity
+picture battery
+Apps: app 5: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+picture app-5
+Apps: app 7: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+picture app-7
+Apps: app 8: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+picture app-8
+picture apps-menu
+picture apps-pick
+picture apps-picked
+App8 is ['App8=com.google.android.deskclock\r']
+picture widget-page
+widget 2: [{'w': 966, 'h': 1528, 'skins': {'drizzle\\controls': [0, 0, 262], 'drizzle\\levels': [0, 531.8599853515625, 262], 'drizzle\\apps': [0, 0, 262]}, 'held': 0}]
+widget: Controls: auto rotate: 1 -> 1
+widget: Controls: flashlight: Torch for camera id 1 turned on for client PID 3177 -> Torch for camera id 1 turned on for client PID 3177
+picture widget
+widget: Controls: flashlight: Torch for camera id 1 turned on for client PID 3177 -> Torch for camera id 1 turned on for client PID 3177
+widget: Controls: Bluetooth: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.google.android.apps.maps/com.google.android.maps.MapsActivity
+widget: Levels: media to 75: 11 -> 11
+widget: Levels: media to 40: 11 -> 5
+picture widget-2
+widget: Apps: app 3: com.google.android.apps.nexuslauncher/.NexusLauncherActivity -> com.android.chrome/org.chromium.chrome.browser.firstrun.FirstRunActivity
+picture log
+log: ['Log', 'Log', 'Skins', 'Copy', 'Share', 'Type', 'Debug mode', 'Notice', '01:38:38.469  Drizzle\\Apps\\Apps.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '01:38:38.464  Drizzle\\Apps\\Apps.ini', 'Refreshing skin', 'Notice', '01:38:26.967  Drizzle\\Levels\\Levels.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '01:38:26.964  Drizzle\\Levels\\Levels.ini', 'Refreshing skin', 'Notice', '01:38:15.516  Drizzle\\Controls\\Controls.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '01:38:15.513  Drizzle\\Controls\\Controls.ini', 'Refreshing skin', 'Notice', '01:36:51.815  Drizzle\\Apps\\Apps.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '01:36:51.811  Drizzle\\Apps\\Apps.ini', 'Refreshing skin', 'Notice', '01:35:18.414  Drizzle\\Steps\\Steps.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '01:35:18.413  Drizzle\\Steps\\Steps.ini', 'Refreshing skin', 'Notice', '01:35:01.219  Drizzle\\Spectrum\\Spectrum.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '01:35:01.214  Drizzle\\Spectrum\\Spectrum.ini', 'Refreshing skin', 'Notice', '01:34:43.850  Drizzle\\Battery\\Battery.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '01:34:43.847  Drizzle\\Battery\\Battery.ini', 'Refreshing skin']
+crashes:
