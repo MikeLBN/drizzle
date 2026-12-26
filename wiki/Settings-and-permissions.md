@@ -41,11 +41,14 @@ Android allows these without asking: running at the start of the phone, alarms o
 
 If Android grays out **Music info**: open Android's **Settings > Apps > Drizzle > ⋮ > Allow restricted settings**, then try again.
 
+Google Play Protect may warn about the app because of these. See [Install and update](https://github.com/MikeLBN/drizzle/wiki/Install-and-update#if-google-play-protect-warns-about-it).
+
 ## What goes over the network
 
 - Once a day, Drizzle asks GitHub for a new release
 - Skins with `WebParser` or `Ping` contact the addresses written in them
 - The Weather skin asks Open-Meteo, once you have chosen a city. Only the city goes there
+- The cover of the music, if the player only says where it is on the web
 - **Edit on a PC**, while you have it on, answers a PC in the same network, unencrypted
 
 There is no account, no ads and no tracking.
