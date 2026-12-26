@@ -1,0 +1,38 @@
+Performing Streamed Install
+Success
+
+picture home
+picture gallery
+gallery: ['Skins', 'Install', 'Find a skin', 'Drizzle', 'Alarm', 'Apps', 'Battery', 'Clock', 'Compass', 'Controls', 'Levels', 'Music']
+picture gallery-2
+picture gallery-3
+picture gallery-skin
+skin: ['Weather', 'Tap it to choose your city, and the temperature to change between Celsius and Fahrenheit. Weather data by Open-Meteo.com (CC BY 4.0), places from GeoNames. Only the name and the position of the city are sent there.\nBy Drizzle', 'Add to the wallpaper', 'Add to a widget', 'Edit']
+asks: ['Size of Drizzle', 'It is 361 pixels wide and this screen 1080.', 'Its own pixels, 100%', 'Fit this screen, 262%']
+picture wallpaper-asks
+picture wallpaper-added
+picture home-before-save
+picture wallpaper-waits
+on the wallpaper: ['Time', 'UpTime', 'Battery', 'CPU', 'RAM', 'NET', 'Drive', 'Volume', 'Backlight'] -> ['Time', 'UpTime', 'Battery', 'CPU', 'RAM', 'NET', 'Drive', 'Volume', 'Backlight', 'Weather']
+picture home-after-save
+picture widget-pin
+picture widget-new
+new widget: ['Widget', 'Live', 'Save', '966 × 588', 'Levels  361 × 193  at 0, 0  262%', 'Skins', 'Layouts', 'Background']
+new: [2] ['Levels']
+at [57, 158, 1023, 746]
+picture home-widget
+picture widget-choose
+widgets: ['Add Alarm to', 'Levels', 'A new widget']
+picture widget-full
+picture widget-added
+page: ['Widget', 'Live', 'Save', '966 × 588', 'Alarm  361 × 177  at 0, 315  152%', 'Skins', 'Layouts', 'Background']
+in it: ['Levels', 'Alarm']
+at [57, 158, 1023, 746]
+picture home-widget-two
+picture gallery-where
+where: ['Skins', 'Install', 'Find a skin', 'Drizzle', 'Alarm', 'In a widget', 'Apps', 'Battery', 'Clock', 'Compass', 'Controls', 'Levels', 'In a widget', 'Music']
+picture gallery-edit
+back in it: ['Skins', 'Install', 'Clock', 'Drizzle', 'Clock']
+picture gallery-sideways
+log: ['Log', 'Log', 'Skins', 'Copy', 'Share', 'Type', 'Debug mode', 'Log file', 'Clear', 'Notice', '17:24:50.494  Drizzle\\Alarm\\Alarm.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '17:24:50.493  Drizzle\\Alarm\\Alarm.ini', 'Refreshing skin', 'Notice', '17:23:53.331  Drizzle\\Levels\\Levels.ini', "The font Segoe UI isn't here, using Selawik", 'Notice', '17:23:53.314  Drizzle\\Levels\\Levels.ini', 'Refreshing skin', 'Notice', '17:22:59.608  Drizzle\\Weather\\Weather.ini', "The font Segoe UI isn't here, using Selawik"]
+crashes:
