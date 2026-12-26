@@ -173,7 +173,7 @@ public class ActionsTest {
         m.addActivityIfNotPresent(c);
         android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_MAIN);
         f.addCategory(Intent.CATEGORY_LAUNCHER);
-        try { m.addIntentFilterForActivity(c, f); } catch (android.content.pm.PackageManager.NameNotFoundException e) { throw new AssertionError(e); }
+        m.addIntentFilterForActivity(c, f);
     }
     private void can(String id, String action, String category, String scheme) throws Exception {
         android.content.IntentFilter f = new android.content.IntentFilter(action);
