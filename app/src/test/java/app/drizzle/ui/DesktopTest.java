@@ -156,6 +156,99 @@ public class DesktopTest {
         dialog().dismiss();
     }
 
+    /** Every skin with its picture; one goes from there to the wallpaper, a widget or a new widget, and waits there for Save. */
+    @Test public void gallery() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
+        int id = home.createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 340, 260);
+        Desktop d = app.desktop();
+        for (String s : new String[]{"HistogramW11", "Drizzle"}) d.setSuiteZoom(s, 200);
+        File two = new File(d.ownSkins(), "Mine\\Two".replace('\\', '/'));
+        assertTrue(two.mkdirs());
+        for (String f : new String[]{"Big", "Small"}) Files.write(new File(two, f + ".ini").toPath(), ("[Rainmeter]\n[Metadata]\nInformation=The " + f + " one\nAuthor=Me\n[A]\nMeter=String\nText=" + f + "\nFontColor=255,255,255\nFontSize=" + (f.equals("Big") ? 60 : 12) + "\n").getBytes());
+        Widget w = d.widgets.get(id);
+        GalleryActivity a = Robolectric.buildActivity(GalleryActivity.class).setup().get();
+        View v = a.getWindow().getDecorView();
+        android.widget.ListView list = a.findViewById(android.R.id.list);
+        until(() -> list.getAdapter().getCount() > 0);
+        java.util.List<String> suites = new java.util.ArrayList<>(), names = new java.util.ArrayList<>();
+        for (int i = 0; i < list.getAdapter().getCount(); i++) {
+            Object o = list.getAdapter().getItem(i);
+            if (o instanceof String) suites.add((String) o); else for (Object x : (java.util.List<?>) o) names.add(((GalleryActivity.One) x).title());
+        }
+        assertEquals(java.util.List.of("Drizzle", "HistogramW11", "Mine"), suites);
+        int files = 0;
+        for (java.util.List<String> f : d.all().values()) files += f.size();
+        assertEquals("each file once", files, names.size());
+        assertTrue(names.toString(), names.containsAll(java.util.List.of("Clock", "Two, Big", "Two, Small")));
+        for (int i = 0; i < 3; i++) { draw(v, 1080, 2400); wait(1); }
+        save(draw(v, 1080, 2400), "gallery");
+        android.widget.EditText find = field(v);
+        find.setText("two");
+        assertEquals("the suite and one line", 2, list.getAdapter().getCount());
+        find.setText("nothing like it");
+        assertEquals(0, list.getAdapter().getCount());
+        assertNotNull(find(v, "No skin has this in its name"));
+        find.setText("clock");
+        draw(v, 1080, 2400);
+
+        // to the wallpaper: its page opens with it, and nothing is on the home screen before Save
+        press(find(v, "Clock"));
+        ShadowLooper.idleMainLooper();
+        View sheet = dialog().getWindow().getDecorView();
+        wait(1);
+        save(draw(sheet, 1080, 1500), "gallery-skin");
+        press(find(sheet, "Add to the wallpaper"));
+        Intent i = Shadows.shadowOf(a).getNextStartedActivity();
+        assertEquals(WallpaperActivity.class.getName(), i.getComponent().getClassName());
+        org.robolectric.android.controller.ActivityController<WallpaperActivity> c = Robolectric.buildActivity(WallpaperActivity.class, i).setup();
+        wait(1);
+        WallpaperActivity p = c.get();
+        assertNotNull(d.find("Drizzle\\Clock"));
+        assertEquals("it has the frame", d.find("Drizzle\\Clock"), p.view.chosen());
+        assertTrue("it waits for Save", d.edited());
+        c.pause().resume();
+        wait(1);
+        int on = d.placed.size();
+        assertEquals("only once", 1, d.placed.stream().filter(x -> x.config.equals("Drizzle\\Clock")).count());
+        press(find(p.getWindow().getDecorView(), "Save"));
+        c.pause().stop().destroy();
+        assertNotNull("saved", d.find("Drizzle\\Clock"));
+
+        // to a widget, chosen by how it looks
+        find.setText("two");
+        draw(v, 1080, 2400);
+        press(find(v, "Two, Big"));
+        ShadowLooper.idleMainLooper();
+        assertNotNull(find(dialog().getWindow().getDecorView(), "The Big one\nBy Me"));
+        press(find(dialog().getWindow().getDecorView(), "Add to a widget"));
+        ShadowLooper.idleMainLooper();
+        sheet = dialog().getWindow().getDecorView();
+        assertNotNull(find(sheet, "A new widget"));
+        save(draw(sheet, 1080, 1200), "gallery-widgets");
+        press(find(sheet, "Empty"));
+        i = Shadows.shadowOf(a).getNextStartedActivity();
+        assertEquals(WidgetActivity.class.getName(), i.getComponent().getClassName());
+        org.robolectric.android.controller.ActivityController<WidgetActivity> k = Robolectric.buildActivity(WidgetActivity.class, i).setup();
+        wait(1);
+        assertEquals("Big.ini", w.find("Mine\\Two").file);
+        assertEquals("the wallpaper keeps its own", on, d.placed.size());
+        k.get().save();
+        k.pause().stop().destroy();
+        assertNotNull(w.find("Mine\\Two"));
+
+        // another file of the same skin takes its place, and the page that a new widget opens works alike
+        k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra(WallpaperActivity.ADD, "Mine\\Two").putExtra(WallpaperActivity.FILE, "Small.ini")).setup();
+        wait(1);
+        assertEquals("Small.ini", w.find("Mine\\Two").file);
+        assertEquals(1, w.placed.size());
+        k.get().save();
+        k.pause().stop().destroy();
+        a.onResume();
+        until(() -> { draw(v, 1080, 2400); return find(v, "In a widget") != null; });
+    }
+
     /** Where the app opens: the wallpaper and the widgets side by side, how much there is, and installing more. */
     @Test public void startPage() throws Exception {
         Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
@@ -183,13 +276,8 @@ public class DesktopTest {
         v.findViewWithTag("install skins").performClick();
         Intent i = Shadows.shadowOf(a).getNextStartedActivity();
         assertTrue(i.getComponent().getClassName().equals(SkinsActivity.class.getName()) && i.getBooleanExtra("install", false));
-        // the skins go where the user says
         v.findViewWithTag("skins").performClick();
-        ShadowLooper.idleMainLooper();
-        press(find(dialog().getWindow().getDecorView(), "Live wallpaper"));
-        i = Shadows.shadowOf(a).getNextStartedActivity();
-        WallpaperActivity p = Robolectric.buildActivity(WallpaperActivity.class, i).setup().get();
-        assertEquals(SkinsActivity.class.getName(), Shadows.shadowOf(p).getNextStartedActivity().getComponent().getClassName());
+        assertEquals(GalleryActivity.class.getName(), Shadows.shadowOf(a).getNextStartedActivity().getComponent().getClassName());
 
         // fonts, one by one or a .zip of them, for all skins
         assertEquals("Selawik", d.placed.get(0).skin.standIns().get("BlinkMacSystemFont"));

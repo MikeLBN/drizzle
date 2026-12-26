@@ -170,14 +170,27 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
         view.size();
         view.invalidate();
         if (desk.root.prefs.getBoolean("stayOn", false)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (getIntent().getBooleanExtra("skins", false)) { getIntent().removeExtra("skins"); startActivity(desk.page(SkinsActivity.class)); }
-        String menu = getIntent().getStringExtra("menu");
-        getIntent().removeExtra("menu");
+        String menu = getIntent().getStringExtra("menu"), add = getIntent().getStringExtra(ADD), file = getIntent().getStringExtra(FILE);
+        for (String s : new String[]{"menu", ADD, FILE}) getIntent().removeExtra(s);
         Desktop.Placed own = menu == null ? null : desk.find(menu);
-        view.post(own == null ? this::askSize : () -> open(own));
+        view.post(own != null ? () -> open(own) : add != null && file != null ? () -> { add(add, file); askSize(); } : this::askSize);
         awake();
         if (set == null) return;
         showSet();
+    }
+
+    /** A skin that was chosen in the gallery, and its file. */
+    static final String ADD = "add", FILE = "file";
+
+    /** It comes in like one from the list of skins, with a frame around it. The home screen has it after Save. */
+    private void add(String id, String file) {
+        Desktop.Placed p = desk.find(id);
+        if (p == null || !p.file.equalsIgnoreCase(file)) {
+            p = desk.add(id, file);
+            say(tv ? "Added. Save keeps it." : "Drag it where you want it, then tap Save");
+        }
+        view.choose(p);
+        changed();
     }
 
     private void showSet() { if (set != null) todo.setVisibility(wallpapers(this) && isSet(this) || resting ? View.GONE : View.VISIBLE); }

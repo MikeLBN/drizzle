@@ -84,7 +84,7 @@ public final class MainActivity extends Activity {
         app.drizzle.engine.FontFolder folder = desk.fontFolder();
         int more = folder == null ? 0 : folder.files();
         List<View> two = new ArrayList<>();
-        two.add(stat("skins", skins < 0 ? " " : Integer.toString(skins), skins == 1 ? "skin" : "skins", skins < 0 ? " " : "in " + suites + (suites == 1 ? " suite" : " suites"), this::load, () -> startActivity(new Intent(this, SkinsActivity.class).putExtra("install", true))));
+        two.add(stat("skins", skins < 0 ? " " : Integer.toString(skins), skins == 1 ? "skin" : "skins", skins < 0 ? " " : "in " + suites + (suites == 1 ? " suite" : " suites"), () -> startActivity(new Intent(this, GalleryActivity.class)), () -> startActivity(new Intent(this, SkinsActivity.class).putExtra("install", true))));
         two.add(stat("fonts", Integer.toString(fonts + more), fonts + more == 1 ? "font" : "fonts", more > 0 ? more + " in the fonts folder" : "of your own", () -> startActivity(new Intent(this, FontsActivity.class)), () -> startActivity(new Intent(this, FontsActivity.class).putExtra("install", true))));
         grid(two, 2);
         if (focus != null) { View v = list.findViewWithTag(focus); if (v != null) v.requestFocus(); } else if (Ui.tv(this)) list.requestFocus();
@@ -187,14 +187,5 @@ public final class MainActivity extends Activity {
             int found = n;
             runOnUiThread(() -> { if (found == skins && suites == s.size()) return; skins = found; suites = s.size(); if (front) show(); });
         }).start();
-    }
-
-    /** The list of skins loads them somewhere, so it needs to know where. */
-    private void load() {
-        List<Desktop> places = new ArrayList<>(List.of(desk));
-        List<String> names = new ArrayList<>(List.of((WallpaperActivity.wallpapers(this) ? "Live wallpaper" : "Screensaver") + "\n" + names(desk)));
-        if (Widgets.can(this)) for (Widget w : desk.widgets.all()) { places.add(w); names.add("Widget\n" + w.name()); }
-        java.util.function.IntConsumer go = i -> startActivity(places.get(i).page(i == 0 ? WallpaperActivity.class : WidgetActivity.class).putExtra("skins", true));
-        if (places.size() == 1) go.accept(0); else Ui.choose(this, "Load skins into", names, -1, go);
     }
 }

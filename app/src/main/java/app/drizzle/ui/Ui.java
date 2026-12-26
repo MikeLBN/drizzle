@@ -418,6 +418,7 @@ final class Ui {
             to.addView(t);
             return this;
         }
+        Menu view(View v, int high) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, high); p.setMargins(dp(a, 12), dp(a, 2), dp(a, 12), dp(a, 12)); to.addView(v, p); return this; }
         Menu add(int icon, String name, Runnable r) { return add(icon, name, "", r); }
         Menu add(int icon, String name, String about, Runnable r) {
             LinearLayout l = item(a, icon, name, about, () -> { d[0].dismiss(); r.run(); });

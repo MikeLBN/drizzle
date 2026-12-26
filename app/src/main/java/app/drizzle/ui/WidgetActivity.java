@@ -22,10 +22,12 @@ public final class WidgetActivity extends WallpaperActivity {
     private TextView pace;
 
     /** Asks the home screen for a new one. Its page opens once it's there. False when it can't be asked. */
-    static boolean add(Activity a) {
+    static boolean add(Activity a) { return add(a, null, null); }
+    /** With a skin in it, which waits for Save. */
+    static boolean add(Activity a, String id, String file) {
         AppWidgetManager m = a.getSystemService(AppWidgetManager.class);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-        return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(a, WidgetProvider.class), null, PendingIntent.getActivity(a, 0, new Intent(a, WidgetActivity.class), flags));
+        return m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(a, WidgetProvider.class), null, PendingIntent.getActivity(a, 0, new Intent(a, WidgetActivity.class).putExtra(ADD, id).putExtra(FILE, file), flags));
     }
 
     @Override protected void onCreate(Bundle b) {
