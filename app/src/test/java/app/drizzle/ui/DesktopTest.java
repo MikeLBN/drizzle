@@ -1291,6 +1291,41 @@ public class DesktopTest {
     }
 
     /** Its page is the app's first one, for the area. */
+    /** Round corners cut the background and the skins, smoothly, and only in widgets with a background. */
+    private void cornersOf(Widget w) throws Exception {
+        String was = w.background.json().toString();
+        assertTrue("nothing new in what is saved without them", !was.contains("corners"));
+        w.background.kind = "color";
+        w.background.color = 0xFFFFFFFF;
+        w.background.corners = 60;
+        for (Desktop.Placed p : w.placed) p.x = p.y = 0;
+        Bitmap b = Bitmap.createBitmap(w.width, w.height, Bitmap.Config.ARGB_8888);
+        w.draw(new android.graphics.Canvas(b));
+        save(b, "widget-corners");
+        int r = w.width - 1, l = w.height - 1, soft = 0;
+        for (int[] p : new int[][]{{0, 0}, {r, 0}, {0, l}, {r, l}, {10, 10}, {r - 10, l - 10}}) assertEquals(p[0] + " " + p[1], 0, b.getPixel(p[0], p[1]) >>> 24);
+        for (int[] p : new int[][]{{r / 2, l}, {r / 2, 0}, {0, l / 2}, {r, l / 2}, {r - 20, l - 20}}) assertEquals(p[0] + " " + p[1], 255, b.getPixel(p[0], p[1]) >>> 24);
+        for (int x = 0; x < 60; x++) { int k = b.getPixel(x, 12) >>> 24; if (k > 0 && k < 255) soft++; }
+        assertTrue("smooth", soft > 0);
+        // more than there is room for makes half circles, and it is kept with the background
+        w.background.corners = 5000;
+        b.eraseColor(0);
+        w.draw(new android.graphics.Canvas(b));
+        assertEquals(255, b.getPixel(r / 2, l / 2) >>> 24);
+        String kept = w.background.json().toString();
+        w.background.read(was);
+        assertEquals(0, w.background.corners);
+        w.background.read(kept);
+        assertEquals(5000, w.background.corners);
+        w.background.kind = "none";
+        assertTrue(!w.background.round());
+        w.background.read(was);
+        // the wallpaper has the whole screen
+        app.desktop().background.corners = 60;
+        assertTrue(!app.desktop().background.round());
+        app.desktop().background.corners = 0;
+    }
+
     @Test public void widgetPage() throws Exception {
         Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
         org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
@@ -1372,6 +1407,7 @@ public class DesktopTest {
         assertEquals("the area's own background", 0xFF, picture(home.getViewFor(id)).getPixel(w.width - 5, 5) >>> 24);
         assertEquals("gradient", d.background.kind);
         save(picture(home.getViewFor(id)), "widget-picture");
+        cornersOf(w);
 
         // all of them are listed, with their pace
         w.background.kind = "none";

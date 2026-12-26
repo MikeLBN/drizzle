@@ -137,6 +137,11 @@ final class BackgroundPanel {
         buttons(kinds.toArray());
         about = null;
         if (b.kind.equals("none")) return;
+        if (b.clear) {
+            int most = Math.max(2, Math.min(desk.width, desk.height) / 2 & ~1), others = others();
+            slider("Corners", 0, most, 2, Math.min(most, b.corners), " px", v -> b.corners = v);
+            if (others > 0) buttons((b.corners == others ? ON : "") + "Like other widgets", (Runnable) () -> set(() -> b.corners = b.corners == others ? 0 : others));
+        }
         if (b.kind.equals("gradient")) {
             buttons("From", (Runnable) () -> color("From", b.color1, c -> b.color1 = c), "To", (Runnable) () -> color("To", b.color2, c -> b.color2 = c));
             slider("Direction", 0, 355, 5, b.angle, "°", v -> b.angle = v);
@@ -172,6 +177,13 @@ final class BackgroundPanel {
             slider("Blur", 0, 100, 2, b.blur, "%", v -> b.blur = v);
             slider("Colorful", 0, 200, 5, b.saturation, "%", v -> b.saturation = v);
         }
+    }
+
+    /** How round Android makes the corners of widgets, or 0 where it doesn't say. */
+    private int others() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return 0;
+        try { return Math.min(Math.min(desk.width, desk.height) / 2, a.getResources().getDimensionPixelSize(android.R.dimen.system_app_widget_background_radius)); }
+        catch (android.content.res.Resources.NotFoundException e) { return 0; }
     }
 
     /** The pictures to choose from, with a frame around the one that shows. */

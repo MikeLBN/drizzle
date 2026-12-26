@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.util.concurrent.FutureTask;
 
 import app.drizzle.App;
+import app.drizzle.engine.Ini;
 
 /** The page for the PC, asked over a real connection. */
 @RunWith(RobolectricTestRunner.class)
@@ -173,6 +174,104 @@ public class PcTest {
         JSONArray c = post("colors", new JSONObject().put("lines", new JSONArray().put("[Rainmeter]").put("Meter=String").put("; note").put("x"))).json().getJSONArray("styles");
         assertEquals("Meter=String".length(), c.getString(1).length());
         assertFalse(c.getString(0).charAt(1) == c.getString(2).charAt(1));
+    }
+
+    private File skins(String p) { return new File(app.getFilesDir(), "Skins/" + p); }
+    private void file(String p, String text) throws Exception { skins(p).getParentFile().mkdirs(); Files.write(skins(p).toPath(), text.getBytes(StandardCharsets.UTF_8)); }
+    private void mine() throws Exception {
+        file("Mine/A/A.ini", "[Rainmeter]\n[Metadata]\nAuthor=Me\nVersion=2.1\n[Variables]\nName=One\n@Include=#@##Name#.inc\n@Include2=#ROOTCONFIGPATH#Shared\\Colors.inc\n[M]\nMeter=String\nFontSize=#Size#\nText=Hello\n[P]\nMeter=Image\nImageName=#ROOTCONFIGPATH#Pictures\\a.png\n");
+        file("Mine/@Resources/One.inc", "[Variables]\n@Include=Deep\\Two.inc\n");
+        file("Mine/@Resources/Deep/Two.inc", "[Variables]\nSize=10\n");
+        file("Mine/Shared/Colors.inc", "[Variables]\nRed=255,0,0\n");
+        file("Mine/Shared/Other.inc", "[Variables]\n");
+        file("Mine/B/B.ini", "[Rainmeter]\n[M]\nMeter=String\nText=B\n");
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(20, 20, android.graphics.Bitmap.Config.ARGB_8888);
+        for (String n : new String[]{"a", "b"}) { ByteArrayOutputStream o = new ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); skins("Mine/Pictures").mkdirs(); Files.write(skins("Mine/Pictures/" + n + ".png").toPath(), o.toByteArray()); }
+    }
+    private static String list(JSONArray a) { return a.toString().replace("\\/", "/").replace("\"", ""); }
+
+    @Test public void filesThatBelongTogether() throws Exception {
+        enter();
+        mine();
+        JSONObject k = ask("look?d=0&p=Mine/A/A.ini", null).json();
+        assertEquals(k.toString(), "[Mine/@Resources/One.inc,Mine/@Resources/Deep/Two.inc,Mine/Shared/Colors.inc]", list(k.getJSONArray("includes")));
+        assertEquals("[Mine/A/A.ini]", list(ask("users?d=0&p=Mine/@Resources/Deep/Two.inc", null).json().getJSONArray("files")));
+        assertEquals("[]", list(ask("users?d=0&p=Mine/Shared/Other.inc", null).json().getJSONArray("files")));
+        String users = list(ask("users?d=0&p=Drizzle/@Resources/Look.inc", null).json().getJSONArray("files"));
+        assertTrue(users, users.contains("Drizzle/Clock/Clock.ini") && users.contains("Drizzle/Weather/Weather.ini"));
+
+        // the picture follows a change in an included file
+        int w = k.getInt("w");
+        JSONObject o = ask("file?d=0&p=Mine/@Resources/Deep/Two.inc", null).json();
+        assertEquals(200, post("save", new JSONObject().put("d", 0).put("p", "Mine/@Resources/Deep/Two.inc").put("stamp", o.getLong("stamp")).put("text", "[Variables]\nSize=40\n")).status);
+        k = ask("look?d=0&p=Mine/A/A.ini", null).json();
+        assertTrue(w + " " + k.getInt("w"), k.getInt("w") > 2 * w);
+    }
+
+    private static java.util.Map<String, String> entries(byte[] b) throws Exception {
+        java.util.Map<String, String> m = new java.util.TreeMap<>();
+        try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(b))) {
+            for (java.util.zip.ZipEntry e; (e = z.getNextEntry()) != null; ) m.put(e.getName(), Ini.decode(Ini.bytes(z)).text);
+        }
+        return m;
+    }
+
+    @Test public void skinsToThePcAndBack() throws Exception {
+        assertEquals(401, ask("download?d=0&p=Drizzle/Clock/Clock.ini", null).status);
+        assertEquals(401, ask("upload", new byte[]{1}).status);
+        enter();
+        mine();
+        Answer one = ask("download?d=0&p=Mine/A/A.ini", null);
+        assertEquals(200, one.status);
+        java.util.Map<String, String> e = entries(one.body);
+        assertEquals("[RMSKIN.ini, Skins/Mine/@Resources/Deep/Two.inc, Skins/Mine/@Resources/One.inc, Skins/Mine/A/A.ini, Skins/Mine/Pictures/a.png, Skins/Mine/Pictures/b.png, Skins/Mine/Shared/Colors.inc]", e.keySet().toString());
+        String about = e.get("RMSKIN.ini");
+        for (String l : new String[]{"[rmskin]", "Name=A", "Author=Me", "Version=2.1", "LoadType=Skin", "Load=Mine\\A\\A.ini", "MergeSkins=1"}) assertTrue(about, (about + "\r\n").contains(l + "\r\n"));
+        Answer all = ask("download?d=0&all=1&p=Mine/A/A.ini", null);
+        e = entries(all.body);
+        assertTrue(e.toString(), e.containsKey("Skins/Mine/B/B.ini") && e.containsKey("Skins/Mine/Shared/Other.inc") && !e.get("RMSKIN.ini").contains("MergeSkins"));
+
+        // one skin is added to the suite, and only what was chosen is installed
+        java.nio.file.Files.delete(skins("Mine/A/A.ini").toPath());
+        JSONObject o = ask("upload?name=a.rmskin", one.body).json();
+        assertTrue(o.toString(), o.getJSONArray("parts").getJSONObject(0).getString("note").startsWith("added to yours"));
+        assertEquals("Me", o.getString("author"));
+        assertFalse("nothing before the user says so", skins("Mine/A/A.ini").exists());
+        assertEquals(200, post("install", new JSONObject().put("id", o.getInt("id"))).status);
+        assertFalse(skins("Mine/A/A.ini").exists());
+        assertEquals("only once", 409, post("install", new JSONObject().put("id", o.getInt("id")).put("skins", new JSONArray().put("Mine"))).status);
+        o = ask("upload", one.body).json();
+        o = post("install", new JSONObject().put("id", o.getInt("id")).put("skins", new JSONArray().put("Mine"))).json();
+        assertEquals(o.toString(), "Mine/A/A.ini", o.getString("open"));
+        assertTrue(skins("Mine/A/A.ini").exists() && skins("Mine/B/B.ini").exists());
+
+        // a whole suite takes the place of the old one
+        file("Mine/Extra/Extra.ini", "[Rainmeter]\n");
+        o = ask("upload", all.body).json();
+        assertTrue(o.toString(), o.getJSONArray("parts").getJSONObject(0).getString("note").contains("@Backup"));
+        assertEquals(200, post("install", new JSONObject().put("id", o.getInt("id")).put("skins", new JSONArray().put("Mine"))).status);
+        assertFalse(skins("Mine/Extra").exists());
+        assertTrue(skins("@Backup/Mine/Extra/Extra.ini").exists() && skins("Mine/B/B.ini").exists());
+
+        // not a package, and one that wants out of the folder
+        Answer a = ask("upload", "nothing".getBytes());
+        assertEquals(400, a.status);
+        assertTrue(new String(a.body), new String(a.body).contains("skin package"));
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(b)) { for (String n : new String[]{"Evil/x.ini", "Evil/../../out.ini"}) { z.putNextEntry(new java.util.zip.ZipEntry(n)); z.write(65); } }
+        o = ask("upload", b.toByteArray()).json();
+        assertEquals(400, post("install", new JSONObject().put("id", o.getInt("id")).put("skins", new JSONArray().put("Evil"))).status);
+        assertFalse(new File(app.getFilesDir(), "out.ini").exists() || skins("Evil").exists());
+        for (String n : app.getCacheDir().list()) assertFalse(n, n.startsWith("pc"));
+    }
+
+    @Test public void droppedFiles() throws Exception {
+        enter();
+        JSONArray f = post("there", new JSONObject().put("d", 0).put("files", new JSONArray().put("Drizzle/Clock/Clock.ini").put("New/New.ini").put("New/x.exe").put("New/../../x.ini"))).json().getJSONArray("files");
+        assertTrue(f.toString(), f.getJSONObject(0).getBoolean("there") && !f.getJSONObject(1).getBoolean("there") && f.getJSONObject(2).has("no") && f.getJSONObject(3).has("no"));
+        assertEquals(200, ask("add?d=0&more=1&force=1&p=New/New.ini", "[Rainmeter]\n[M]\nMeter=String\nText=New\n".getBytes()).status);
+        assertEquals(200, post("refresh", new JSONObject()).status);
+        assertTrue(ask("look?d=0&p=New/New.ini", null).json().has("png"));
     }
 
     @Test public void onThePhone() throws Exception {

@@ -29,7 +29,7 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 - **Phone data**: the next alarm, the battery's temperature, volumes, mobile network, sensors and [more](https://github.com/MikeLBN/drizzle/wiki/Phone-data), with Drizzle's own measure
 - **Install** `.rmskin` packages, or add folders of skins from anywhere on the phone or a card
 - **Layouts** in Rainmeter's own format, and separate ones for horizontal and vertical
-- **Rainmeter's log** with a debug mode, and an **editor** with RainLexer's colors, on the phone or in the browser of a PC on the same network
+- **Rainmeter's log** with a debug mode, and an **editor** with RainLexer's colors, on the phone or in the browser of a PC on the same network. There with two files side by side, and skins go up and down as packages
 - **One skin for both**: `DrizzleIgnore` in `[Rainmeter]` lists sections that only Windows should run
 - **Says what doesn't work**: skins that ask for something Android can't do have a yellow triangle in the list, with the reason
 - **Widgets**: areas on the home screen for one skin or several, each where and as big as you want it, live or once a minute

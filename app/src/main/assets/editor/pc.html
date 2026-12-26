@@ -5,11 +5,14 @@
 <form id="login"><h1>Drizzle</h1><label for="code">The code on your phone</label>
 <input id="code" inputmode="numeric" autocomplete="off" maxlength="7" autofocus><button>Open</button><p id="wrong" role="alert"></p></form>
 <div id="app" hidden>
-<header><b>Drizzle</b><span id="name"></span><span id="state" role="status"></span>
-<button id="colors">Colors</button><button id="fresh">New file</button><button id="add">Add a file</button><button id="save" class="main" disabled>Save</button><input id="file" type="file" hidden></header>
+<header><b>Drizzle</b><span id="state" role="status"></span>
+<button id="colors">Colors</button><button id="fresh">New file</button><button id="upload">Upload</button><button id="download" disabled>Download</button><input id="file" type="file" multiple hidden></header>
 <main>
 <nav id="tree" aria-label="Skins"></nav>
-<section id="edit"><pre id="lines" aria-hidden="true"></pre><div id="code-box"><pre id="paint" aria-hidden="true"></pre><textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="The file" disabled></textarea></div></section>
-<aside><div id="stage"><img id="picture" alt="The skin as it looks now" hidden><p id="none">Pick a skin on the left</p></div><p id="size"></p><h2>Log</h2><ul id="log"></ul></aside>
+<div id="panes"></div>
+<aside><div id="stage"><img id="picture" alt="The skin as it looks now" hidden><p id="none"></p></div><p id="size"></p><h2>Log</h2><ul id="log"></ul></aside>
 </main></div>
+<template id="pane"><section class="pane"><div class="head"><span class="name"></span><button class="save main" disabled>Save</button><button class="close" aria-label="Close this file" title="Close">×</button></div>
+<div class="links" hidden></div>
+<div class="edit"><pre class="lines" aria-hidden="true"></pre><div class="code-box"><pre class="paint" aria-hidden="true"></pre><textarea class="text" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="The file" disabled></textarea></div></div></section></template>
 <script src="pc.js"></script></body></html>
