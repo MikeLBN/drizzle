@@ -32,7 +32,7 @@ Hold the widget on the home screen and drag its edges. The skins keep their size
 
 The line below the widget says how big it is, like **1080 × 540**. That is in the pixels of skins: one with `W=1080` and `H=540` at 100% fills it to the edges. Next to it is the skin you touched last: its own size, where it is, and its size in percent.
 
-In a skin, `#SCREENAREAWIDTH#`, `#WORKAREAWIDTH#` and the other variables for the screen have the size of the widget, divided by the skin's own size in percent.
+In a skin, `#SCREENAREAWIDTH#`, `#WORKAREAWIDTH#` and the other variables for the screen have the size of the widget, divided by the skin's own size in percent. When the widget or the skin gets another size, skins that use them start again with the new values.
 
 Some home screens say another size than they give a widget. Drizzle notices with the first tap on it and corrects the number.
 

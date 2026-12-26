@@ -29,8 +29,13 @@ import app.drizzle.R;
 import app.drizzle.engine.Files;
 import app.drizzle.engine.Skin;
 
-/** Every skin with its picture, suite by suite. A tap shows it bigger and puts it on the wallpaper or into a widget, whose page opens with it. */
+/**
+ * Every skin with its picture, suite by suite. A tap shows it bigger and puts it on the wallpaper or into a widget, whose page opens with it.
+ * Opened from such a page (extra INTO) a tap puts it in there or takes it off, and holding it shows the rest.
+ */
 public final class GalleryActivity extends Activity {
+
+    static final String INTO = "into";
 
     /** One file of a skin: those with several look different in each. */
     static final class One {
@@ -42,7 +47,9 @@ public final class GalleryActivity extends Activity {
     }
 
     private Desktop desk;
-    private boolean wallpapers, widgets;
+    private boolean wallpapers, widgets, into;
+    /** What was in there when this opened, by id and file. Those come first. */
+    private final java.util.Set<String> before = new java.util.HashSet<>();
     private List<One> all;
     /** What the list shows: names of suites, and the skins of a line. */
     private final List<Object> rows = new ArrayList<>();
@@ -89,11 +96,15 @@ public final class GalleryActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        desk = ((App) getApplication()).desktop();
+        into = getIntent().getBooleanExtra(INTO, false);
+        desk = into ? Desktop.of(this) : ((App) getApplication()).desktop();
+        if (into) for (Desktop.Placed p : desk.placed) before.add(key(p.id(), p.file));
         wallpapers = WallpaperActivity.wallpapers(this);
         widgets = Widgets.can(this);
         LinearLayout page = Ui.column(this);
-        page.addView(Ui.bar(this, "Skins", "", true, Ui.withIcon(Ui.button(this, "Install", () -> startActivity(new Intent(this, SkinsActivity.class).putExtra("install", true))), R.drawable.i_install)));
+        View install = Ui.withIcon(Ui.button(this, "Install", () -> startActivity((into ? desk.page(SkinsActivity.class) : new Intent(this, SkinsActivity.class)).putExtra("install", true))), R.drawable.i_install);
+        // folders, fonts of a suite, and deleting
+        page.addView(Ui.bar(this, "Skins", !into ? "" : desk.isWidget() ? "In the widget" : wallpapers ? "On the wallpaper" : "On the screen", true, into ? new View[]{Ui.iconButton(this, R.drawable.i_log, "Files and folders", () -> startActivity(desk.page(SkinsActivity.class))), install} : new View[]{install}));
         find = Ui.field(this, "Find a skin");
         find.setSingleLine();
         find.addTextChangedListener(new TextWatcher() {
@@ -118,11 +129,20 @@ public final class GalleryActivity extends Activity {
         Ui.whole(this);
         Ui.clear(page);
         setContentView(page);
-        if (widgets) desk.widgets.start();
+        if (widgets && !into) desk.widgets.start();
     }
+
+    private static String key(String id, String file) { return (id + "\\" + file).toLowerCase(Locale.ROOT); }
+
+    /** From the page of the wallpaper or a widget this is a part of it, and Save is there. */
+    private boolean here;
+    @Override protected void onStart() { super.onStart(); if (into && !here) { here = true; desk.enter(); } }
+    @Override protected void onStop() { if (here) { here = false; desk.leave(); } super.onStop(); }
+    @Override protected void onPause() { if (into) desk.front = null; super.onPause(); }
 
     @Override protected void onResume() {
         super.onResume();
+        if (into) desk.front = this;
         if (edited) { edited = false; if (small != null) { small.clear(); big.clear(); } }
         read();
     }
@@ -169,9 +189,12 @@ public final class GalleryActivity extends Activity {
         String want = find.getText().toString().trim().toLowerCase(Locale.ROOT), suite = null;
         rows.clear();
         List<One> line = null;
-        for (One o : all) {
+        List<One> sorted = new ArrayList<>(all);
+        sorted.sort(java.util.Comparator.comparing(o -> !before.contains(key(o.id, o.file))));
+        for (One o : sorted) {
+            String part = before.contains(key(o.id, o.file)) ? "Loaded" : o.suite;
             if (!(o.suite + " " + o.title() + " " + o.file).toLowerCase(Locale.ROOT).contains(want)) continue;
-            if (!o.suite.equals(suite)) { rows.add(suite = o.suite); line = null; }
+            if (!part.equals(suite)) { rows.add(suite = part); line = null; }
             if (line == null || line.size() == columns) rows.add(line = new ArrayList<>());
             line.add(o);
         }
@@ -211,6 +234,7 @@ public final class GalleryActivity extends Activity {
         r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         ImageView warn = Ui.icon(this, R.drawable.i_warn, Ui.WARN);
         r.addView(warn, new LinearLayout.LayoutParams(Ui.dp(this, 18), Ui.dp(this, 18)));
+        r.addView(Ui.icon(this, R.drawable.i_check, Ui.ACCENT), new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
         c.addView(r);
         where.setPadding(Ui.dp(this, 4), Ui.dp(this, 5), 0, 0);
         c.addView(where);
@@ -226,24 +250,34 @@ public final class GalleryActivity extends Activity {
         ((TextView) r.getChildAt(0)).setText(o.title());
         boolean bad = bad(o);
         r.getChildAt(1).setVisibility(bad ? View.VISIBLE : View.GONE);
+        r.getChildAt(2).setVisibility(into && in(desk, o) ? View.VISIBLE : View.GONE);
         String where = where(o);
         TextView w = (TextView) c.getChildAt(2);
         w.setText(where);
         w.setVisibility(where.isEmpty() ? View.GONE : View.VISIBLE);
         c.setContentDescription(o.title() + (where.isEmpty() ? "" : ", " + where) + (bad ? ", not all of it works on Android" : ""));
-        c.setOnClickListener(x -> open(o));
+        c.setOnClickListener(x -> { if (into) pick(o); else open(o); });
+        if (into) c.setOnLongClickListener(x -> { open(o); return true; });
     }
 
     private boolean bad(One o) { Skin.Look l = desk.seen(o.id, o.file); return l != null && !l.missing.isEmpty(); }
     private static boolean in(Desktop d, One o) { Desktop.Placed p = d.find(o.id); return p != null && p.file.equalsIgnoreCase(o.file); }
 
     private String where(One o) {
+        if (into) return !in(desk, o) ? "" : desk.isWidget() ? "In this widget" : wallpapers ? "On the wallpaper" : "On the screen";
         List<String> l = new ArrayList<>();
         if (in(desk, o)) l.add(wallpapers ? "On the wallpaper" : "On the screen");
         int n = 0;
         if (widgets) for (Widget w : desk.widgets.all()) if (in(w, o)) n++;
         if (n > 0) l.add((l.isEmpty() ? "In " : "in ") + (n == 1 ? "a widget" : n + " widgets"));
         return String.join(", ", l);
+    }
+
+    /** Puts it in or takes it off, so that several go in one after the other. */
+    private void pick(One o) {
+        Desktop.Placed p = desk.find(o.id);
+        if (p != null && p.file.equalsIgnoreCase(o.file)) desk.remove(p); else desk.added = desk.add(o.id, o.file);
+        adapter.notifyDataSetChanged();
     }
 
     // ---- one skin
@@ -258,8 +292,10 @@ public final class GalleryActivity extends Activity {
         if (!l.missing.isEmpty()) b.append(b.length() == 0 ? "" : "\n\n").append("Not on Android: ").append(String.join(", ", l.missing));
         ImageView v = picture();
         Ui.Menu m = new Ui.Menu(this).view(v, Ui.dp(this, Ui.wide(this) ? 180 : 216)).words(b);
-        m.add(wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? "Add to the wallpaper" : "Add to the screensaver", already(desk, o), () -> to(desk, o));
-        if (widgets) m.add(R.drawable.i_widgets, "Add to a widget", () -> widget(o));
+        boolean on = in(desk, o);
+        if (into) m.add(on ? R.drawable.i_close : R.drawable.i_add, on ? "Unload" : "Load", () -> pick(o));
+        else m.add(wallpapers ? R.drawable.i_wallpaper : R.drawable.i_screen, wallpapers ? "Add to the wallpaper" : "Add to the screensaver", already(desk, o), () -> to(desk, o));
+        if (widgets && !into) m.add(R.drawable.i_widgets, "Add to a widget", () -> widget(o));
         m.add(R.drawable.i_edit, "Edit", () -> { edited = true; desk.edit(o.id, o.file); });
         m.show(o.title());
         v.post(() -> big.into(v, o.id, o.file));      // once it is on the screen

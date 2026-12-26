@@ -73,7 +73,8 @@ def bounds(n): return list(map(int, re.findall(r"\d+", n["bounds"])))
 
 
 def tick(suite, *skins):
-    """Loads skins of a suite in the list that is open, then goes back."""
+    """Loads skins of a suite in the list of files."""
+    gallery = press("Files and folders", wait=3, must=False)      # up to 1.0.141 the list opened by itself
     if not find(skins[0] + ", folder"):
         press(suite + ", folder")
     w, h = map(int, re.findall(r"\d+", shell("wm size"))[-2:])
@@ -88,6 +89,9 @@ def tick(suite, *skins):
                 shell(f"input swipe {w // 2} {h * 7 // 10} {w // 2} {h * 5 // 10} 500")
                 time.sleep(1)
         press(s + r"\.ini")
+    if gallery:
+        shell("input keyevent BACK")
+        time.sleep(1)
 
 
 def kept(file="drizzle"):

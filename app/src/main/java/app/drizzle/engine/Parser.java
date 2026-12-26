@@ -225,8 +225,8 @@ public final class Parser {
         else return null;
         switch (n) {
             case "x": case "y": return "0";
-            case "width": return Integer.toString(skin.host.screenWidth(skin));
-            case "height": return Integer.toString(skin.host.screenHeight(skin));
+            case "width": return Integer.toString(skin.screenWide());
+            case "height": return Integer.toString(skin.screenHigh());
         }
         return null;
     }
@@ -335,8 +335,8 @@ public final class Parser {
                 case "count": case "number": case "dpifactor": return "1";
                 case "name": return skin.phone().deviceName();
                 case "x": case "y": return "0";
-                case "w": return Integer.toString(skin.host.screenWidth(skin));
-                case "h": return Integer.toString(skin.host.screenHeight(skin));
+                case "w": return Integer.toString(skin.screenWide());
+                case "h": return Integer.toString(skin.screenHigh());
             }
         }
         return null;

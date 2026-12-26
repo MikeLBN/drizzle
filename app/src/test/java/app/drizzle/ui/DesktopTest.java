@@ -269,6 +269,31 @@ public class DesktopTest {
         k.pause().stop().destroy();
         a.onResume();
         until(() -> { draw(v, 1080, 2400); return find(v, "In a widget") != null; });
+
+        // from the widget's own page: a tap puts one in or takes it off, and the wallpaper stays as it is
+        k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup();
+        press(find(k.get().getWindow().getDecorView(), "Skins"));
+        i = Shadows.shadowOf(k.get()).getNextStartedActivity();
+        assertEquals(GalleryActivity.class.getName(), i.getComponent().getClassName());
+        org.robolectric.android.controller.ActivityController<GalleryActivity> g = Robolectric.buildActivity(GalleryActivity.class, i).setup();
+        k.pause().stop();
+        View in = g.get().getWindow().getDecorView();
+        android.widget.ListView own = g.get().findViewById(android.R.id.list);
+        until(() -> own.getAdapter().getCount() > 0);
+        for (int n = 0; n < 2; n++) { draw(in, 1080, 2400); wait(1); }
+        assertEquals("Loaded", own.getAdapter().getItem(0));
+        assertNotNull(find(in, "In the widget"));
+        assertNotNull(find(in, "In this widget"));
+        save(draw(in, 1080, 2400), "gallery-into");
+        press(find(in, "Levels"));
+        assertNull("taken off", w.find("Drizzle\\Levels"));
+        field(in).setText("compass");
+        draw(in, 1080, 2400);
+        press(find(in, "Compass"));
+        assertNotNull(w.find("Drizzle\\Compass"));
+        assertTrue("it waits for Save", w.edited());
+        assertEquals(on, d.placed.size());
+        g.pause().stop().destroy();
     }
 
     /** Where the app opens: the wallpaper and the widgets side by side, how much there is, and installing more. */
@@ -1664,6 +1689,38 @@ public class DesktopTest {
         wait(2);
         Bitmap b = picture(home.getViewFor(id));
         for (int[] c : new int[][]{{0, 0}, {1019, 0}, {0, 539}, {1019, 539}}) assertEquals("the corner " + c[0] + ", " + c[1], 0xFFC83C00, b.getPixel(c[0], c[1]));
+    }
+
+    /** Skins that go by the size of the screen follow the widget's, also through a formula in an included file. Others go on as they are. */
+    @Test public void theScreenIsTheWidget() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
+        int id = home.createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 340, 180);
+        Widget w = app.desktop().widgets.get(id);
+        File dir = new File(app.getFilesDir(), "Skins/Area");
+        assertTrue(new File(dir, "Plain").mkdirs());
+        Files.write(new File(dir, "Size.inc").toPath(), "[Variables]\nWide=(#SCREENAREAWIDTH#/2)\n".getBytes());
+        Files.write(new File(dir, "Area.ini").toPath(), "[Rainmeter]\nUpdate=1000\n[Variables]\n@Include=Size.inc\n[M]\nMeter=Image\nSolidColor=200,60,0\nW=#Wide#\nH=#WORKAREAHEIGHT#\n[T]\nMeter=String\nText=#SCREENAREAWIDTH# x #SCREENAREAHEIGHT#\n".getBytes());
+        Files.write(new File(dir, "Plain/Plain.ini").toPath(), "[M]\nMeter=Image\nSolidColor=0,60,0\nW=50\nH=50\n".getBytes());
+        w.setSuiteZoom("Area", 100);
+        Desktop.Placed p = w.add("Area", "Area.ini"), plain = w.add("Area\\Plain", "Plain.ini");
+        app.drizzle.engine.Skin same = plain.skin;
+        assertEquals("1020 x 540", p.skin.shown("T"));
+        assertEquals("510 540", p.width() + " " + p.height());
+        // the home screen gives it another size
+        sized(id, 200, 100);
+        w.fit();
+        assertEquals("600 x 300", p.skin.shown("T"));
+        assertEquals("300 300", p.width() + " " + p.height());
+        // the skin gets another size on the widget's page
+        w.setZoom(p, 50);
+        w.save();
+        assertEquals("1200 x 600", p.skin.shown("T"));
+        // a tap told that the home screen has it bigger than it says
+        w.real(800, 400);
+        assertEquals("in its own pixels", Math.round(800 / p.scale()) + " x " + Math.round(400 / p.scale()), p.skin.shown("T"));
+        assertEquals("one that doesn't ask goes on", same, plain.skin);
     }
 
     /** What the home screen shows changes only with Save, and nothing that was done gets lost. */

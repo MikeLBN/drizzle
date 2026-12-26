@@ -53,4 +53,4 @@ Drizzle looks for a new release once a day when you open it. You can also look y
 
 ## Uninstall
 
-Skins and layouts inside the app go with it. Folders you added in **Skins > Folders** stay where they are.
+Skins and layouts inside the app go with it. Folders you added in **Skins > Files and folders > Folders** stay where they are.

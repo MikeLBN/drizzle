@@ -68,7 +68,7 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
         stage.addView(view);
         tiles = new LinearLayout(this);
         tiles.setOrientation(wide ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        tile(R.drawable.i_skins, "Skins", () -> startActivity(desk.page(SkinsActivity.class)));
+        tile(R.drawable.i_skins, "Skins", () -> startActivity(desk.page(GalleryActivity.class).putExtra(GalleryActivity.INTO, true)));
         tile(R.drawable.i_layouts, "Layouts", this::layouts);
         tile(R.drawable.i_background, "Background", this::background);
         tools = new FrameLayout(this);
@@ -182,9 +182,6 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
     /** A skin that was chosen in the gallery, and its file. */
     static final String ADD = "add", FILE = "file";
 
-    /** The one from the gallery, until it was looked at whether it has room. */
-    private Desktop.Placed added;
-
     /** It comes in like one from the list of skins, with a frame around it. The home screen has it after Save. */
     private void add(String id, String file) {
         Desktop.Placed p = desk.find(id);
@@ -192,7 +189,7 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
             p = desk.add(id, file);
             say(tv ? "Added. Save keeps it." : "Drag it where you want it, then tap Save");
         }
-        added = p;
+        desk.added = p;
         view.choose(p);
         changed();
     }
@@ -258,9 +255,9 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
 
     /** A widget is small: a skin that comes into a full one would lie on the others. */
     private boolean askRoom() {
-        Desktop.Placed p = asking || isFinishing() ? null : added;
+        Desktop.Placed p = asking || isFinishing() ? null : desk.added;
         if (p == null) return false;
-        added = null;
+        desk.added = null;
         Widget w = desk.isWidget() ? (Widget) desk : null;
         int all = w == null || p.skin == null || !desk.placed.contains(p) || !w.covers(p) ? 0 : Math.round(100 * w.smaller(false));
         if (all == 0) return false;

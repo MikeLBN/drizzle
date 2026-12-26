@@ -59,6 +59,8 @@ public class Desktop implements Host {
         public float x, y;
         /** Percent of the skin's own pixels, as Rainmeter's Zoom. */
         public float zoom = 100;
+        /** The size of the screen in its own pixels, as it was told when it started. */
+        String area = "";
         public Skin skin;
         public String error;
         long due;
@@ -709,6 +711,9 @@ public class Desktop implements Host {
     /** Finds a place for one that was just added. */
     void enter(Placed p) { room(p); }
 
+    /** The one from the gallery, until the page looked whether it has room. */
+    Placed added;
+
     /** Below the lowest skin, or at the top of a new column when there is no room. */
     void room(Placed p) {
         float left = 0.05f * width, top = top(), x = left, y = top, right = left;
@@ -762,6 +767,8 @@ public class Desktop implements Host {
     /** Which skin is being started: it may ask for the screen's size before it is known by itself. */
     private Placed starting;
 
+    String area(Placed p) { return Math.round(width / p.scale()) + " " + Math.round(height / p.scale()); }
+
     void start(Placed p) {
         p.error = null;
         boolean was = p.waiting;
@@ -772,6 +779,7 @@ public class Desktop implements Host {
             p.due = Long.MAX_VALUE / 2;
             return;
         }
+        p.area = area(p);
         starting = p;
         try { p.skin = new Skin(this, p.in, p.config, p.file); }
         catch (IOException | RuntimeException e) { p.skin = null; p.error = e.getMessage() == null ? e.toString() : e.getMessage(); log.error(p.config + "\\" + p.file, p.error + (e instanceof RuntimeException ? "\n" + Crash.trace(e, 8) : "")); }

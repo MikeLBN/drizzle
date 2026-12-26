@@ -64,7 +64,7 @@ What to tap, and what goes over the network, is in the [wiki](https://github.com
 - **HistogramW11** by MikeLBN is on the screen at first, so that it isn't empty
 - **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network and a note. And skins for what only a phone has: quick controls like the flashlight, volume and brightness, alarms and timers, your apps, battery details, steps, a compass with a level, and a sound spectrum. Put them on the screen in **Skins**. All of them are [in the wiki](https://github.com/MikeLBN/drizzle/wiki/Skins-that-come-with-it)
 
-Both are suites like any other: edit them, unload them, or delete them with **⋮** in **Skins**. After an update they stay the way you left them, and a new one only shows up in the list.
+Both are suites like any other: edit them, unload them, or delete them with **⋮** in **Skins > Files and folders**. After an update they stay the way you left them, and a new one only shows up in the list.
 
 The weather skin asks for your city when you tap it and shows nothing before that. The weather comes from [Open-Meteo](https://open-meteo.com/) every 15 minutes while the skin shows, and only the name and the position of the city are sent there. Tap the temperature for Fahrenheit, and the time of the clock for AM and PM.
 
@@ -83,7 +83,7 @@ The app opens on **Home**: the wallpaper and every widget as they look now, how 
   - right and middle clicks are in the menu of the skin, for the place you held. What takes only a right click gets it with a tap
 - Text fields (`InputText`, `TextEdit`) open a small window to type in
 - **All skins with their pictures**: tap the number of skins on Home. From there each goes onto the wallpaper, into a widget or into a new one
-- **Skins**, on the page of the wallpaper or a widget: the folders as in Rainmeter, with a picture of each skin and a check at what is loaded. **⋮** has the details of a skin, and unloads or deletes a folder
+- **Skins**, on the page of the wallpaper or a widget: the same gallery for that place, where a tap loads a skin or takes it off. **Files and folders** in it has the folders as in Rainmeter, with a picture of each skin and a check at what is loaded. **⋮** has the details of a skin, and unloads or deletes a folder
 - **Install**: `.rmskin` packages, and `.zip` files with skin folders. Old versions go to `@Backup`, your variables stay. Plugins in them are Windows programs and are left out
 - **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
 - **Layouts**: save, load, rename, delete, or start with an empty one. They are Rainmeter's own `Rainmeter.ini` files. What was there before the last load can be brought back

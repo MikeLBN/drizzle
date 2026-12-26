@@ -3,7 +3,7 @@ Most skins need no changes. These points help when a skin should look right on b
 ## Size
 
 - One pixel in a skin is one pixel of the screen, times the size the user chose. A phone in vertical position is often 1080 pixels wide
-- `#SCREENAREAWIDTH#` and `#WORKAREAWIDTH#` give the phone's screen
+- `#SCREENAREAWIDTH#` and `#WORKAREAWIDTH#` give the phone's screen, and in a [widget](https://github.com/MikeLBN/drizzle/wiki/Widgets) its size
 - Several narrow skins fit a phone better than one wide one
 
 ## Touch

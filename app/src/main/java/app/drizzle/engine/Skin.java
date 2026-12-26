@@ -361,6 +361,11 @@ public final class Skin {
     private void move() { transitions = false; if (!closed) redraw(); }
 
     /** The screen has another size now. */
+    /** Whether something in it was made with the size of the screen, which most options read only once. */
+    public boolean usesScreen;
+    int screenWide() { usesScreen = true; return host.screenWidth(this); }
+    int screenHigh() { usesScreen = true; return host.screenHeight(this); }
+
     public void screenChanged() { if (!closed && !onScreen.isEmpty()) run(onScreen, null); }
 
     private void resize() {

@@ -92,7 +92,7 @@ final class Widget extends Desktop {
     @Override Intent page(Class<?> what) { return new Intent(c, what).setData(Uri.parse("drizzle://widget/" + id)).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, id); }
 
     /** What changed may be the first skin that moves, or the last. */
-    @Override void store() { super.store(); all.keep(); }
+    @Override void store() { super.store(); renew(); all.keep(); }
 
     @Override public boolean open(Intent i) {
         if (front != null) try { front.startActivity(i); return true; } catch (android.content.ActivityNotFoundException | SecurityException e) { return false; }
@@ -100,6 +100,11 @@ final class Widget extends Desktop {
     }
 
     // ---- its size
+
+    /** Skins that go by the size of the screen start again when the widget got another one, or they did. */
+    private void renew() {
+        for (Placed p : new ArrayList<>(placed)) if (p.skin != null && p.skin.usesScreen && !p.area.equals(area(p))) restart(p);
+    }
 
     /** As the home screen has it now. A skin stays at its pixels then, so nothing changes its size but the user. */
     void fit() {
@@ -110,7 +115,7 @@ final class Widget extends Desktop {
         height = s[1];
         places.held = s[2];
         sized = true;
-        if (first) return;
+        if (first) { renew(); return; }
         arrange();
         record(false);
         store();
