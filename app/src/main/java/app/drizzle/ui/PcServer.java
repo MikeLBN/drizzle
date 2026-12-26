@@ -380,7 +380,7 @@ final class PcServer {
         Still still = new Still(desk, true);
         for (String s : all) if (s.toLowerCase(Locale.ROOT).endsWith(".ini") && !s.equalsIgnoreCase(p) && found.size() < 100) {
             int cut = s.lastIndexOf('/');
-            if (Skin.includes(still, in, s.substring(0, cut).replace('/', '\\'), s.substring(cut + 1)).contains(f)) found.add(s);
+            if (Skin.includes(still, in, s.substring(0, cut).replace('/', '\\'), s.substring(cut + 1)).stream().anyMatch(i -> i.getPath().equalsIgnoreCase(f.getPath()))) found.add(s);
         }
         return found;
     }

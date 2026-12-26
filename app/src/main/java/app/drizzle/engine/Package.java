@@ -79,7 +79,7 @@ public final class Package implements Closeable {
             String p = at(root, f);
             if (p == null || p.indexOf('/', 6) < 0) continue;
             boolean there = false;
-            for (String k : all.keySet()) there |= p.equals(k) || p.startsWith(k + "/");
+            for (String k : all.keySet()) there |= p.equalsIgnoreCase(k) || Text.starts(p, 0, k + "/");
             if (!there) all.put(p, f);
         }
         String name = whole ? suite.getName() : own.getName(), version = line(s.about("Version"));

@@ -16,7 +16,9 @@ async function call(what, body, raw) {
 function state(s) { $('state').textContent = s; }
 const where = f => 'd=' + f.d + '&p=' + encodeURIComponent(f.p);
 const problem = e => { if (e.message !== 'login' && !away) state(e.message); };
-const same = (a, b) => !!a && !!b && a.d === b.d && a.p === b.p;
+// a card doesn't tell Look.inc from look.inc, and skins write it as they like
+const low = s => s.toLowerCase(), same = (a, b) => !!a && !!b && a.d === b.d && low(a.p) === low(b.p);
+const included = f => !!seen && seen.d === f.d && includes.some(p => low(p) === low(f.p));
 const last = p => p.slice(p.lastIndexOf('/') + 1), suite = p => p.split('/')[0], skin = p => /\.ini$/i.test(p);
 function make(tag, words, kind) { const x = document.createElement(tag); if (words) x.textContent = words; if (kind) x.className = kind; return x; }
 
@@ -73,7 +75,7 @@ function branch(to, files, d, at, was) {
     r.append(b, k); to.append(r);
   }
 }
-function mark() { for (const r of document.querySelectorAll('nav .row')) r.classList.toggle('now', panes.some(p => p.file && r.dataset.at === p.file.d + '/' + p.file.p)); }
+function mark() { for (const r of document.querySelectorAll('nav .row')) r.classList.toggle('now', panes.some(p => p.file && low(r.dataset.at) === low(p.file.d + '/' + p.file.p))); }
 
 /** The pane that isn't in use, a new one if there is only one with a file. */
 const beside = () => !active || !active.file ? active : panes.find(p => p !== active) || new Pane();
@@ -84,12 +86,12 @@ async function pick(f, to) {
   if (to.changed() && !confirm('Leave ' + to.file.p + ' without saving?')) return null;
   try { const o = await call('file?' + where(f)); to.open(f, o); } catch (e) { if (!to.file && panes.length > 1) to.close(); problem(e); return null; }
   state(''); mark();
-  if (skin(f.p) && !(seen && seen.d === f.d && includes.includes(f.p))) see(f);
+  if (skin(f.p) && !included(f)) see(f);
   else {
     // a file that skins include: the skin seen last stays, to see what a change does to it
     try { to.users = (await call('users?' + where(f))).files; } catch (e) { to.users = []; }
     to.link();
-    if (seen && (seen.d !== f.d || suite(seen.p) !== suite(f.p))) see(null);
+    if (seen && (seen.d !== f.d || low(suite(seen.p)) !== low(suite(f.p)))) see(null);
     if (!seen && to.users.length && same(to.file, f)) see({ d: f.d, p: to.users[0] });
   }
   return to;
@@ -117,7 +119,7 @@ class Pane {
   }
   enter() {
     active = this; sides();
-    if (this.file && skin(this.file.p) && !same(this.file, seen) && !(seen && seen.d === this.file.d && includes.includes(this.file.p))) see(this.file);
+    if (this.file && skin(this.file.p) && !same(this.file, seen) && !included(this.file)) see(this.file);
   }
   open(f, o) {
     this.file = { d: f.d, p: f.p, stamp: o.stamp }; this.saved = o.text; this.users = null;
