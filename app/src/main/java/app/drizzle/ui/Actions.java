@@ -127,7 +127,7 @@ final class Actions {
             case "settings": {
                 String k = arg.toLowerCase(Locale.ROOT).replaceAll("[ _-]", "");
                 if (k.isEmpty()) { page(d, Settings.ACTION_SETTINGS); return true; }
-                if (k.equals("drizzle")) { d.open(new Intent(d.c, SettingsActivity.class)); return true; }
+                if (k.equals("drizzle")) { d.open(new Intent(d.c, SettingsActivity.class).putExtra("permissions", true)); return true; }
                 if (!PAGES.containsKey(k)) throw new Wrong("There is no page " + arg);
                 page(d, PAGES.get(k));
                 return true;

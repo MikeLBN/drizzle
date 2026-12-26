@@ -214,7 +214,7 @@ The same words can go to a measure with `Plugin=Android`: `[!CommandMeasure Meas
 | `Speak` | Says a text. Without one, it stops |  |
 | `App` | Opens an app by its name, its package or what it is for, as in `App=`: `[!Android App "YouTube Music"]` |  |
 | `PickApp` | Shows the phone's apps. The one you pick is written into a variable of the skin: `[!Android PickApp App1]` |  |
-| `Settings` | Opens Android's settings, or a page: `Wifi`, `Internet`, `Bluetooth`, `Mobile`, `DataUsage`, `Hotspot`, `Vpn`, `Nfc`, `Location`, `AirplaneMode`, `Sound`, `Volume`, `DoNotDisturb`, `Display`, `DarkMode`, `NightLight`, `Battery`, `Storage`, `Apps`, `Date`, `Language`, `Keyboard`, `Accessibility`, `Security`, `Accounts`, `Cast`, `Screensaver`, `Developer`, `About`. `Drizzle` opens Drizzle's own |  |
+| `Settings` | Opens Android's settings, or a page: `Wifi`, `Internet`, `Bluetooth`, `Mobile`, `DataUsage`, `Hotspot`, `Vpn`, `Nfc`, `Location`, `AirplaneMode`, `Sound`, `Volume`, `DoNotDisturb`, `Display`, `DarkMode`, `NightLight`, `Battery`, `Storage`, `Apps`, `Date`, `Language`, `Keyboard`, `Accessibility`, `Security`, `Accounts`, `Cast`, `Screensaver`, `Developer`, `About`. `Drizzle` opens Drizzle's own, at what skins may use |  |
 | `Wifi`, `Bluetooth`, `Internet`, `Nfc`, `Location`, `AirplaneMode`, `Hotspot`, `PowerSave`, `DarkMode`, `Vpn` | Opens the switch for it. Android lets only the user turn these on and off |  |
 | `Alarm` | Sets one: `[!Android Alarm 7:30 "Get up"]`. Without a time, it shows the alarms |  |
 | `Timer` | Seconds or minutes, and a name: `[!Android Timer 300 Tea]`, `[!Android Timer 5:00 Tea]`. Without, it shows the timers |  |

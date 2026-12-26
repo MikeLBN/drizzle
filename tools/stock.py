@@ -26,7 +26,7 @@ def page():
 
 
 def layout(name, *skins):
-    """A new layout with these skins, from top to bottom."""
+    """A new layout with these skins, from top to bottom, in the order of the list."""
     page()
     press("Layouts")
     press("New empty layout")
@@ -35,8 +35,7 @@ def layout(name, *skins):
     press("OK")
     press("Skins")
     time.sleep(3)
-    for s in skins:
-        tick("Drizzle", s)
+    tick("Drizzle", *skins)
     shell("input keyevent BACK")
     time.sleep(2)
     press("Not now", wait=3, must=False)
@@ -57,7 +56,7 @@ db = shell("ls /data/data/com.google.android.apps.nexuslauncher/databases/launch
 for f in db:
     print(f, shell(f"sqlite3 {f} 'delete from favorites; select count(*) from favorites'"))
 shell("pm disable com.google.android.as; am force-stop com.google.android.apps.nexuslauncher")
-layout("Hands", "Compass", "Alarm", "Controls", "Levels")
+layout("Hands", "Alarm", "Compass", "Controls", "Levels")
 shot("hands-page")
 print({k: (round(p["x"], 3), round(p["y"], 3), p["zoom"]) for k, p in placed().items()})
 press("Set wallpaper")
@@ -88,16 +87,19 @@ do("Controls", 60, 40, "flashlight", torch, "light")
 do("Controls", 140, 40, "ringer", lambda: "".join(re.findall(r"- mode \(external\) = \w+", shell("dumpsys audio"))[:1]))
 do("Controls", 220, 40, "quiet", lambda: get("global zen_mode"), "quiet")
 do("Controls", 220, 40, "quiet", lambda: get("global zen_mode"))
-do("Controls", 300, 40, "auto rotate", lambda: get("system accelerometer_rotation"))
+do("Controls", 300, 40, "auto rotate", lambda: get("system accelerometer_rotation"), "turn")
+time.sleep(4)
+print("auto rotate a little later:", get("system accelerometer_rotation"))
+shot("turn-later")
 do("Controls", 60, 130, "Wi-Fi", front, "wifi")
 do("Levels", 155, 33, "media to 25", volume)
 do("Levels", 245, 33, "media to 75", volume, "volume")
 do("Levels", 200, 159, "brightness to 50", lambda: get("system screen_brightness"))
-do("Alarm", 100, 50, "alarms", front)
 do("Alarm", 134, 135, "5 minutes", front, "timer")
+do("Alarm", 230, 75, "alarms", front)
 shell("am force-stop com.google.android.deskclock")
 # the others, and what they look like when something isn't allowed
-layout("Facts", "Battery", "Apps", "Steps", "Spectrum")
+layout("Facts", "Apps", "Battery", "Spectrum", "Steps")
 time.sleep(3)
 shot("facts-page")
 press("Save", wait=2, must=False)
@@ -108,7 +110,7 @@ shot("facts")
 do("Steps", 200, 60, "steps", front, "steps")
 do("Battery", 200, 60, "battery", front, "battery")
 
-for k, x, y in ((1, 60, 40), (3, 220, 40), (8, 300, 130)):
+for k, x, y in ((5, 60, 130), (7, 220, 130), (8, 300, 130)):
     do("Apps", x, y, f"app {k}", front, f"app-{k}")
 # another app in the last place, from the skin's own menu in the app
 view = page()

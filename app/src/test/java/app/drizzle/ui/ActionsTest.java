@@ -228,6 +228,17 @@ public class ActionsTest {
         run("Timer 3:30 Egg");
         assertEquals(210, next().getIntExtra(android.provider.AlarmClock.EXTRA_LENGTH, 0));
         run("Settings Drizzle");
-        assertEquals(SettingsActivity.class.getName(), next().getComponent().getClassName());
+        Intent own = next();
+        assertEquals(SettingsActivity.class.getName(), own.getComponent().getClassName());
+        org.robolectric.shadows.ShadowEnvironment.addExternalDir(new File("build/storage").getPath());
+        try (org.robolectric.android.controller.ActivityController<SettingsActivity> w = org.robolectric.Robolectric.buildActivity(SettingsActivity.class, own).setup()) {
+            ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS);
+            assertTrue("at the permissions", scroll(w.get().getWindow().getDecorView()).getScrollY() > 100);
+        }
+    }
+    private static android.widget.ScrollView scroll(android.view.View v) {
+        if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) { android.widget.ScrollView s = scroll(((android.view.ViewGroup) v).getChildAt(i)); if (s != null) return s; }
+        return null;
     }
 }
