@@ -45,6 +45,20 @@ Android 9 or newer.
 2. Open the file. Android asks once to allow installs from your browser.
 3. Open Drizzle. Tap **Live wallpaper**, then **Set wallpaper**. Or tap **Add a widget**.
 
+### If Google Play Protect warns about it
+
+Play Protect may warn about Drizzle or block it. The reason is what the app *could* do: it comes from outside the Play Store, and it can ask for permissions that harmful apps like too.
+
+- **Notification access**: the title, cover and position of the music that is playing. Notifications aren't read
+- **All files**: folders with skins, fonts and pictures that you choose
+- **Recording audio**: the AudioLevel plugin, which hears what the phone plays, never the microphone
+- **Display over other apps**: opening apps from the live wallpaper
+- **Installing apps**: Drizzle's own updates
+
+You are asked for each of them only when something needs it, and Drizzle works without any. There is no account, no ads and no tracking. All of the code is here, and GitHub Actions builds every release from it. Skins by others can load web pages, so take them from people you trust.
+
+What to tap, and what goes over the network, is in the [wiki](https://github.com/MikeLBN/drizzle/wiki/Install-and-update#if-google-play-protect-warns-about-it).
+
 ### The skins that come with it
 
 - **HistogramW11** by MikeLBN is on the screen at first, so that it isn't empty
