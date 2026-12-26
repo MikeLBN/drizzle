@@ -24,8 +24,8 @@ def gallery(name=None):
         time.sleep(2)
         shell("input keyevent BACK")        # the keyboard
         time.sleep(1)
-        press(f"{name}(, .*)?")
-        time.sleep(1)
+        tap(*middle([n for n in screen() if n.get("text") == name and "EditText" not in n["class"]][-1]))
+        time.sleep(2)
 
 
 # the wallpaper as it is at first
@@ -54,7 +54,6 @@ for i in range(2):
 # onto the wallpaper, where it waits for Save
 before = layout()
 gallery("Weather")
-shot("gallery-find")
 shot("gallery-skin")
 print("skin:", words())
 press("Add to the wallpaper")

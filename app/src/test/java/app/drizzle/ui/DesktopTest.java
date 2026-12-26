@@ -185,7 +185,7 @@ public class DesktopTest {
         for (int i = 0; i < 3; i++) { draw(v, 1080, 2400); wait(1); }
         save(draw(v, 1080, 2400), "gallery");
         android.widget.EditText find = field(v);
-        find.setText("two");
+        find.setText("mine");
         assertEquals("the suite and one line", 2, list.getAdapter().getCount());
         find.setText("nothing like it");
         assertEquals(0, list.getAdapter().getCount());
@@ -217,7 +217,7 @@ public class DesktopTest {
         assertNotNull("saved", d.find("Drizzle\\Clock"));
 
         // to a widget, chosen by how it looks
-        find.setText("two");
+        find.setText("mine");
         draw(v, 1080, 2400);
         press(find(v, "Two, Big"));
         ShadowLooper.idleMainLooper();

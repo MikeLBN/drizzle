@@ -1,4 +1,4 @@
-Two suites come with the app. **HistogramW11** by MikeLBN is on the screen at first. **Drizzle** waits in **Skins**. Both are suites like any other: load, edit, unload or delete them. An update never changes your copies. New skins only show up in the list.
+Two suites come with the app. **HistogramW11** by MikeLBN is on the screen at first. **Drizzle** waits in the gallery: on **Home**, tap the number of skins. Both are suites like any other: load, edit, unload or delete them. An update never changes your copies. New skins only show up in the list.
 
 ## The suite Drizzle
 

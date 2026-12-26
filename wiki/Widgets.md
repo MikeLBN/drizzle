@@ -4,6 +4,10 @@ A widget is an area on the home screen. Put one skin in it or several, each wher
 
 ## Adding one
 
+The short way: on **Home**, tap the number of skins, tap a skin, then **Add to a widget**. It goes into a widget you have, or into a new one.
+
+Or start with the widget:
+
 1. Open **Widgets** in Drizzle and tap **Add**. Or hold an empty spot on the home screen, tap **Widgets** and pick **Drizzle**.
 2. Its page opens, or tap the new widget. Tap **Skins** there and load what you want in it.
 3. Arrange the skins:

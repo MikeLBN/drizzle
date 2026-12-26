@@ -34,7 +34,16 @@ A finger has no wheel and can't hover:
 
 ## Loading skins
 
-**Skins** lists the folders as Rainmeter does, with a picture of each skin and a check at what is loaded. Tap a file to load or unload it. **⋮** has the details of a skin and its editor, and on a folder it can unload or delete everything in it.
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/gallery.webp" width="260" alt="The gallery, with a picture of each skin"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/gallery-skin.webp" width="260" alt="One skin bigger, with buttons to add it">
+
+On **Home**, tap the number of skins to see all of them with their pictures. Tap one to see it bigger, then:
+
+- **Add to the wallpaper** opens the wallpaper with the skin on it
+- **Add to a widget** asks which one, or makes a new widget with the skin in it
+
+Drag it where you want it and tap **Save**. The pictures show the skins on your phone, so a skin that needs the internet or music can look empty there.
+
+On the pages of the wallpaper and of a widget, **Skins** lists the folders as Rainmeter does, with a picture of each skin and a check at what is loaded. Tap a file to load or unload it. **⋮** has the details of a skin and its editor, and on a folder it can unload or delete everything in it.
 
 A yellow triangle means that part of the skin can't work on Android. The line below the file says which.
 
