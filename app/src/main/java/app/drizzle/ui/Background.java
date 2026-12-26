@@ -39,6 +39,8 @@ public final class Background {
     public String fit = "fill";
     /** Where the picture sits when it's bigger or smaller than the screen, 0 to 100. */
     public int x = 50, y = 50;
+    /** How far a widget's corners are round, in pixels. */
+    public int corners;
     public int zoom = 100, turn, blur, dim, saturation = 100;
     public boolean mirror;
     /** Seconds until the next picture; 0 for never. */
@@ -103,9 +105,26 @@ public final class Background {
         save();
     }
 
+    boolean round() { return clear && corners > 0 && !kind.equals("none"); }
+
+    /** Takes away what is outside of the round corners, with smooth edges. */
+    void cut(Canvas c, int w, int h) {
+        float r = Math.min(corners, Math.min(w, h) / 2f);
+        android.graphics.Path p = new android.graphics.Path();
+        p.setFillType(android.graphics.Path.FillType.EVEN_ODD);
+        p.addRect(0, 0, w, h, android.graphics.Path.Direction.CW);
+        p.addRoundRect(0, 0, w, h, r, r, android.graphics.Path.Direction.CW);
+        Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
+        t.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+        c.drawPath(p, t);
+    }
+
     public JSONObject json() {
         try {
-            return new JSONObject().put("kind", kind).put("color1", color1).put("color2", color2).put("color", color).put("angle", angle).put("fit", fit).put("x", x).put("y", y).put("zoom", zoom)
+            JSONObject o = new JSONObject();
+            // only with some, so that what older versions saved doesn't look changed
+            if (corners > 0) o.put("corners", corners);
+            return o.put("kind", kind).put("color1", color1).put("color2", color2).put("color", color).put("angle", angle).put("fit", fit).put("x", x).put("y", y).put("zoom", zoom)
                     .put("turn", turn).put("blur", blur).put("dim", dim).put("saturation", saturation).put("mirror", mirror).put("seconds", every).put("folder", folder).put("slide", slide).put("mixed", mixed).put("pictures", new JSONArray(pictures)).put("at", at).put("scene", scene);
         } catch (JSONException e) { return new JSONObject(); }
     }
@@ -119,6 +138,7 @@ public final class Background {
             fit = o.optString("fit", "fill");
             x = o.optInt("x", 50); y = o.optInt("y", 50); zoom = Math.max(10, o.optInt("zoom", 100)); turn = o.optInt("turn", 0) / 90 * 90; blur = o.optInt("blur", 0); dim = o.optInt("dim", 0);
             saturation = o.optInt("saturation", 100); mirror = o.optBoolean("mirror"); every = Math.max(0, o.optInt("seconds", o.optInt("every", 0) * 60)); at = o.optInt("at", 0); scene = Math.max(0, Math.min(Landscape.NAMES.length - 1, o.optInt("scene", 0)));
+            corners = Math.max(0, o.optInt("corners", 0));
             folder = o.optString("folder", ""); slide = o.optString("slide", ""); mixed = o.optBoolean("mixed");
             pictures.clear();
             JSONArray a = o.optJSONArray("pictures");

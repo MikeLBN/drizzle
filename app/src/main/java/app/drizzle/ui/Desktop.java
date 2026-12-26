@@ -1184,9 +1184,12 @@ public class Desktop implements Host {
     // ---- drawing
 
     public void draw(Canvas k) {
+        // round corners also cut the skins that reach into them
+        int save = background.round() ? k.saveLayer(0, 0, width, height, null) : 0;
         background.draw(k, width, height);
         if (background.fading()) main.postDelayed(this::planDraw, 25);
         skins(k);
+        if (save > 0) { background.cut(k, width, height); k.restoreToCount(save); }
     }
 
     /** Only the skins, without what is behind them. */
