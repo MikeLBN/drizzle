@@ -360,7 +360,7 @@ final class PcServer {
 
     private File download(Files in, File f, String p, boolean all) throws IOException {
         Skin s = onMain(() -> { Skin x = show(in, f, p); if (x.width > 0 && x.height > 0) x.draw(new Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))); return x; });
-        File to = File.createTempFile("pc", ".rmskin", c.getCacheDir());
+        File to = File.createTempFile("pc-out", ".rmskin", c.getCacheDir());
         try { Package.write(to, s, all); } catch (IOException | RuntimeException e) { to.delete(); throw e; }
         return to;
     }
