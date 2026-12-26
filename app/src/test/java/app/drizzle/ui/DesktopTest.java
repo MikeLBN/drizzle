@@ -30,6 +30,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 
 import app.drizzle.App;
+import app.drizzle.engine.Fonts;
 import app.drizzle.R;
 import app.drizzle.engine.Log;
 import app.drizzle.engine.PackageTest;
@@ -213,12 +214,12 @@ public class DesktopTest {
         l.install(java.util.List.of(android.net.Uri.fromFile(one1), android.net.Uri.fromFile(zip)));
         until(() -> d.ownFonts().size() == 2 && String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).startsWith("Installed"));
         assertTrue("the skins started again with it", d.placed.get(0).skin.standIns().isEmpty());
-        until(() -> app.drizzle.engine.Fonts.YOURS.equals(list.getAdapter().getItem(0)));
+        until(() -> list.getAdapter().getCount() > 0 && Fonts.YOURS.equals(list.getAdapter().getItem(0)));
         View page = l.getWindow().getDecorView();
         save(draw(page, 1080, 2400), "fonts");
-        assertEquals("Another Font", ((app.drizzle.engine.Fonts.Named) list.getAdapter().getItem(1)).name);
-        assertEquals("BlinkMacSystemFont", ((app.drizzle.engine.Fonts.Named) list.getAdapter().getItem(2)).name);
-        assertEquals(app.drizzle.engine.Fonts.PHONE, list.getAdapter().getItem(3));
+        assertEquals("Another Font", ((Fonts.Named) list.getAdapter().getItem(1)).name);
+        assertEquals("BlinkMacSystemFont", ((Fonts.Named) list.getAdapter().getItem(2)).name);
+        assertEquals(Fonts.PHONE, list.getAdapter().getItem(3));
         // found by a part of the name, looked at, and removed
         field(page).setText("another");
         assertEquals(2, list.getAdapter().getCount());

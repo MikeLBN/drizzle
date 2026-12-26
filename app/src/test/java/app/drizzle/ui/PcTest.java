@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.util.concurrent.FutureTask;
 
 import app.drizzle.App;
+import app.drizzle.engine.PackageTest;
 import app.drizzle.engine.Ini;
 
 /** The page for the PC, asked over a real connection. */
@@ -271,7 +272,7 @@ public class PcTest {
         enter();
         mine();
         skins("Mine/@Resources/Fonts").mkdirs();
-        try (InputStream in = app.getAssets().open("fonts/selawk.ttf")) { Files.write(skins("Mine/@Resources/Fonts/x.ttf").toPath(), app.drizzle.engine.PackageTest.named(in.readAllBytes(), "My Own Font")); }
+        try (InputStream in = app.getAssets().open("fonts/selawk.ttf")) { Files.write(skins("Mine/@Resources/Fonts/x.ttf").toPath(), PackageTest.named(in.readAllBytes(), "My Own Font")); }
         JSONArray f = ask("fonts?d=0&p=Mine/A/A.ini", null).json().getJSONArray("fonts");
         assertEquals("My Own Font", f.getJSONObject(0).getString("name"));
         assertEquals("In this suite", f.getJSONObject(0).getString("where"));
