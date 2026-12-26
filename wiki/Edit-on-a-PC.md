@@ -19,9 +19,34 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 - The picture runs a copy of the skin that can't change anything: taps, `!WriteKeyValue` and `!CommandMeasure` do nothing in it
 - The log shows what is wrong with this skin. A click on a line goes to its section
 - **New file** makes a file, and the folders on the way to it. A new `.ini` starts as a small skin that works
-- **Add a file** puts a picture, a font or a sound on the phone, best in the suite's `@Resources`
 - Files keep their encoding. If a file was changed on the phone meanwhile, Drizzle asks before it saves over it
 - **Colors** switches between RainLexer's dark and light colors
+
+## Two files at once
+
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-two.webp" width="800" alt="A skin and the file it includes next to each other, with one picture for both">
+
+- Over the text of a skin stand the files it includes, also those that come in through another one. A click opens the file next to the skin
+- Over the text of an included file stand the skins that use it
+- In the list on the left, the small button at the end of a line opens that file next to the other one. **Ctrl** and a click does the same
+- Each file has its own **Save**, and a dot in front of its name while it isn't saved. **Ctrl+S** saves the one you are typing in
+- The picture shows the skin, whichever of the two you save. With two skins open it shows the one you clicked last
+
+## Download
+
+**Download** makes a `.rmskin` package of the skin that shows in the picture. Drizzle and Rainmeter can install it.
+
+- **Only** the skin: its folder, the suite's `@Resources`, and what else it includes or shows from other folders. Installed, it is added to what is there of the suite
+- **All of** the suite. Installed, it takes the place of the old one, which goes to `@Backup`
+
+Skins can hold private things, like your city or a key. Look before you share a package.
+
+## Upload
+
+**Upload** takes several files at once, and you can also drop files and folders onto the page.
+
+- **`.rmskin` and `.zip`** are installed as in the app. First you see what is in the package and what it takes the place of, and you choose what goes in. Plugins stay out
+- **Other files and folders** go into a skins folder. The page suggests one, or takes the folder on the left that you dropped them on. It says which files would take the place of yours before anything is written, and leaves out kinds that skins don't use
 
 ## Who can get in
 

@@ -35,6 +35,7 @@ Some home screens say another size than they give a widget. Drizzle notices with
 ## Background
 
 - **Background:** none at first, so the wallpaper shows. Or a color, a gradient, a landscape, pictures or a slideshow
+- **Corners**, in the background's settings: how round they are. They also cut skins that reach into them. **Like other widgets** takes the size that Android 12 and newer give to widgets
 
 ## Layouts
 
