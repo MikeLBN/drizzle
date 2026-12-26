@@ -69,7 +69,7 @@ public class DesktopTest {
             assertTrue("fits across", p.x * d.width + p.shownWidth() < d.width);
         }
         assertTrue("all fit on the screen", bottom < d.height);
-        assertEquals(16 + 7, d.all().size());
+        assertEquals(16 + 15, d.all().size());
     }
 
     @Test public void theLayoutStays() {
@@ -691,7 +691,9 @@ public class DesktopTest {
         Desktop.Placed p = again.add("Drizzle\\Weather", "");
         assertEquals("Tap to choose your city", p.skin.shown("Ask"));
         for (String s : new String[]{"Clock", "Music", "System", "Network", "Note", "Phone", "Controls", "Levels", "Alarm", "Apps", "Battery", "Steps", "Compass", "Spectrum"}) assertNotNull(s, again.add("Drizzle\\" + s, "").skin);
-        again.placed.removeIf(o -> o.config.startsWith("HistogramW11"));
+        // as many as fit on one screen
+        java.util.List<String> few = java.util.List.of("Clock", "Weather", "Music", "Controls", "Alarm", "Steps");
+        again.placed.removeIf(o -> o.config.startsWith("HistogramW11") || !few.contains(o.config.substring(o.config.indexOf('\\') + 1)));
         assertNotNull(again.newSuite());
         again.adapt("Drizzle", again.fitZoom("Drizzle"));
         for (Desktop.Placed o : again.placed) assertEquals("in the middle", 0.5f, o.x + o.shownWidth() / again.width / 2, 0.01f);
@@ -1036,7 +1038,7 @@ public class DesktopTest {
         d.delete("HistogramW11");
         assertEquals(0, d.placed.size());
         Desktop again = new Desktop(app);
-        assertEquals(7, again.placed.size() + again.all().size());
+        assertEquals(15, again.placed.size() + again.all().size());
         assertNull(again.newSuite());
         File mine = new File(again.skinsDir(), "Mine/a.ini");
         assertTrue(mine.getParentFile().mkdirs());

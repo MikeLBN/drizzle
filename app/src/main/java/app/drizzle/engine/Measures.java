@@ -376,7 +376,7 @@ final class Measures {
                 bad = false;
             } catch (Formula.Bad e) {
                 // a formula over something the phone doesn't tell has no value either
-                if (formula.contains(NO_DATA)) { known = false; value = 0; }
+                if (formula.contains(NO_DATA) || skin.parser.notTold(formula)) { known = false; value = 0; }
                 else if (!bad) skin.error(name, "Calc: " + e.getMessage() + ": " + formula);
                 bad = true;
             }

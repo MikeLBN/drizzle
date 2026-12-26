@@ -82,7 +82,7 @@ final class Picture {
 
     /** Loads the file, unless it's the same as before. */
     boolean load(String name) {
-        if (name.isEmpty()) { loaded = null; bitmap = null; return false; }
+        if (name.isEmpty() || name.equals(Measure.NO_DATA)) { loaded = null; bitmap = null; return false; }
         String p = skin.absolute(path + name);
         if (p.indexOf('.', Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/')) + 1) < 0) p += ".png";
         File f = skin.find(p);

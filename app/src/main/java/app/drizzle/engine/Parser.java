@@ -462,10 +462,16 @@ public final class Parser {
         return false;
     }
 
+    /** The same in the options of meters, where nothing to tell counts as 0, so that they draw something. */
+    private Double nameInOption(String name) {
+        Measure m = skin.measure(name);
+        return name.equals(Measure.NO_DATA) || m != null && !m.known ? Double.valueOf(0) : nameInFormula(name);
+    }
+
     /** A formula in brackets, or null when it isn't one. */
     Double formula(String s) {
         if (s.isEmpty() || s.charAt(0) != '(') return null;
-        try { return Formula.checked(s, this::nameInFormula); } catch (Formula.Bad e) { skin.error(null, "Formula: " + e.getMessage() + ": " + s); return null; }
+        try { return Formula.checked(s, this::nameInOption); } catch (Formula.Bad e) { skin.error(null, "Formula: " + e.getMessage() + ": " + s); return null; }
     }
 
     double toDouble(String s, double def) {
