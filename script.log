@@ -1,0 +1,91 @@
+before the update: [57, 223, 771, 809] {"2":{"config":"Drizzle\\Clock","file":"Clock.ini","folder":"","live":true}}
+picture old-widget
+Performing Streamed Install
+Success
+
+after it: [57, 223, 771, 809] [2]
+picture old-widget-updated
+widget 2: [{'w': 714, 'h': 585, 'skins': {'drizzle\\clock': [0, 123.39472961425781, 197.783935546875]}, 'held': 0}]
+picture widgets-first
+picture widget-pin
+picture widget-empty
+new: [3] page: True
+empty at [57, 851, 1023, 1437]
+picture home-empty
+picture home-held
+bigger: [57, 851, 1023, 1751]
+picture widget-skins
+picture widget-fit
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 131], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 242.35000610351562, 131], 'drizzle\\system': [491.2499694824219, 242.35000610351562, 131], 'drizzle\\network': [0, 434.9200134277344, 131]}, 'held': 0}]
+picture widget-page
+view [0, 286, 1080, 2062] area 966 900
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 131], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 242.35000610351562, 131], 'drizzle\\system': [491.2499694824219, 242.35000610351562, 102], 'drizzle\\network': [0, 434.9200134277344, 131]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 131], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 242.35000610351562, 131], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [0, 434.9200134277344, 131]}, 'held': 0}]
+picture widget-moving
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 131], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 242.35000610351562, 131], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 131]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 131], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 242.35000610351562, 131], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 131], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 725.77001953125, 131], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 131], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [491.2499694824219, 0, 131], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238.2899932861328, 131], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238.2899932861328, 265], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+picture widget-sized
+picture widget-menu
+menu: ['Weather', 'Skin', 'Choose the city', 'Celsius or Fahrenheit', 'App', 'Size: 265%', 'Edit Weather.ini', 'Debug', 'Refresh', 'Unload']
+picture widget-size
+picture widget-background
+picture widget-arranged
+picture not-saved
+not saved: [57, 851, 1023, 1751]
+picture home-not-saved
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238.2899932861328, 265], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+still there: {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238.2899932861328, 265], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}
+picture widget-again
+picture save-asks
+picture saved
+the page closed: True
+picture home-area
+area on the home screen: [57, 851, 1023, 1751]
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238.2899932861328, 265], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+picture tapped-weather
+picture home-tapped
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238.2899932861328, 265], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+picture home-area-held
+smaller: [57, 851, 1023, 1437]
+picture home-smaller
+widget 3: [{'w': 966, 'h': 587, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238.2899932861328, 265], 'drizzle\\music': [0, 725.77001953125, 130], 'drizzle\\system': [595.93994140625, 69.99000549316406, 102], 'drizzle\\network': [491.2499694824219, 728.3900146484375, 130]}, 'held': 0}]
+the skins stay: True
+pencil: ('Change widget settings', '[875,1289][1002,1416]')
+picture widget-smaller
+as before: [57, 851, 1023, 1751]
+picture home-again
+picture widgets
+picture layouts
+picture layout
+picture layout-export
+picture layout-save
+exported: -rw-rw---- 1 u0_a191 media_rw 81862 2026-12-25 20:34 Mine.rmskin
+
+picture layout-import
+picture layout-install
+picture layout-imported
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238, 265], 'drizzle\\music': [0, 726, 130], 'drizzle\\system': [596, 70, 102], 'drizzle\\network': [491, 728, 130]}, 'held': 0}]
+after the import: {'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238, 265], 'drizzle\\music': [0, 726, 130], 'drizzle\\system': [596, 70, 102], 'drizzle\\network': [491, 728, 130]}, 'held': 0} ['Widget', 'Live', 'Save', '966 × 900', 'Skins', 'Layouts', 'Background']
+picture widgets-pace
+picture settings
+picture start
+start: ['Drizzle', 'On your phone', 'Live wallpaper', 'Time, UpTime, Battery, CPU, RAM, NET, Drive, Volume, Backlight', 'Not set yet', 'Widget', 'Clock', 'Once a minute', 'Widget', 'Clock, Weather, Music, System, Network', 'Live', 'Add a widget', 'For any skins', 'Skins and fonts', '31', 'skins', 'in 2 suites', 'Install', '0', 'fonts', 'of your own', 'Install', 'Home', 'Wallpaper', 'Widgets', 'Settings']
+picture start-install-fonts
+the picker: ['Downloads', 'Images', 'Audio', 'Videos', 'Documents', 'Files in Downloads', 'Downloads', 'Mine.rmskin', '81.86 kB', '8:34\u202fPM']
+picture start-load
+picture start-skins
+Performing Streamed Install
+Success
+
+widget 3: [{'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238, 265], 'drizzle\\music': [0, 726, 130], 'drizzle\\system': [596, 70, 102], 'drizzle\\network': [491, 728, 130]}, 'held': 0}]
+after another update: {'w': 966, 'h': 900, 'skins': {'drizzle\\clock': [0, 0, 157], 'drizzle\\weather': [0, 238, 265], 'drizzle\\music': [0, 726, 130], 'drizzle\\system': [596, 70, 102], 'drizzle\\network': [491, 728, 130]}, 'held': 0}
+picture home-after
+picture widget-corners
+corners: ['"corners":74']
+picture home-corners
+crashes:
