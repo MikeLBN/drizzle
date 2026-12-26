@@ -163,7 +163,7 @@ public class DesktopTest {
         int id = home.createWidget(WidgetProvider.class, R.layout.widget);
         sized(id, 340, 260);
         Desktop d = app.desktop();
-        for (String s : new String[]{"HistogramW11", "Drizzle"}) d.setSuiteZoom(s, 200);
+        for (String s : new String[]{"HistogramW11", "Drizzle", "Mine"}) d.setSuiteZoom(s, 200);
         File two = new File(d.ownSkins(), "Mine\\Two".replace('\\', '/'));
         assertTrue(two.mkdirs());
         for (String f : new String[]{"Big", "Small"}) Files.write(new File(two, f + ".ini").toPath(), ("[Rainmeter]\n[Metadata]\nInformation=The " + f + " one\nAuthor=Me\n[A]\nMeter=String\nText=" + f + "\nFontColor=255,255,255\nFontSize=" + (f.equals("Big") ? 60 : 12) + "\n").getBytes());
@@ -249,6 +249,9 @@ public class DesktopTest {
         // a full widget: all get smaller, so that none lies on another
         k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra(WallpaperActivity.ADD, "Drizzle\\Clock").putExtra(WallpaperActivity.FILE, "Clock.ini")).setup();
         wait(1);
+        Desktop.Placed clock = w.find("Drizzle\\Clock");
+        w.setZoom(clock, w.fill(clock));
+        clock.x = clock.y = 0;
         k.get().save();
         k.pause().stop().destroy();
         k = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class).putExtra(WallpaperActivity.ADD, "Drizzle\\Levels").putExtra(WallpaperActivity.FILE, "Levels.ini")).setup();

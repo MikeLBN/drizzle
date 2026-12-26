@@ -15,7 +15,7 @@ A live wallpaper and home screen widgets, straight from the skin files: <code>.i
   <img src="docs/img/drizzle.webp" width="24%" alt="The suite Drizzle on the screen: a clock, the weather, music, system rings, the network and a note">
   <img src="docs/img/histogram.webp" width="24%" alt="The suite HistogramW11 on the screen">
   <img src="docs/img/widgets.webp" width="24%" alt="Two widgets on the home screen, one with a clock and one with five skins">
-  <img src="docs/img/skins.webp" width="24%" alt="The list of skins">
+  <img src="docs/img/gallery.webp" width="24%" alt="The gallery, with a picture of each skin">
 </p>
 
 <p align="center"><sub>Screenshots of Drizzle on a test phone, an Android emulator, with the two suites that come with it. The readings are the test phone's own. It has no processor counters and plays no music.</sub></p>
