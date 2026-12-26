@@ -1,7 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const text = $('text'), paint = $('paint');
-let open = null, seen = null, saved = '', schemes = [], scheme = 0, busy = false, known = new Map(), rows = [], away = false;
+let panes = [], active = null, seen = null, includes = [], schemes = [], scheme = 0, folders = [], known = new Map(), away = false;
 
 async function call(what, body, raw) {
   let r;
@@ -9,13 +8,17 @@ async function call(what, body, raw) {
   catch (e) { away = true; state('The phone doesn’t answer. Is it still on there?'); throw e; }
   if (away) { away = false; state(''); }
   if (r.status === 401) { $('app').hidden = true; $('login').hidden = false; $('code').focus(); throw new Error('login'); }
+  if (r.ok && r.headers.get('Content-Type') === 'application/octet-stream') return r.blob();
   const o = await r.json();
   if (!r.ok) { const e = new Error(o.error || 'That didn’t work'); e.status = r.status; throw e; }
   return o;
 }
 function state(s) { $('state').textContent = s; }
-function where(f) { return 'd=' + f.d + '&p=' + encodeURIComponent(f.p); }
+const where = f => 'd=' + f.d + '&p=' + encodeURIComponent(f.p);
 const problem = e => { if (e.message !== 'login' && !away) state(e.message); };
+const same = (a, b) => !!a && !!b && a.d === b.d && a.p === b.p;
+const last = p => p.slice(p.lastIndexOf('/') + 1), suite = p => p.split('/')[0], skin = p => /\.ini$/i.test(p);
+function make(tag, words, kind) { const x = document.createElement(tag); if (words) x.textContent = words; if (kind) x.className = kind; return x; }
 
 $('login').onsubmit = async e => {
   e.preventDefault();
@@ -27,100 +30,173 @@ async function begin() {
   const o = await call('list');
   $('login').hidden = true; $('app').hidden = false;
   schemes = o.schemes; scheme = o.scheme;
-  look(); tree(o.folders);
+  if (!panes.length) new Pane();
+  panes.forEach(p => p.look()); tree(o.folders); blank();
+}
+async function again() { tree((await call('list')).folders); }
+
+/** A question in the middle of the page. fill puts more into it; the answer is the pressed button's, or null. */
+function ask(title, fill, ...buttons) {
+  return new Promise(done => {
+    const d = make('dialog'), f = make('form'), row = make('div', '', 'row');
+    f.method = 'dialog'; f.append(make('h2', title));
+    fill(f);
+    const no = make('button', 'Cancel'); no.type = 'button'; no.onclick = () => d.close(''); row.append(no);
+    for (const [words, answer, main] of buttons) { const b = make('button', words, main ? 'main' : ''); b.value = answer; row.append(b); }
+    f.append(row); d.append(f); document.body.append(d);
+    d.onclose = () => { d.remove(); done(d.returnValue || null); };
+    d.showModal(); row.lastChild.focus();
+  });
 }
 
 // ---- the files
 
-function tree(folders) {
+function tree(all) {
+  folders = all;
   const nav = $('tree'), was = new Set([...nav.querySelectorAll('details[open]')].map(d => d.dataset.at));
   nav.textContent = '';
-  folders.forEach((f, d) => {
-    if (folders.length > 1) { const h = document.createElement('h2'); h.textContent = f.name; nav.append(h); }
-    branch(nav, f.files, d, '', was);
-  });
+  folders.forEach((f, d) => { if (folders.length > 1) nav.append(make('h2', f.name)); branch(nav, f.files, d, '', was); });
   mark();
 }
 function branch(to, files, d, at, was) {
   const dirs = new Map(), here = [];
   for (const p of files) { const i = p.indexOf('/'); if (i < 0) here.push(p); else { const n = p.slice(0, i); if (!dirs.has(n)) dirs.set(n, []); dirs.get(n).push(p.slice(i + 1)); } }
   for (const [n, l] of dirs) {
-    const x = document.createElement('details'), s = document.createElement('summary');
-    x.dataset.at = d + '/' + at + n; x.open = was.has(x.dataset.at) || !!open && open.d === d && open.p.startsWith(at + n + '/');
-    s.textContent = n; x.append(s); branch(x, l, d, at + n + '/', was); to.append(x);
+    const x = make('details');
+    x.dataset.at = d + '/' + at + n; x.open = was.has(x.dataset.at) || panes.some(p => p.file && p.file.d === d && p.file.p.startsWith(at + n + '/'));
+    x.append(make('summary', n)); branch(x, l, d, at + n + '/', was); to.append(x);
   }
   for (const n of here) {
-    const b = document.createElement('button');
-    b.textContent = n; b.dataset.at = d + '/' + at + n; b.onclick = () => pick({ d, p: at + n }); to.append(b);
+    const r = make('div', '', 'row'), b = make('button', n, 'open'), k = make('button', '', 'next'), f = { d, p: at + n };
+    r.dataset.at = d + '/' + at + n; k.title = 'Open next to the other file'; k.setAttribute('aria-label', 'Open ' + n + ' next to the other file');
+    b.onclick = e => pick(f, e.ctrlKey || e.metaKey ? beside() : active); b.onauxclick = e => { if (e.button === 1) pick(f, beside()); }; k.onclick = () => pick(f, beside());
+    r.append(b, k); to.append(r);
   }
 }
-function mark() { for (const b of document.querySelectorAll('nav button')) b.classList.toggle('now', !!open && b.dataset.at === open.d + '/' + open.p); }
+function mark() { for (const r of document.querySelectorAll('nav .row')) r.classList.toggle('now', panes.some(p => p.file && r.dataset.at === p.file.d + '/' + p.file.p)); }
 
-async function pick(f) {
-  if (changed() && !confirm('Leave ' + open.p + ' without saving?')) return;
-  try {
-    const o = await call('file?' + where(f));
-    open = { d: f.d, p: f.p, stamp: o.stamp }; saved = o.text;
-    text.value = o.text; text.disabled = false; text.scrollTop = text.scrollLeft = 0; text.setSelectionRange(0, 0);
-    $('name').textContent = f.p; state(''); rows = []; paint.textContent = ''; show(); mark(); sync();
+/** The pane that isn't in use, a new one if there is only one with a file. */
+const beside = () => !active || !active.file ? active : panes.find(p => p !== active) || new Pane();
+
+async function pick(f, to) {
+  const there = panes.find(p => same(p.file, f));
+  if (there) { there.text.focus(); return there; }
+  if (to.changed() && !confirm('Leave ' + to.file.p + ' without saving?')) return null;
+  try { const o = await call('file?' + where(f)); to.open(f, o); } catch (e) { if (!to.file && panes.length > 1) to.close(); problem(e); return null; }
+  state(''); mark();
+  if (skin(f.p) && !(seen && seen.d === f.d && includes.includes(f.p))) see(f);
+  else {
     // a file that skins include: the skin seen last stays, to see what a change does to it
-    if (/\.ini$/i.test(f.p)) seen = open; else if (seen && (seen.d !== f.d || seen.p.split('/')[0] !== f.p.split('/')[0])) seen = null;
-    if (seen === open || !seen) { $('picture').hidden = true; $('none').hidden = false; $('none').textContent = seen ? 'One moment' : 'Only .ini files are skins'; $('size').textContent = ''; $('log').textContent = ''; }
-    picture();
-  } catch (e) { problem(e); }
-}
-const changed = () => !!open && text.value !== saved;
-
-async function save(force) {
-  if (!open || busy || !changed() && !force) return;
-  busy = true;
-  const now = text.value;
-  try {
-    const o = await call('save', { d: open.d, p: open.p, text: now, stamp: open.stamp, force: !!force });
-    open.stamp = o.stamp; saved = now; state('Saved at ' + new Date().toLocaleTimeString());
-  } catch (e) {
-    busy = false;
-    if (e.status === 409) { if (confirm('The file was changed on the phone. Save yours over it?')) return save(true); } else problem(e);
+    try { to.users = (await call('users?' + where(f))).files; } catch (e) { to.users = []; }
+    to.link();
+    if (seen && (seen.d !== f.d || suite(seen.p) !== suite(f.p))) see(null);
+    if (!seen && to.users.length && same(to.file, f)) see({ d: f.d, p: to.users[0] });
   }
-  busy = false; sync(); picture();
+  return to;
 }
-$('save').onclick = () => save();
-addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
-addEventListener('beforeunload', e => { if (changed()) e.preventDefault(); });
-
-const beside = () => open ? open.p.slice(0, open.p.lastIndexOf('/') + 1) : '';
-$('fresh').onclick = async () => {
-  const p = prompt('Folder and name of the new file. A skin is an .ini file in a folder of its own.', beside() || 'Mine/Skin/Skin.ini');
-  if (!p) return;
-  try { const f = { d: open ? open.d : 0, p: p.trim().replace(/\\/g, '/') }; await call('new', f); tree((await call('list')).folders); await pick(f); } catch (e) { problem(e); }
-};
-$('add').onclick = () => $('file').click();
-$('file').onchange = async () => {
-  const f = $('file').files[0];
-  $('file').value = '';
-  if (!f) return;
-  const p = prompt('Where on the phone?', (open ? open.p.split('/')[0] + '/@Resources/' : 'Mine/@Resources/') + f.name);
-  if (!p) return;
-  const at = { d: open ? open.d : 0, p: p.trim().replace(/\\/g, '/') };
-  try { await call('add?' + where(at), f, true); }
-  catch (e) { if (e.status !== 409 || !confirm(e.message + ' Replace it?')) { problem(e); return; } try { await call('add?force=1&' + where(at), f, true); } catch (x) { problem(x); return; } }
-  state('Added ' + f.name); tree((await call('list')).folders); picture();
-};
-
-// ---- the text and its colors: the phone colors each line, and equal lines only once
-
-function show() {
-  const lines = text.value.split('\n');
-  let a = 0, b = 0;
-  while (a < lines.length && a < rows.length && lines[a] === rows[a]) a++;
-  while (b < lines.length - a && b < rows.length - a && lines[lines.length - 1 - b] === rows[rows.length - 1 - b]) b++;
-  for (let i = a; i < rows.length - b; i++) paint.children[a].remove();
-  const f = document.createDocumentFragment();
-  for (let i = a; i < lines.length - b; i++) { const d = document.createElement('div'); fill(d, lines[i]); f.append(d); }
-  paint.insertBefore(f, paint.children[a] || null);
-  if (lines.length !== rows.length) { let n = ''; for (let i = 1; i <= lines.length; i++) n += i + '\n'; $('lines').textContent = n; }
-  rows = lines; move(); ask();
+function see(f) {
+  if (same(f, seen)) { picture(); return; }
+  seen = f; includes = []; blank(); picture();
 }
+function blank() {
+  $('download').disabled = !seen; $('picture').hidden = true; $('none').hidden = false; $('size').textContent = ''; $('log').textContent = '';
+  $('none').textContent = seen ? 'One moment' : active && active.file ? 'No skin uses this file' : 'Pick a skin on the left, or drop skins here: .rmskin, .zip, files or folders';
+}
+
+class Pane {
+  constructor() {
+    const x = $('pane').content.cloneNode(true).firstElementChild, q = n => x.querySelector('.' + n);
+    this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null;
+    for (const n of ['name', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text']) this[n + (n === 'save' || n === 'close' ? 'Button' : '')] = q(n);
+    this.text.addEventListener('scroll', () => this.move());
+    this.text.addEventListener('input', () => { this.show(); this.sync(); });
+    this.text.addEventListener('focus', () => this.enter());
+    this.saveButton.onclick = () => this.save(); this.closeButton.onclick = () => this.close();
+    $('panes').append(x); panes.push(this); if (!active) active = this;
+    this.sync(); this.look(); sides();
+  }
+  enter() {
+    active = this; sides();
+    if (this.file && skin(this.file.p) && !same(this.file, seen) && !(seen && seen.d === this.file.d && includes.includes(this.file.p))) see(this.file);
+  }
+  open(f, o) {
+    this.file = { d: f.d, p: f.p, stamp: o.stamp }; this.saved = o.text; this.users = null;
+    const t = this.text;
+    t.value = o.text; t.disabled = false; t.scrollTop = t.scrollLeft = 0; t.setSelectionRange(0, 0);
+    this.name.textContent = ''; this.name.title = f.p; this.name.append(make('b', last(f.p)), make('span', f.p.slice(0, f.p.lastIndexOf('/')))); this.rows = []; this.paint.textContent = ''; this.show(); this.link(); this.sync(); active = this; sides();
+  }
+  close() {
+    if (this.changed() && !confirm('Close ' + this.file.p + ' without saving?')) return;
+    if (panes.length > 1) { this.box.remove(); panes = panes.filter(p => p !== this); active = panes[0]; }
+    else { this.file = null; this.saved = this.text.value = ''; this.text.disabled = true; this.name.textContent = ''; this.rows = []; this.paint.textContent = this.lines.textContent = ''; this.users = null; this.link(); }
+    active.sync(); sides(); mark();
+    if (active.file && skin(active.file.p)) see(active.file); else if (!active.file) see(null);
+  }
+  changed() { return !!this.file && this.text.value !== this.saved; }
+  sync() {
+    const c = this.changed();
+    this.saveButton.disabled = !c; this.box.classList.toggle('changed', c);
+    document.title = (panes.some(p => p.changed()) ? '• ' : '') + (active && active.file ? last(active.file.p) : 'Drizzle');
+  }
+  /** What the skin includes, or which skins include the file. Each opens next to it. */
+  link() {
+    const f = this.file, own = f && same(f, seen), l = own ? includes : f && this.users || [], box = this.links;
+    const key = f ? own + f.p + l.join('|') : '';
+    if (box.dataset.key === key) return;
+    box.dataset.key = key; box.textContent = ''; box.hidden = !l.length;
+    if (!l.length) return;
+    box.append(make('span', own ? 'Includes' : 'Used by'));
+    for (const p of l) { const b = make('button', suite(p) === suite(f.p) ? p.slice(suite(p).length + 1) : p); b.title = 'Open it next to this file'; b.onclick = () => { active = this; pick({ d: f.d, p }, beside()); }; box.append(b); }
+  }
+  async save(force) {
+    if (!this.file || this.busy || !this.changed() && !force) return;
+    this.busy = true;
+    const now = this.text.value, f = this.file;
+    try { f.stamp = (await call('save', { d: f.d, p: f.p, text: now, stamp: f.stamp, force: !!force })).stamp; if (this.file === f) this.saved = now; state('Saved ' + last(f.p) + ' at ' + new Date().toLocaleTimeString()); }
+    catch (e) {
+      this.busy = false;
+      if (e.status === 409) { if (confirm(last(f.p) + ' was changed on the phone. Save yours over it?')) return this.save(true); } else problem(e);
+    }
+    this.busy = false; this.sync(); picture();
+  }
+
+  // the text and its colors: the phone colors each line, and equal lines only once
+  show() {
+    const rows = this.rows, paint = this.paint, lines = this.text.value.split('\n');
+    let a = 0, b = 0;
+    while (a < lines.length && a < rows.length && lines[a] === rows[a]) a++;
+    while (b < lines.length - a && b < rows.length - a && lines[lines.length - 1 - b] === rows[rows.length - 1 - b]) b++;
+    for (let i = a; i < rows.length - b; i++) paint.children[a].remove();
+    const f = document.createDocumentFragment();
+    for (let i = a; i < lines.length - b; i++) { const d = document.createElement('div'); fill(d, lines[i]); f.append(d); }
+    paint.insertBefore(f, paint.children[a] || null);
+    if (lines.length !== rows.length) { let n = ''; for (let i = 1; i <= lines.length; i++) n += i + '\n'; this.lines.textContent = n; }
+    this.rows = lines; this.move(); this.color();
+  }
+  color() {
+    clearTimeout(this.asking);
+    this.asking = setTimeout(async () => {
+      const need = [...new Set(this.rows.filter(l => l && !known.has(l)))].slice(0, 4000);
+      if (!need.length) return;
+      try { const o = await call('colors', { lines: need }); if (known.size > 40000) known.clear(); need.forEach((l, i) => known.set(l, o.styles[i])); } catch (e) { return; }
+      const fresh = new Set(need);
+      this.rows.forEach((l, i) => { if (fresh.has(l) && this.paint.children[i]) fill(this.paint.children[i], l); });
+      this.color();
+    }, 120);
+  }
+  look() {
+    const c = schemes[scheme];
+    if (!c) return;
+    this.edit.style.background = this.lines.style.background = c.back; this.text.style.caretColor = c.color[0];
+    this.rows.forEach((l, i) => fill(this.paint.children[i], l));
+  }
+  move() { this.paint.style.transform = 'translate(' + -this.text.scrollLeft + 'px,' + -this.text.scrollTop + 'px)'; this.lines.scrollTop = this.text.scrollTop; }
+  go(i) {
+    let at = 0; for (let k = 0; k < i; k++) at += this.rows[k].length + 1;
+    this.text.focus(); this.text.setSelectionRange(at, at + this.rows[i].length); this.text.scrollTop = Math.max(0, i * 20 - 80);
+  }
+}
+function sides() { $('panes').classList.toggle('two', panes.length > 1); for (const p of panes) { p.box.classList.toggle('active', p === active); p.closeButton.hidden = !p.file && panes.length < 2; } }
 function fill(d, line) {
   d.textContent = '';
   const s = known.get(line), c = schemes[scheme];
@@ -132,24 +208,129 @@ function fill(d, line) {
     d.append(x); i = k;
   }
 }
-let asking = null;
-function ask() {
-  clearTimeout(asking);
-  asking = setTimeout(async () => {
-    const need = [...new Set(rows.filter(l => l && !known.has(l)))].slice(0, 4000);
-    if (!need.length) return;
-    try { const o = await call('colors', { lines: need }); if (known.size > 40000) known.clear(); need.forEach((l, i) => known.set(l, o.styles[i])); } catch (e) { return; }
-    const fresh = new Set(need);
-    rows.forEach((l, i) => { if (fresh.has(l) && paint.children[i]) fill(paint.children[i], l); });
-    ask();
-  }, 120);
+$('colors').onclick = () => { scheme = (scheme + 1) % schemes.length; panes.forEach(p => p.look()); };
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (active) active.save(); } });
+addEventListener('beforeunload', e => { if (panes.some(p => p.changed())) e.preventDefault(); });
+
+const here = () => active && active.file || seen, folder = () => here() ? here().p.slice(0, here().p.lastIndexOf('/') + 1) : '';
+$('fresh').onclick = async () => {
+  const p = prompt('Folder and name of the new file. A skin is an .ini file in a folder of its own.', folder() || 'Mine/Skin/Skin.ini');
+  if (!p) return;
+  try { const f = { d: here() ? here().d : 0, p: p.trim().replace(/\\/g, '/') }; await call('new', f); await again(); await pick(f, active); } catch (e) { problem(e); }
+};
+
+// ---- skins to the PC
+
+$('download').onclick = async () => {
+  const f = seen, own = f.p.slice(0, f.p.lastIndexOf('/')), s = suite(f.p);
+  const alone = own === s || !folders[f.d].files.some(p => skin(p) && p.startsWith(s + '/') && !p.startsWith(own + '/'));
+  const what = await ask('Download ' + (alone ? s : last(own)), x => {
+    x.append(make('p', 'A .rmskin package for Drizzle and Rainmeter, with the skin’s folder, its suite’s @Resources and what else it includes.'));
+    x.append(make('p', 'Skins can hold private things, like your city or a key. Look before you share it.', 'soft'));
+    if (panes.some(p => p.changed())) x.append(make('p', 'What you haven’t saved isn’t in it.', 'warn'));
+  }, ...alone ? [['Download', 'all', true]] : [['All of ' + s, 'all'], ['Only ' + last(own), 'one', true]]);
+  if (!what) return;
+  state('One moment');
+  try {
+    const b = await call('download?' + (what === 'all' ? 'all=1&' : '') + where(f)), a = make('a'), name = (what === 'all' ? s : last(own)) + '.rmskin';
+    a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    state('Downloaded ' + name);
+  } catch (e) { problem(e); }
+};
+
+// ---- skins from the PC: packages are installed, other files go into a folder
+
+$('upload').onclick = () => $('file').click();
+$('file').onchange = () => { const l = [...$('file').files].map(f => ({ p: f.name, f })); $('file').value = ''; take(l, here() ? here().d : 0, null); };
+
+async function take(all, d, to) {
+  const packed = f => /\.(rmskin|zip)$/i.test(f.p) && !f.p.includes('/'), rest = all.filter(f => !packed(f));
+  try { for (const f of all.filter(packed)) await unpack(f.f); if (rest.length) await add(rest, d, to); } catch (e) { problem(e); }
 }
-function look() { const c = schemes[scheme]; $('edit').style.background = c.back; text.style.caretColor = c.color[0]; $('lines').style.background = c.back; for (let i = 0; i < rows.length; i++) fill(paint.children[i], rows[i]); }
-$('colors').onclick = () => { scheme = (scheme + 1) % schemes.length; look(); };
-function move() { paint.style.transform = 'translate(' + -text.scrollLeft + 'px,' + -text.scrollTop + 'px)'; $('lines').scrollTop = text.scrollTop; }
-function sync() { $('save').disabled = !changed(); document.title = (changed() ? '• ' : '') + (open ? open.p.split('/').pop() : 'Drizzle'); }
-text.addEventListener('scroll', move);
-text.addEventListener('input', () => { show(); sync(); });
+
+async function unpack(f) {
+  state('Sending ' + f.name);
+  const o = await call('upload?name=' + encodeURIComponent(f.name), f, true), boxes = [];
+  state('');
+  const yes = await ask('Install ' + (o.name || f.name) + '?', x => {
+    const about = (o.author ? 'By ' + o.author : '') + (o.version ? (o.author ? ', version ' : 'Version ') + o.version : '');
+    if (about) x.append(make('p', about, 'soft'));
+    for (const p of o.parts) {
+      const l = make('label'), b = make('input'); b.type = 'checkbox'; b.checked = true; boxes.push([b, p]);
+      l.append(b, (p.layout ? 'Layout: ' : '') + p.name); if (p.note) l.append(make('small', p.note)); x.append(l);
+    }
+    if (o.plugins.length) x.append(make('p', 'Plugins are Windows programs and stay out: ' + o.plugins.join(', '), 'warn'));
+  }, ['Install', 'yes', true]);
+  const some = layout => yes ? boxes.filter(([b, p]) => b.checked && !!p.layout === layout).map(([, p]) => p.name) : [];
+  if (yes) state('Installing');
+  const r = await call('install', { id: o.id, skins: some(false), layouts: some(true) });
+  if (!r.skins) { state(''); return; }
+  await again(); await reread();
+  state('Installed ' + [...r.skins, ...some(true).map(n => 'the layout ' + n)].join(', '));
+  const at = r.open && folders[r.d].files.find(p => p.toLowerCase() === r.open.toLowerCase()) || folders[r.d].files.find(p => skin(p) && r.skins.some(s => suite(p).toLowerCase() === s.toLowerCase()));
+  if (at && !active.changed()) { const s = $('state').textContent; await pick({ d: r.d, p: at }, active); state(s); }
+}
+
+async function add(files, d, to) {
+  // a folder with skins is most likely a suite, single files belong to what is open
+  if (files.every(f => /^skins\//i.test(f.p))) files.forEach(f => f.p = f.p.slice(6));
+  if (to === null) to = files.some(f => f.p.includes('/')) ? '' : folder() || 'Mine/@Resources/';
+  let target = to, found = [];
+  const paths = () => files.map(f => target + f.p);
+  const yes = await ask(files.length === 1 ? 'Add ' + last(files[0].p) + '?' : 'Add ' + files.length + ' files?', x => {
+    const l = make('label', 'Into the folder'), i = make('input'), out = make('div', '', 'soft');
+    let wait = null, turn = 0;
+    i.value = to; i.placeholder = 'The skins folder itself'; l.className = 'field'; l.append(i); x.append(l, out);
+    const check = async () => {
+      const my = ++turn; found = [];
+      target = i.value.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, ''); if (target) target += '/';
+      let o; try { o = await call('there', { d, files: paths() }); } catch (e) { out.textContent = e.message; return; }
+      if (my !== turn) return;
+      found = o.files; out.textContent = '';
+      const over = files.filter((f, k) => found[k] && found[k].there), no = files.filter((f, k) => !found[k] || found[k].no);
+      const say = (n, words, kind) => { if (n.length) out.append(make('p', words + ': ' + n.slice(0, 8).map(f => f.p).join(', ') + (n.length > 8 ? ' and ' + (n.length - 8) + ' more' : ''), kind)); };
+      say(over, 'Takes the place of yours', 'warn'); say(no, 'Stays out, ' + (found[files.indexOf(no[0])] || { no: 'too many files' }).no.replace(/^./, c => c.toLowerCase()), 'warn');
+      if (!over.length && !no.length) out.append(make('p', 'Nothing there has the same name.'));
+    };
+    i.oninput = () => { clearTimeout(wait); wait = setTimeout(check, 300); }; check();
+  }, ['Add', 'yes', true]);
+  if (!yes) return;
+  if (!found.length) found = (await call('there', { d, files: paths() })).files;
+  const go = files.filter((f, k) => found[k] && !found[k].no);
+  let n = 0;
+  try { for (const f of go) { state('Adding ' + ++n + ' of ' + go.length); await call('add?force=1&more=1&' + where({ d, p: target + f.p }), f.f, true); } }
+  finally { await call('refresh', {}); await again(); await reread(); }
+  state(go.length ? 'Added ' + (go.length === 1 ? last(go[0].p) : go.length + ' files') : 'Nothing was added');
+  const s = go.map(f => target + f.p).find(skin);
+  if (s && (!active.file || files.some(f => f.p.includes('/'))) && !active.changed()) { const was = $('state').textContent; await pick({ d, p: s }, active); state(was); } else picture();
+}
+/** Open files that something else took the place of. */
+async function reread() {
+  for (const p of panes) if (p.file && !p.changed()) try { const o = await call('file?' + where(p.file)); if (o.stamp !== p.file.stamp) { const a = active; p.open(p.file, o); active = a; } } catch (e) { /* it is gone, and saving brings it back */ }
+}
+
+let over = null;
+function aim(e) { const x = e.target.closest ? e.target.closest('nav details') : null; if (over !== x) { if (over) over.classList.remove('aim'); over = x; if (x) x.classList.add('aim'); } }
+function leave() { document.body.classList.remove('drop'); if (over) over.classList.remove('aim'); over = null; }
+const files = e => !$('app').hidden && !document.querySelector('dialog') && [...e.dataTransfer.types].includes('Files');
+addEventListener('dragover', e => { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('drop'); aim(e); } });
+addEventListener('dragleave', e => { if (!e.relatedTarget) leave(); });
+addEventListener('drop', async e => {
+  if (!files(e)) return;
+  e.preventDefault();
+  const at = over ? over.dataset.at : null, entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean), l = [];
+  leave();
+  try { for (const x of entries) await inside(x, '', l); } catch (x) { state('The browser can’t read these files'); return; }
+  const cut = at ? at.indexOf('/') : 0;
+  take(l, at ? +at.slice(0, cut) : here() ? here().d : 0, at ? at.slice(cut + 1) + '/' : null);
+});
+async function inside(x, at, to) {
+  if (to.length >= 5000 || x.name.startsWith('.')) return;
+  if (x.isFile) { to.push({ p: at + x.name, f: await new Promise((ok, no) => x.file(ok, no)) }); return; }
+  const r = x.createReader();
+  // it gives them in parts
+  for (let l; (l = await new Promise((ok, no) => r.readEntries(ok, no))).length;) for (const y of l) await inside(y, at + x.name + '/', to);
+}
 
 // ---- the skin, once a second while this page is in front
 
@@ -161,8 +342,9 @@ async function picture() {
   if (!document.hidden) try {
     const o = await call('look?' + where(f));
     if (my !== turn) return;
-    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; $('picture').style.width = o.w + 'px'; $('picture').hidden = false; $('none').hidden = true; $('size').textContent = (f.p === open.p ? '' : f.p.split('/').pop() + ', ') + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
+    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; $('picture').style.width = o.w + 'px'; $('picture').hidden = false; $('none').hidden = true; $('size').textContent = last(f.p) + ', ' + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
     else { $('picture').hidden = true; $('none').hidden = false; $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
+    includes = o.includes; panes.forEach(p => p.link());
     log(o.log);
   } catch (e) { problem(e); }
   if (my === turn) waiting = setTimeout(picture, away ? 4000 : 1000);
@@ -181,11 +363,16 @@ function log(l) {
     $('log').append(x);
   }
 }
-function go(section) {
-  const i = rows.findIndex(r => r.trim().toLowerCase() === '[' + section.toLowerCase() + ']');
-  if (i < 0) { state('[' + section + '] is in another file'); return; }
-  let at = 0; for (let k = 0; k < i; k++) at += rows[k].length + 1;
-  text.focus(); text.setSelectionRange(at, at + rows[i].length); text.scrollTop = Math.max(0, i * 20 - 80);
+async function go(section) {
+  const at = rows => rows.findIndex(r => r.trim().toLowerCase() === '[' + section.toLowerCase() + ']'), f = seen;
+  for (const p of [...panes].sort((a, b) => same(b.file, f) - same(a.file, f))) { const i = at(p.rows); if (i >= 0) { p.go(i); return; } }
+  // in the skin itself or in a file it includes
+  for (const p of [f.p, ...includes]) try {
+    if (at((await call('file?' + where({ d: f.d, p }))).text.split('\n')) < 0) continue;
+    const x = await pick({ d: f.d, p }, beside()); if (x) x.go(at(x.rows));
+    return;
+  } catch (e) { problem(e); return; }
+  state('There is no [' + section + ']');
 }
 
 begin().catch(() => { });

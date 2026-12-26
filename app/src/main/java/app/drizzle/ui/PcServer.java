@@ -44,6 +44,7 @@ import app.drizzle.engine.Files;
 import app.drizzle.engine.Ini;
 import app.drizzle.engine.Lexer;
 import app.drizzle.engine.Log;
+import app.drizzle.engine.Package;
 import app.drizzle.engine.Skin;
 
 /**
@@ -53,7 +54,7 @@ import app.drizzle.engine.Skin;
 final class PcServer {
     /** The one that is on, or null. */
     static PcServer on;
-    static final int PORT = 8480, TRIES = 5, MOST = 30_000_000;
+    static final int PORT = 8480, TRIES = 5, MOST = 30_000_000, PACKAGE = 300_000_000;
     private static final long IDLE = 30 * 60_000;
 
     /** What the user types on the PC. */
@@ -111,7 +112,7 @@ final class PcServer {
         if (on == this) { on = null; ended = why; }
         try { socket.close(); } catch (IOException e) { /* it is gone */ }
         work.shutdown();
-        main.post(() -> { drop(); c.stopService(new android.content.Intent(c, PcService.class)); changed.run(); });
+        main.post(() -> { drop(); forget(); c.stopService(new android.content.Intent(c, PcService.class)); changed.run(); });
     }
     private void rest() {
         if (on != this) return;
@@ -154,7 +155,8 @@ final class PcServer {
         for (int i = 1; i < lines.length; i++) { int k = lines[i].indexOf(':'); if (k > 0) h.putIfAbsent(lines[i].substring(0, k).trim().toLowerCase(Locale.ROOT), lines[i].substring(k + 1).trim()); }
         OutputStream out = s.getOutputStream();
         String more = "";
-        byte[] body;
+        byte[] body = null;
+        File sent = null;
         int status = 200;
         String type = "application/json; charset=utf-8";
         try {
@@ -173,32 +175,40 @@ final class PcServer {
             } else {
                 if (!"1".equals(h.get("x-drizzle"))) throw new Refused(403, "Only from Drizzle's own page");
                 if (!path.equals("/login") && !entered(h.get("cookie"))) throw new Refused(401, "The code first");
-                byte[] got = post ? body(in, h, path.equals("/login") ? 200 : MOST) : new byte[0];
+                boolean upload = post && path.equals("/upload");
+                byte[] got = post && !upload ? body(in, h, path.equals("/login") ? 200 : MOST) : new byte[0];
                 if (path.equals("/login")) {
                     login(new JSONObject(new String(got, StandardCharsets.UTF_8)).optString("code"));
                     more = "Set-Cookie: drizzle=" + token + "; Path=/; HttpOnly; SameSite=Strict\r\n";
                     body = "{}".getBytes();
                 } else {
                     used = SystemClock.elapsedRealtime();
-                    body = answer(path, post, q, got).toString().getBytes(StandardCharsets.UTF_8);
+                    if (upload) body = upload(in, length(h, PACKAGE)).toString().getBytes(StandardCharsets.UTF_8);
+                    else if (!post && path.equals("/download")) { sent = download(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"), "1".equals(q.get("all"))); type = "application/octet-stream"; }
+                    else body = answer(path, post, q, got).toString().getBytes(StandardCharsets.UTF_8);
+                    used = SystemClock.elapsedRealtime();
                 }
             }
         } catch (Refused | JSONException | IOException | RuntimeException e) {
             status = e instanceof Refused ? ((Refused) e).status : 400;
             body = JSONObject.wrap(Map.of("error", e instanceof Refused || e instanceof IOException ? String.valueOf(e.getMessage()) : "That didn't work")).toString().getBytes(StandardCharsets.UTF_8);
         }
-        out.write(("HTTP/1.1 " + status + (status == 200 ? " OK" : " No") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.length + "\r\n" + more
+        out.write(("HTTP/1.1 " + status + (status == 200 ? " OK" : " No") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + (sent != null ? sent.length() : body.length) + "\r\n" + more
                 + "Cache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\n"
                 + "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'\r\n\r\n").getBytes(StandardCharsets.ISO_8859_1));
-        out.write(body);
+        if (sent == null) out.write(body); else try { java.nio.file.Files.copy(sent.toPath(), out); } finally { sent.delete(); }
         out.flush();
     }
 
-    private static byte[] body(InputStream in, Map<String, String> h, int most) throws IOException, Refused {
+    private static long length(Map<String, String> h, int most) throws Refused {
         long size = app.drizzle.engine.Text.whole(h.getOrDefault("content-length", "-1"), -1);
         if (size < 0) throw new Refused(411, "How long is it?");
         if (size > most) throw new Refused(413, "This is too big");
-        byte[] b = new byte[(int) size];
+        return size;
+    }
+
+    private static byte[] body(InputStream in, Map<String, String> h, int most) throws IOException, Refused {
+        byte[] b = new byte[(int) length(h, most)];
         for (int at = 0, n; at < b.length; at += n) if ((n = in.read(b, at, b.length - at)) < 0) throw new IOException("It broke off");
         return b;
     }
@@ -231,10 +241,14 @@ final class PcServer {
         if (!post) switch (path) {
             case "/list": return list();
             case "/file": { File f = file(q.get("d"), q.get("p"), true); return new JSONObject().put("text", Ini.decode(Ini.bytes(f)).text.replace("\r\n", "\n")).put("stamp", f.lastModified()); }
+            case "/users": return new JSONObject().put("files", new JSONArray(users(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"))));
             case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"));
         } else switch (path) {
             case "/colors": return colors(new JSONObject(new String(body, StandardCharsets.UTF_8)).getJSONArray("lines"));
             case "/save": return save(new JSONObject(new String(body, StandardCharsets.UTF_8)));
+            case "/install": return install(new JSONObject(new String(body, StandardCharsets.UTF_8)));
+            case "/there": return there(new JSONObject(new String(body, StandardCharsets.UTF_8)));
+            case "/refresh": refresh(); return new JSONObject();
             case "/new": {
                 JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 File f = file(o.optString("d"), o.optString("p"), true);
@@ -246,18 +260,19 @@ final class PcServer {
             case "/add": {
                 File f = file(q.get("d"), q.get("p"), false);
                 if (f.exists() && !"1".equals(q.get("force"))) throw new Refused(409, f.getName() + " is there already.");
-                put(f, body);
+                write(f, body);
+                if (!"1".equals(q.get("more"))) refresh();
                 return new JSONObject();
             }
         }
         throw new Refused(404, "There is nothing here");
     }
 
-    private void put(File f, byte[] b) throws IOException {
+    private void put(File f, byte[] b) throws IOException { write(f, b); refresh(); }
+    private static void write(File f, byte[] b) throws IOException {
         File dir = f.getParentFile();
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Can't create " + dir.getName());
         Ini.save(f, b);
-        refresh();
     }
     private void refresh() throws IOException { onMain(() -> { desk.refreshAll(); return null; }); }
 
@@ -285,6 +300,91 @@ final class PcServer {
         return f;
     }
 
+    /** Which of the dropped files can go in, and which would replace one. */
+    private JSONObject there(JSONObject o) throws IOException, JSONException {
+        JSONArray all = o.getJSONArray("files"), out = new JSONArray();
+        for (int i = 0; i < all.length() && i < 5000; i++) {
+            JSONObject x = new JSONObject();
+            try { x.put("there", file(o.optString("d"), all.getString(i), false).exists()); } catch (Refused e) { x.put("no", e.getMessage()); }
+            out.put(x);
+        }
+        return new JSONObject().put("files", out);
+    }
+
+    // ---- packages, in and out
+
+    /** What came last, until the page says what to take from it. */
+    private Package waiting;
+    private int number;
+
+    private synchronized JSONObject upload(InputStream in, long size) throws IOException, JSONException {
+        forget();
+        File f = new File(c.getCacheDir(), "pc-in.rmskin");
+        try (OutputStream out = new java.io.FileOutputStream(f)) {
+            byte[] b = new byte[65536];
+            for (long left = size; left > 0; ) { int n = in.read(b, 0, (int) Math.min(b.length, left)); if (n < 0) throw new IOException("It broke off"); out.write(b, 0, n); left -= n; }
+        }
+        waiting = new Package(f);
+        Files home = desk.home(waiting.skins);
+        JSONArray parts = new JSONArray();
+        for (String n : waiting.skins) parts.put(new JSONObject().put("name", n).put("note", !home.find(Files.ROOT + n).isDirectory() ? "" : waiting.replaces() ? "takes the place of yours, which goes to @Backup" : "added to yours"));
+        for (String n : waiting.layouts) parts.put(new JSONObject().put("name", n).put("layout", true).put("note", new File(desk.layoutsDir(), n).isDirectory() ? "takes the place of yours" : ""));
+        return new JSONObject().put("id", ++number).put("name", waiting.name).put("author", waiting.author).put("version", waiting.version).put("parts", parts).put("plugins", new JSONArray(waiting.plugins));
+    }
+    private synchronized void forget() {
+        if (waiting != null) try { waiting.close(); } catch (IOException e) { /* only a copy */ }
+        waiting = null;
+        new File(c.getCacheDir(), "pc-in.rmskin").delete();
+    }
+
+    /** With no part chosen it only forgets the package. */
+    private synchronized JSONObject install(JSONObject o) throws IOException, JSONException, Refused {
+        if (waiting == null || o.optInt("id") != number) throw new Refused(409, "Something else came meanwhile. Try it again");
+        Package p = waiting;
+        try {
+            for (boolean layout : new boolean[]{false, true}) {
+                java.util.Set<String> want = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                JSONArray a = o.optJSONArray(layout ? "layouts" : "skins");
+                for (int i = 0; a != null && i < a.length(); i++) want.add(a.getString(i));
+                (layout ? p.layouts : p.skins).retainAll(want);
+            }
+            if (p.skins.isEmpty() && p.layouts.isEmpty()) return new JSONObject();
+            Files home = desk.home(p.skins);
+            p.install(home.dir, desk.layoutsDir());
+            refresh();
+            JSONObject done = new JSONObject().put("d", desk.folders().indexOf(home)).put("skins", new JSONArray(p.skins));
+            for (String s : p.loadSkins) if (p.skins.contains(s.replaceAll("\\\\.*", ""))) return done.put("open", s.replace('\\', '/'));
+            return done;
+        } finally { forget(); }
+    }
+
+    private File download(Files in, File f, String p, boolean all) throws IOException {
+        Skin s = onMain(() -> { Skin x = show(in, f, p); if (x.width > 0 && x.height > 0) x.draw(new Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))); return x; });
+        File to = File.createTempFile("pc", ".rmskin", c.getCacheDir());
+        try { Package.write(to, s, all); } catch (IOException | RuntimeException e) { to.delete(); throw e; }
+        return to;
+    }
+
+    // ---- the files that belong together
+
+    private static String at(Files in, File f) {
+        String r = in.dir.getPath() + File.separator;
+        return f.getPath().startsWith(r) && kind(f.getName(), TEXTS) ? f.getPath().substring(r.length()).replace(File.separatorChar, '/') : null;
+    }
+
+    /** The skins of a suite that include a file, also through another one. */
+    private List<String> users(Files in, File f, String p) throws IOException {
+        String suite = p.substring(0, p.indexOf('/'));
+        List<String> all = new ArrayList<>(), found = new ArrayList<>();
+        walk(in.find(Files.ROOT + suite), suite + "/", all, 0, true);
+        Still still = new Still(desk, true);
+        for (String s : all) if (s.toLowerCase(Locale.ROOT).endsWith(".ini") && !s.equalsIgnoreCase(p) && found.size() < 100) {
+            int cut = s.lastIndexOf('/');
+            if (Skin.includes(still, in, s.substring(0, cut).replace('/', '\\'), s.substring(cut + 1)).contains(f)) found.add(s);
+        }
+        return found;
+    }
+
     private JSONObject list() throws IOException, JSONException {
         JSONArray folders = new JSONArray(), schemes = new JSONArray();
         for (Files f : desk.folders()) {
@@ -304,12 +404,13 @@ final class PcServer {
     }
     private static String hex(int c) { return String.format(Locale.ROOT, "#%06x", c & 0xFFFFFF); }
 
-    private static void walk(File dir, String at, List<String> to, int depth) {
+    private static void walk(File dir, String at, List<String> to, int depth) { walk(dir, at, to, depth, depth > 0); }
+    private static void walk(File dir, String at, List<String> to, int depth, boolean own) {
         File[] all = dir.listFiles();
         if (all == null || depth > 12) return;
         java.util.Arrays.sort(all, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
         for (File f : all) if (f.isDirectory() && !f.getName().equals("@Backup") && !f.getName().startsWith(".") && !java.nio.file.Files.isSymbolicLink(f.toPath())) walk(f, at + f.getName() + "/", to, depth + 1);
-        for (File f : all) if (f.isFile() && depth > 0 && kind(f.getName(), TEXTS) && to.size() < 5000) to.add(at + f.getName());
+        for (File f : all) if (f.isFile() && own && kind(f.getName(), TEXTS) && to.size() < 5000) to.add(at + f.getName());
     }
 
     private JSONObject colors(JSONArray lines) throws JSONException {
@@ -351,17 +452,24 @@ final class PcServer {
         catch (InterruptedException | java.util.concurrent.TimeoutException e) { throw new IOException("The phone is busy"); }
     }
 
-    private JSONObject look(Files in, File f, String p) throws IOException, JSONException {
+    private Skin show(Files in, File f, String p) throws IOException {
+        if (on != this) throw new IOException("It's off");
         int cut = p.lastIndexOf('/');
-        String config = p.substring(0, cut).replace('/', '\\'), name = p.substring(cut + 1);
+        String now = f.getPath() + f.lastModified();
+        if (!now.equals(shownFor)) { drop(); shown = Skin.preview(new Still(desk, true), in, p.substring(0, cut).replace('/', '\\'), p.substring(cut + 1)); shownFor = now; }
+        return shown;
+    }
+
+    private JSONObject look(Files in, File f, String p) throws IOException, JSONException {
+        String config = p.substring(0, p.lastIndexOf('/')).replace('/', '\\');
+        JSONArray includes = new JSONArray();
         JSONObject o = new JSONObject();
         JSONArray told = new JSONArray(), log = told;
         Bitmap b = null;
         try {
             b = onMain(() -> {
-                if (on != this) throw new IOException("It's off");
-                String now = f.getPath() + f.lastModified();
-                if (!now.equals(shownFor)) { drop(); shown = Skin.preview(new Still(desk, true), in, config, name); shownFor = now; }
+                show(in, f, p);
+                for (File i : shown.includes()) if (at(in, i) != null) includes.put(at(in, i));
                 // as many updates as were due since the last look
                 if (shown.updateEvery > 0) for (long t = Math.min(20, Math.max(1, 1000 / shown.updateEvery)), i = 0; i < t && SystemClock.elapsedRealtime() - lastUpdate >= shown.updateEvery; i++) shown.update();
                 lastUpdate = SystemClock.elapsedRealtime();
@@ -384,6 +492,6 @@ final class PcServer {
             b.compress(Bitmap.CompressFormat.PNG, 100, png);
             o.put("png", Base64.getEncoder().encodeToString(png.toByteArray()));
         }
-        return o.put("log", log);
+        return o.put("includes", includes).put("log", log);
     }
 }

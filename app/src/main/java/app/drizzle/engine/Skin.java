@@ -65,6 +65,20 @@ public final class Skin {
     private final boolean looking;
     /** For a skin on the PC's page, what the log would say of it, as level, section and message. Null for the others. */
     private Map<String, String[]> told;
+    /** The files it was read from besides its own, in the order it reads them. */
+    final Set<File> includes = new LinkedHashSet<>();
+    /** What else it looked for in the skins folder, like pictures, for a skin on the PC's page. */
+    private final Set<File> touched = Collections.synchronizedSet(new LinkedHashSet<>());
+    public List<File> includes() { return new ArrayList<>(includes); }
+    public List<File> touched() { synchronized (touched) { return new ArrayList<>(touched); } }
+    public String about(String key) { return parser.metadata.getOrDefault(Text.low(key), ""); }
+
+    /** The files that a skin includes, also through others, without running it. */
+    public static List<File> includes(Host host, Files files, String config, String file) {
+        Skin s = new Skin(host, files, config, file, true);
+        try { s.parser.load(s.path()); } catch (IOException | RuntimeException e) { /* what was found until then */ }
+        return s.includes();
+    }
 
     public Skin(Host host, Files files, String config, String file) throws IOException { this(host, files, config, file, false); load(); }
 
@@ -165,7 +179,7 @@ public final class Skin {
     String resources() { return Files.ROOT + root() + "\\@Resources\\"; }
     String path() { return Files.ROOT + config + "\\" + file; }
     /** A file of the skins folder, or one of the phone's own by its Windows path, like C:\Pictures\a.jpg. Null when it can't be reached. */
-    File find(String path) { File f = files.find(path); return f != null || path.startsWith("S:") ? f : phone().folder(path); }
+    File find(String path) { File f = files.find(path); if (told != null && f != null) touched.add(f); return f != null || path.startsWith("S:") ? f : phone().folder(path); }
     String absolute(String p) { return p.isEmpty() || Files.absolute(p) ? p : Files.ROOT + config + "\\" + p; }
 
     Measure measure(String name) { for (Measure m : measures) if (m.name.equalsIgnoreCase(name)) return m; return null; }

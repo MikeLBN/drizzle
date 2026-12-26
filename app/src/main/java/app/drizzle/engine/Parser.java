@@ -91,6 +91,7 @@ public final class Parser {
             return;
         }
         skin.debug(null, "Reading file: " + path);
+        if (depth > 0) skin.includes.add(f);
         String text = Ini.decode(Ini.bytes(f)).text;
 
         // All sections are known before any option is read, and an @Include is an option. That puts an

@@ -56,12 +56,48 @@ public final class Package implements Closeable {
      * suites: the folder of each by its name, which the layout's skins begin with.
      */
     public static void write(File to, String layout, byte[] ini, java.util.Map<String, File> suites) throws IOException {
+        java.util.Map<String, File> files = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, File> s : suites.entrySet()) files.put("Skins/" + s.getKey(), s.getValue());
+        write(to, "Name=" + layout + "\r\nAuthor=\r\nVersion=1.0\r\nLoadType=Layout\r\nLoad=" + layout + "\r\n", java.util.Map.of("Layouts/" + layout + "/Rainmeter.ini", ini), files);
+    }
+
+    /**
+     * Writes one skin with all it needs, or its whole suite. A single one is added to what the other side has of the suite, a whole
+     * suite takes the place of the old one.
+     */
+    public static void write(File to, Skin s, boolean whole) throws IOException {
+        java.util.Map<String, File> all = new java.util.LinkedHashMap<>();
+        File root = s.files.dir, own = s.files.find(Files.ROOT + s.config), suite = s.files.find(Files.ROOT + s.root());
+        whole |= own.equals(suite);
+        all.put(at(root, whole ? suite : own), whole ? suite : own);
+        File shared = s.files.find(Files.ROOT + s.root() + "\\@Resources");
+        if (!whole && shared.isDirectory()) all.put(at(root, shared), shared);
+        List<File> more = new ArrayList<>(s.includes());
+        // the pictures next to one it shows are most likely those it shows at other times
+        for (File f : s.touched()) if (f.isFile()) { File[] beside = f.getParentFile().listFiles(); if (beside != null) for (File b : beside) if (b.isFile()) more.add(b); }
+        for (File f : more) {
+            String p = at(root, f);
+            if (p == null || p.indexOf('/', 6) < 0) continue;
+            boolean there = false;
+            for (String k : all.keySet()) there |= p.equals(k) || p.startsWith(k + "/");
+            if (!there) all.put(p, f);
+        }
+        String name = whole ? suite.getName() : own.getName(), version = line(s.about("Version"));
+        write(to, "Name=" + name + "\r\nAuthor=" + line(s.about("Author")) + "\r\nVersion=" + (version.isEmpty() ? "1.0" : version) + "\r\nLoadType=Skin\r\nLoad=" + s.config + "\\" + s.file + "\r\n"
+                + (whole ? "" : "MergeSkins=1\r\n"), java.util.Map.of(), all);
+    }
+    private static String line(String s) { return s.replaceAll("[\\r\\n]+", " ").trim(); }
+    private static String at(File root, File f) {
+        String r = root.getPath() + File.separator;
+        return f.getPath().startsWith(r) ? "Skins/" + f.getPath().substring(r.length()).replace(File.separatorChar, '/') : null;
+    }
+
+    private static void write(File to, String options, java.util.Map<String, byte[]> texts, java.util.Map<String, File> files) throws IOException {
         long[] left = {MOST_BYTES, MOST_FILES};
         try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(to)))) {
-            String about = "[rmskin]\r\nName=" + layout + "\r\nAuthor=\r\nVersion=1.0\r\nLoadType=Layout\r\nLoad=" + layout + "\r\n";
-            put(z, "RMSKIN.ini", new java.io.ByteArrayInputStream(("\uFEFF" + about).getBytes(java.nio.charset.StandardCharsets.UTF_16LE)), left);
-            put(z, "Layouts/" + layout + "/Rainmeter.ini", new java.io.ByteArrayInputStream(ini), left);
-            for (java.util.Map.Entry<String, File> s : suites.entrySet()) all(z, "Skins/" + s.getKey(), s.getValue(), left, 0);
+            put(z, "RMSKIN.ini", new java.io.ByteArrayInputStream(("\uFEFF[rmskin]\r\n" + options).getBytes(java.nio.charset.StandardCharsets.UTF_16LE)), left);
+            for (java.util.Map.Entry<String, byte[]> t : texts.entrySet()) put(z, t.getKey(), new java.io.ByteArrayInputStream(t.getValue()), left);
+            for (java.util.Map.Entry<String, File> f : files.entrySet()) all(z, f.getKey(), f.getValue(), left, 0);
         }
         long size = to.length();
         try (RandomAccessFile r = new RandomAccessFile(to, "rw")) {
