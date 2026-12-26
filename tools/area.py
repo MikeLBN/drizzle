@@ -10,9 +10,9 @@ press("Fit this screen.*", must=False)
 there = f"/data/data/{APP}/files/Skins"
 open("/tmp/Area.ini", "w").write("[Rainmeter]\nUpdate=1000\n[M]\nMeter=Image\nSolidColor=200,60,0\nW=#SCREENAREAWIDTH#\nH=#SCREENAREAHEIGHT#\n"
                                  "[T]\nMeter=String\nX=20\nY=20\nFontSize=40\nFontColor=255,255,255\nAntiAlias=1\nText=#SCREENAREAWIDTH# x #SCREENAREAHEIGHT#\n")
-shell(f"mkdir -p {there}/Area")
-adb("push", "/tmp/Area.ini", f"{there}/Area/Area.ini")
-shell(f"chown -R $(stat -c %u:%g {there}) {there}/Area; restorecon -R {there}/Area")
+shell(f"mkdir -p {there}/Own/Area")
+adb("push", "/tmp/Area.ini", f"{there}/Own/Area/Area.ini")
+shell(f"chown -R $(stat -c %u:%g {there}) {there}/Own; restorecon -R {there}/Own")
 start(".ui.MainActivity")
 press("Home", wait=3, must=False)
 press(r"\d+ skins")

@@ -1718,7 +1718,7 @@ public class DesktopTest {
         w.save();
         assertEquals("1200 x 600", p.skin.shown("T"));
         // a tap told that the home screen has it bigger than it says
-        w.real(800, 400);
+        app.desktop().widgets.real(id, 800, 400);
         assertEquals("in its own pixels", Math.round(800 / p.scale()) + " x " + Math.round(400 / p.scale()), p.skin.shown("T"));
         assertEquals("one that doesn't ask goes on", same, plain.skin);
     }
