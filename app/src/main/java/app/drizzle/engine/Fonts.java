@@ -131,7 +131,10 @@ public final class Fonts {
                 if (f.at != null || f.family.isEmpty() || f.family.startsWith(".") || in == this && (i == 1) != (yours != null && yours.equals(f.file.getParentFile()))) continue;
                 // the font of most skins, by the name it has in Windows
                 String name = i == 3 ? f.family.replace("Selawik", "Segoe UI") : f.family;
-                if (had.add(Text.low(name))) all.put(i + Text.low(name), new Named(as, name, f, where));
+                if (!had.add(Text.low(name))) continue;
+                Named n = new Named(as, name, f, where);
+                // the phone has more than a hundred for other scripts, those come last
+                all.put(i + (i == 4 && !n.latin ? "1" : "0") + Text.low(name), n);
             }
         }
         return new ArrayList<>(all.values());
