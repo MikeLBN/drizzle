@@ -435,6 +435,7 @@ if "choice" in sys.argv:
     print("it opened:", titles(), side()[0], [l for l in js("return document.querySelectorAll('.text')[1].value").split("\n") if "255,128,0" in l])
     write(text(1), undo)
     print("back:", titles())
+    click(".pane:nth-child(2) .close")
     open_("HistogramW11", "Battery", "skin.ini")
     caret('SetVariable Color "231', 0)
     click(".pane:nth-child(1) .color")

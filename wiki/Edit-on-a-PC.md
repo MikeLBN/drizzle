@@ -46,6 +46,8 @@ Each color has a line under it and a patch at the end of the row, in the order t
 
 ## What gets changed
 
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-choice.webp" width="800" alt="The color picker for a variable, with the choice to change it everywhere or only here">
+
 Font and Color both say what they change, like "FontColor in [Label]". Where more than one thing makes sense, you choose:
 
 - **A variable**, like `FontColor=#Text#`, changes everywhere it's used, or only here. If it's set in an included file, or by way of another variable, that file opens next to yours. It isn't saved until you save it
