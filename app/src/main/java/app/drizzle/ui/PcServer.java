@@ -171,7 +171,7 @@ final class PcServer {
             Map<String, String> q = query(cut < 0 ? "" : first[1].substring(cut + 1));
             boolean post = first[0].equals("POST");
             if (!post && !first[0].equals("GET")) throw new Refused(405, "Only GET and POST");
-            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/fold.js") || path.equals("/color.js") || path.equals("/manual.js") || path.equals("/manual.json") || path.equals("/pc.css"))) {
+            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/fold.js") || path.equals("/color.js") || path.equals("/refs.js") || path.equals("/manual.js") || path.equals("/manual.json") || path.equals("/pc.css"))) {
                 body = assetBytes(path.equals("/") ? "pc.html" : path.substring(1));
                 type = path.equals("/") ? "text/html; charset=utf-8" : path.endsWith("json") ? "application/json; charset=utf-8" : path.endsWith("js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
             } else {
@@ -246,6 +246,7 @@ final class PcServer {
             case "/fonts": return fonts(files(q.get("d")), q.get("p"));
             case "/active": return new JSONObject().put("active", onMain(this::active));
             case "/users": return new JSONObject().put("files", new JSONArray(users(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"))));
+            case "/texts": return texts(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"));
             case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"), q.get("k"), "1".equals(q.get("anew")));
             case "/manual": return manual.part(app.drizzle.engine.Text.whole(q.getOrDefault("page", ""), -1), q.getOrDefault("id", ""));
             case "/folder": return folder(files(q.get("d")), q.get("p"));
@@ -430,6 +431,25 @@ final class PcServer {
         return f.getPath().startsWith(r) && kind(f.getName(), TEXTS) ? f.getPath().substring(r.length()).replace(File.separatorChar, '/') : null;
     }
 
+    /** A skin's file and what it includes, with their texts, and which of them each option counts from. */
+    private JSONObject texts(Files in, File f, String p) throws IOException, JSONException {
+        int cut = p.lastIndexOf('/');
+        String config = p.substring(0, cut).replace('/', '\\'), name = p.substring(cut + 1);
+        Still still = new Still(desk, true);
+        JSONArray files = new JSONArray();
+        JSONObject from = new JSONObject();
+        Map<String, String> known = new HashMap<>();
+        List<File> all = new ArrayList<>(List.of(f));
+        all.addAll(Skin.includes(still, in, config, name));
+        for (File x : all) {
+            String at = x == f ? p : at(in, x);
+            if (at == null || known.putIfAbsent(x.getPath(), at) != null) continue;
+            files.put(new JSONObject().put("p", at).put("text", Ini.decode(Ini.bytes(x)).text.replace("\r\n", "\n")));
+        }
+        for (Map.Entry<String, File> e : Skin.origins(still, in, config, name).entrySet()) if (known.get(e.getValue().getPath()) != null) from.put(e.getKey(), known.get(e.getValue().getPath()));
+        return new JSONObject().put("files", files).put("from", from);
+    }
+
     /** The skins of a suite that include a file, also through another one. */
     private List<String> users(Files in, File f, String p) throws IOException {
         String suite = p.substring(0, p.indexOf('/'));
@@ -590,9 +610,9 @@ final class PcServer {
                 if (shown.updateEvery > 0) for (long t = Math.min(20, Math.max(1, 1000 / shown.updateEvery)), i = 0; i < t && SystemClock.elapsedRealtime() - lastUpdate >= shown.updateEvery; i++) shown.update();
                 lastUpdate = SystemClock.elapsedRealtime();
                 o.put("active", active());
-                // for the colors that the text names by a variable
+                // for the colors that the text names by a variable, and their transparencies
                 JSONObject colors = new JSONObject();
-                for (Map.Entry<String, String> v : shown.variables().entrySet()) if (v.getValue() != null && colors.length() < 500 && v.getValue().trim().matches("\\d{1,3}(\\s*,\\s*\\d{1,3}){2,3}|[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) colors.put(v.getKey().toLowerCase(Locale.ROOT), v.getValue().trim());
+                for (Map.Entry<String, String> v : shown.variables().entrySet()) if (v.getValue() != null && colors.length() < 500 && v.getValue().trim().matches("\\d{1,3}((\\s*,\\s*\\d{1,3}){2,3})?|[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) colors.put(v.getKey().toLowerCase(Locale.ROOT), v.getValue().trim());
                 o.put("colors", colors);
                 List<String> where = new ArrayList<>();
                 for (Desktop d : desk.everywhere()) for (Desktop.Placed k : d.placed) if (k.config.equalsIgnoreCase(config) && !k.waiting) { String n = d.isWidget() ? "a widget" : "the " + d.place(); if (!where.contains(n)) where.add(n); }

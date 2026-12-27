@@ -67,8 +67,20 @@ class Folds {
     return x + s.length;
   }
   /** The selection after it, or null if there is nothing to take back. */
-  undo() { const e = this.past.pop(); if (!e) return null; this.next.push(e); this.put(e.x, e.x + e.in.length, e.out); return e.was; }
-  redo() { const e = this.next.pop(); if (!e) return null; e.time = 0; this.past.push(e); this.put(e.x, e.x + e.out.length, e.in); return [e.x + e.in.length, e.x + e.in.length]; }
+  undo() { let e = this.past.pop(); if (!e) return null; for (;; e = this.past.pop()) { this.next.push(e); this.put(e.x, e.x + e.in.length, e.out); if (!e.tied) return e.was; } }
+  redo() { let e = this.next.pop(); if (!e) return null; for (;; e = this.next.pop()) { e.time = 0; this.past.push(e); this.put(e.x, e.x + e.out.length, e.in); if (!(this.next.length && this.next[this.next.length - 1].tied)) return [e.x + e.in.length, e.x + e.in.length]; } }
+  /** Several edits, [x, y, s] each, that go back in one step. Gives back where the first of them ends. */
+  edits(l, was) {
+    let last = this.past[this.past.length - 1]; if (last) last.time = 0;
+    let to = 0, tied = false;
+    for (const [x, y, s] of [...l].sort((a, b) => b[0] - a[0])) {
+      this.edit(x, y, s, was);
+      const e = last; last = this.past[this.past.length - 1];
+      if (last !== e) { last.time = 0; if (tied) last.tied = true; tied = true; }
+      to = l[0][0] === x ? x + s.length : l[0][0] > x ? to + s.length - (y - x) : to;
+    }
+    return to;
+  }
 
   /** The box holds now after an edit of its view. s and e: its selection before, null if nobody knows. how: the browser's word for it. */
   typed(now, s, e, how) {

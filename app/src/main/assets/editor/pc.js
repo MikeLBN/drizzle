@@ -151,7 +151,7 @@ const shut = new Map(), findable = 'onbeforematch' in document.body;
 class Pane {
   constructor() {
     const x = $('pane').content.cloneNode(true).firstElementChild, q = n => x.querySelector('.' + n);
-    this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null; this.code = new Folds(''); this.was = null; this.shown = []; this.about = null; this.resting = null; this.frame = 0; this.of = null; this.vars = new Map(); this.used = new Set();
+    this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null; this.code = new Folds(''); this.was = null; this.shown = []; this.about = null; this.resting = null; this.frame = 0; this.refs = null;
     for (const n of ['name', 'all', 'font', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text', 'ask', 'color', 'spots']) this[n + (/save|close|font|all|color/.test(n) ? 'Button' : '')] = q(n);
     this.text.addEventListener('scroll', () => { this.move(); this.ask.hidden = true; });
     // a rest of the mouse on a word that the manual knows shows the button for it, above the line
@@ -187,7 +187,7 @@ class Pane {
     });
     this.text.addEventListener('dragstart', e => { const t = this.text, [x, y] = this.code.range(t.selectionStart, t.selectionEnd); if (y - x !== t.selectionEnd - t.selectionStart) e.preventDefault(); });
     this.lines.onclick = e => { const i = [...this.lines.children].indexOf(e.target), s = this.code.sections().find(k => k.line === i); if (s) this.fold(() => this.code.toggle(s)); };
-    this.colorButton.onclick = () => this.colorAt();
+    this.colorButton.onclick = () => this.at('color');
     new ResizeObserver(() => this.dots()).observe(this.text);
     this.spots.addEventListener('wheel', e => { this.text.scrollTop += e.deltaY * (e.deltaMode ? 20 : 1); });
     this.allButton.onclick = () => this.fold(() => { const c = this.code; if (c.folded().length) c.set(true, c.sections()); else c.set(false, c.sections()); }, true);
@@ -195,7 +195,7 @@ class Pane {
     this.paint.addEventListener('beforematch', e => { const i = [...this.paint.children].indexOf(e.target.closest('.paint>div')); if (i >= 0) this.fold(() => { const at = this.start(i); this.code.reveal(at, at + 1); }); });
     const box = this.paint.parentElement; box.addEventListener('scroll', () => { const y = box.scrollTop, x = box.scrollLeft; if (y || x) { box.scrollTop = box.scrollLeft = 0; this.text.scrollTop += y; this.text.scrollLeft += x; } });
     this.text.addEventListener('focus', () => this.enter());
-    this.fontButton.onclick = () => this.font(); this.saveButton.onclick = () => this.save(); this.closeButton.onclick = () => this.close();
+    this.fontButton.onclick = () => this.at('font'); this.saveButton.onclick = () => this.save(); this.closeButton.onclick = () => this.close();
     $('panes').append(x); panes.push(this); if (!active) active = this;
     this.sync(); this.look(); sides();
   }
@@ -241,24 +241,26 @@ class Pane {
       this.busy = false;
       if (e.status === 409) { if (confirm(last(f.p) + ' was changed on the phone. Save yours over it?')) return this.save(true); } else problem(e);
     }
-    this.busy = false; this.sync(); picture();
+    this.busy = false; this.sync(); picture(); gather();
   }
 
-  /** Puts a font's name where the caret is: in place of the one in this line, or as a new line below. */
-  async font() {
-    const s = this.code.full, caret = this.selection()[0], from = s.lastIndexOf('\n', caret - 1) + 1;
-    let to = s.indexOf('\n', caret); if (to < 0) to = s.length;
-    const line = s.slice(from, to), m = /^(\s*(?:FontFace\d*\s*=|InlineSetting\d*\s*=\s*Face\s*\|)\s*)(.*?)\s*$/i.exec(line) || /^(\s*(?!Font(?:Size|Color|Weight|Effect)|LocalFont)[^=;[\]]*(?:font|face)[^=;]*=\s*)((?!\d)[^[(]*?)\s*$/i.exec(line);
-    let a = to, b = to, now = '', put = (from === to ? '' : '\n') + 'FontFace=';
-    if (m) {
-      a = from + m[1].length; now = m[2]; b = a + now.length; put = '';
-      // FontFace=#Font# gets it where the variable is set, if that is in this file
-      const v = /^#([^#]+)#$/.exec(now), w = v && new RegExp('^[ \\t]*' + v[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[ \\t]*=[ \\t]*(.*?)[ \\t]*$', 'im').exec(s);
-      if (w) { now = w[1]; b = w.index + w[0].trimEnd().length; a = b - now.length; }
-    }
-    const name = await chooseFont(this.file, now);
-    if (!name || this.code.full !== s) return;
-    this.text.focus(); this.put(a, b, put + name);
+  /** The font or color at the caret, or what it can change where there is none. */
+  async at(kind) {
+    shutCard();
+    if (seen) await gather();
+    if (!this.file) return;
+    const [x, y] = this.selection(), before = this.code.full.slice(0, x), i = before.split('\n').length - 1, col = x - before.lastIndexOf('\n') - 1, l = this.skinRefs().at(kind, this.skinRefs().files[0], i, col, Math.min(this.rows[i].length, col + y - x));
+    if (kind === 'font') { const got = await chooseFont(this.file, l); if (got) change(got.choice.apply(got.name), this); return; }
+    this.near(x); pickColor(l, { line: i, row: this.shown.indexOf(i), from: col }, this);
+  }
+  /** The fonts and colors of the skin that this file belongs to, with what the open files say now. */
+  skinRefs() {
+    const f = this.file, part = !!told && told.d === f.d && told.files.some(x => low(x.p) === low(f.p)), open = panes.filter(p => p.file && p.file.d === f.d);
+    const files = part ? told.files.map(x => ({ p: x.p, rows: (open.find(p => low(p.file.p) === low(x.p)) || x).rows })) : open.map(p => ({ p: p.file.p, rows: p.rows }));
+    files.sort((a, b) => (low(b.p) === low(f.p)) - (low(a.p) === low(f.p)));
+    const key = [part && told.from, named, ...files.map(x => x.rows)];
+    if (!this.refs || key.length !== this.refs.key.length || key.some((k, i) => k !== this.refs.key[i])) { this.refs = new Refs(files, part ? told.from : {}, named); this.refs.key = key; }
+    return this.refs;
   }
 
   // folding: the box holds what shows, this.code the whole file
@@ -266,6 +268,8 @@ class Pane {
   selection() { const t = this.text; return [this.code.toFull(t.selectionStart), this.code.toFull(t.selectionEnd)]; }
   /** Taken back, what was there is selected, wherever the caret was before. */
   put(x, y, s) { const to = this.code.edit(x, y, s, [x, y]); this.show(to, to); this.sync(); this.near(to); }
+  /** Changes, [line, from, to, text] each, that go back in one step. */
+  puts(l) { const starts = this.starts(this.code.full), was = l.map(([i, a, b, t]) => [starts[i] + a, starts[i] + b, t]), to = this.code.edits(was, [was[0][0], was[0][1]]); this.show(to, to); this.sync(); this.near(to); this.text.focus(); }
   step(back) { const w = back ? this.code.undo() : this.code.redo(); if (w) { this.show(...w); this.sync(); this.near(w[1]); } }
   /** All of them at once keeps the line at the top there, or its section's header. */
   fold(change, all) {
@@ -280,44 +284,25 @@ class Pane {
   near(at) { const t = this.text, y = this.row(at) * 20; if (y < t.scrollTop) t.scrollTop = Math.max(0, y - 80); else if (y + 40 > t.scrollTop + t.clientHeight) t.scrollTop = y + 120 - t.clientHeight; }
   // the colors: a line under each one, and at the end of the row a patch to click, so that no letter moves
   dots() { cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.patches()); }
-  read() {
-    if (this.of === this.rows) return;
-    this.of = this.rows; this.used = Colors.used(this.rows); this.vars = new Map();
-    let on = false;
-    this.rows.forEach((l, i) => { if (/^\s*\[/.test(l)) on = /^\s*\[\s*variables\s*\]/i.test(l); else if (on) { const m = /^\s*([^;=\s][^=]*?)\s*=\s*(.*?)\s*$/.exec(l); if (m && !this.vars.has(low(m[1]))) this.vars.set(low(m[1]), { line: i, value: m[2] }); } });
-  }
-  colors(i) { for (const p of panes) p.read(); return Colors.at(this.rows, i, new Set(panes.flatMap(p => [...p.used]))); }
-  /** What a variable is, if that is a color: by this file, one that is open next to it, or the phone. */
-  value(name, deep = 0) {
-    const n = low(name), p = [this, ...panes].find(p => p.vars.has(n)), v = p ? p.vars.get(n).value : named[n], m = /^#([^#]+)#$/.exec(v || '');
-    return m && deep < 5 ? this.value(m[1], deep + 1) : v ? Colors.parse(v) : null;
-  }
-  tint(x) { const c = x.color || x.name && this.value(x.name); return c && x.alpha !== undefined && x.alpha !== null ? { ...c, a: x.alpha } : c; }
   patches() {
     this.spots.textContent = '';
     if (!this.file) return;
     const first = Math.max(0, Math.floor(this.text.scrollTop / 20) - 1), end = Math.min(this.shown.length, first + Math.ceil(this.text.clientHeight / 20) + 3);
     for (let r = first; r < end; r++) {
       const i = this.shown[r], line = this.rows[i];
-      const l = this.colors(i).map(f => [f, this.tint(f)]).filter(([f, c]) => c || f.empty);
+      const q = this.skinRefs(), l = q.slots('color', q.files[0], i).map(f => [f, q.now('color', f)]).filter(([f, c]) => c || !f.text);
       // at the end of a line that goes on out of sight they stay at the edge
       let x = Math.max(0, Math.min(across(line, line.length) + 14, this.text.scrollLeft + this.text.clientWidth - 8 - 21 * l.length)) - 21;
       for (const [f, c] of l) {
         x += 21;
-        const d = make('button', '', 'dot' + (f.empty ? ' empty' : ' see') + (f.name ? ' name' : ''));
+        const d = make('button', '', 'dot' + (c ? ' see' : ' empty') + (f.expr && f.expr.ref ? ' name' : ''));
         d.style.left = x + 'px'; d.style.top = r * 20 + 3 + 'px'; d.tabIndex = -1;
-        d.title = f.empty ? 'Choose a color' : f.name ? 'Go to ' + f.name : 'Change this color'; d.setAttribute('aria-label', d.title);
-        d.onclick = () => this.colored(f, i, r);
+        d.title = c ? 'Change this color' + (f.expr && f.expr.ref ? ', from ' + f.expr.ref : '') : 'Choose a color'; d.setAttribute('aria-label', d.title);
+        d.onclick = async () => { const line = this.rows[i]; if (seen) await gather(); if (this.rows[i] !== line) return; const q = this.skinRefs(), s = q.slots('color', q.files[0], i).find(s => s.from === f.from && s.to === f.to); if (s) pickColor(q.choices('color', s), { line: i, row: r, from: f.from }, this); };
         if (c) { const u = make('i'), a = across(line, f.from); d.style.setProperty('--c', Colors.css(c)); u.style.background = Colors.css({ ...c, a: 255 }); u.style.left = a + 'px'; u.style.width = across(line, f.to) - a + 'px'; u.style.top = r * 20 + 17 + 'px'; this.spots.append(u); }
         this.spots.append(d);
       }
     }
-  }
-  colored(f, i, row) { if (f.name) toVariable(f.name, this); else pickColor({ ...f, line: i, row }, this); }
-  colorAt() {
-    const at = this.selection()[0], before = this.code.full.slice(0, at), i = before.split('\n').length - 1, col = before.length - before.lastIndexOf('\n') - 1, l = this.colors(i);
-    const f = l.find(x => x.from <= col && col <= x.to) || l[0];
-    if (f) { this.near(at); this.colored(f, i, this.shown.indexOf(i)); } else state('There is no color in this line. Put the caret on one, or on an option like FontColor=');
   }
   /** The word at a place of the box that the manual knows, with its line. */
   under(x, y) {
@@ -458,30 +443,51 @@ function atWord(x, f, pane) {
   x.focus();
 }
 
-/** Where a variable is set: in this file, in one that is open, or in what the skin includes. */
-async function toVariable(name, pane) {
-  const n = low(name), p = [pane, ...panes].find(p => p.vars.has(n));
-  if (p) { p.go(p.vars.get(n).line); return; }
-  const f = seen || pane.file;
-  for (const at of [f.p, ...includes]) try {
-    const x = { rows: (await call('file?' + where({ d: f.d, p: at }))).text.split('\n') };
-    Pane.prototype.read.call(x);
-    if (!x.vars.has(n)) continue;
-    const to = await pick({ d: f.d, p: at }, beside());
-    if (to) { to.read(); if (to.vars.has(n)) to.go(to.vars.get(n).line); }
-    return;
-  } catch (e) { problem(e); return; }
-  state('Nothing here sets ' + name);
+/** The texts of the skin in the preview and of what it includes, as they are saved. */
+let told = null;
+async function gather() {
+  const f = seen;
+  if (!f) { told = null; return; }
+  try {
+    const o = await call('texts?' + where(f));
+    if (!same(f, seen)) return;
+    const key = JSON.stringify(o);
+    if (told && told.key === key) return;
+    told = { d: f.d, key, from: o.from, files: o.files.map(x => ({ p: x.p, rows: x.text.replace(/\r\n?/g, '\n').split('\n') })) };
+    panes.forEach(p => p.dots());
+  } catch (e) { /* with what the open files say */ }
+}
+/** Writes what was chosen, also into another file, which opens next to this one and stays unsaved. */
+async function change({ edits }, pane) {
+  const by = new Map(), f = pane.file; let first = null;
+  for (const e of edits) { if (!by.has(e.f.p)) by.set(e.f.p, []); by.get(e.f.p).push(e); }
+  for (const [p, l] of by) {
+    let to = panes.find(x => same(x.file, { d: f.d, p }));
+    if (!to) { active = pane; to = await pick({ d: f.d, p }, beside()); }
+    if (!to) { state('Nothing was changed'); return; }
+    if (l.some(e => to.rows[e.i] !== e.f.rows[e.i])) { state(last(p) + ' has changed meanwhile, so nothing was written'); return; }
+    if (!first) first = to;
+  }
+  for (const [p, l] of [...by].reverse()) panes.find(x => same(x.file, { d: f.d, p })).puts(l.map(e => [e.i, e.from, e.to, e.text]));
+  if (first !== pane) state('Changed ' + last(first.file.p) + ', which isn’t saved yet');
+}
+/** What the choice changes: one line about it, or several to choose from. */
+function aims(l, on) {
+  const x = make('div', '', 'aims'), one = (c, to) => { to.append(make('span', c.label)); if (c.about) to.append(make('small', c.about)); return to; };
+  if (l.length === 1) x.append(one(l[0], make('div')));
+  else l.forEach((c, i) => { const r = make('input'); r.type = 'radio'; r.name = 'aim'; r.checked = !i; r.onchange = () => on(c); const b = make('label'); b.append(r); one(c, b); x.append(b); });
+  const lost = l.find(c => c.lost); if (lost) x.append(make('p', lost.lost));
+  return x;
 }
 
 /** Nothing changes in the text before Use. */
-function pickColor(f, pane) {
+function pickColor(l, f, pane) {
   shutCard();
-  const line = pane.rows[f.line], was = f.color || null, now = { ...Colors.hsv(was || { r: 255, g: 255, b: 255 }), a: was ? was.a : 255 };
-  const style = was || Colors.parse('0,0,0');
+  let aim = l[0], was = aim.now, own = false;
+  const now = { ...Colors.hsv(was || { r: 255, g: 255, b: 255 }), a: was ? was.a : 255 };
   const x = card = make('div', '', 'manual picker'), head = make('header'), no = make('button', '×'), body = make('div', '', 'body'), foot = make('footer');
   x.pane = pane; x.tabIndex = -1; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', 'Color'); no.setAttribute('aria-label', 'Close'); no.onclick = () => shutCard(true);
-  head.append(make('b', line.slice(0, line.indexOf('=')).trim()), no);
+  head.append(make('b', 'Color'), no);
   const shade = make('div', '', 'shade'), spot = make('i'), slide = (kind, most, about) => { const i = make('input', '', kind); i.type = 'range'; i.max = most; i.step = 1; i.setAttribute('aria-label', about); return i; };
   const hue = slide('hue', 360, 'Hue'), alpha = slide('alpha', 255, 'Transparency'), values = make('div', '', 'values');
   shade.append(spot); shade.tabIndex = 0; shade.setAttribute('role', 'application'); shade.setAttribute('aria-label', 'Shade, with the arrow keys');
@@ -491,7 +497,7 @@ function pickColor(f, pane) {
   const pair = make('div', '', 'pair'), old = make('button', 'Before', 'see'), fresh = make('button', 'Now', 'see'), chips = make('div', '', 'chips'), written = make('small'), use = make('button', 'Use', 'main');
   pair.append(old, fresh); fresh.tabIndex = -1;
   const color = () => ({ ...Colors.rgb(now.h % 360, now.s, now.v), a: now.a }), ink = c => (c.r * .3 + c.g * .59 + c.b * .11) * c.a / 255 + 190 * (1 - c.a / 255) > 140 ? '#0e1a28' : '#fff';
-  const text = () => Colors.write(color(), style);
+  const got = () => { const c = color(); return aim.apply(c, c.a !== (was ? was.a : 255)); };
   const show = skip => {
     const c = color();
     shade.style.background = `linear-gradient(transparent,#000),linear-gradient(90deg,#fff,transparent),hsl(${now.h} 100% 50%)`;
@@ -499,29 +505,29 @@ function pickColor(f, pane) {
     hue.value = now.h; alpha.value = now.a; alpha.style.setProperty('--c', Colors.css({ ...c, a: 255 }));
     [[r, c.r], [g, c.g], [b, c.b], [a, c.a]].forEach(([i, n]) => { if (i !== skip) i.value = n; });
     if (hex !== skip) hex.value = Colors.write(c, { hex: true, alpha: false });
-    fresh.style.setProperty('--c', Colors.css(c)); fresh.style.color = ink(c); written.textContent = text();
+    fresh.style.setProperty('--c', Colors.css(c)); fresh.style.color = ink(c); const o = got(); written.textContent = o.note || ''; written.hidden = !o.note;
   };
-  const take = (c, skip) => { const h = Colors.hsv(c); if (h.s && h.v) now.h = h.h; if (h.v) now.s = h.s; now.v = h.v; now.a = c.a; show(skip); };
-  old.disabled = !was; if (was) { old.style.setProperty('--c', Colors.css(was)); old.style.color = ink(was); old.title = 'Back to it'; old.onclick = () => take(was); } else old.textContent = 'None before';
-  hue.oninput = () => { now.h = +hue.value; show(); }; alpha.oninput = () => { now.a = +alpha.value; show(); };
+  const before = () => { old.disabled = !was; old.textContent = was ? 'Before' : 'None before'; old.style.setProperty('--c', was ? Colors.css(was) : 'transparent'); old.style.color = was ? ink(was) : ''; };
+  const take = (c, skip) => { own = true; const h = Colors.hsv(c); if (h.s && h.v) now.h = h.h; if (h.v) now.s = h.s; now.v = h.v; now.a = c.a; show(skip); };
+  old.title = 'Back to it'; old.onclick = () => take(was); before();
+  hue.oninput = () => { own = true; now.h = +hue.value; show(); }; alpha.oninput = () => { own = true; now.a = +alpha.value; show(); };
   for (const i of [r, g, b, a]) i.oninput = () => { const n = [r, g, b, a].map(e => e.value === '' ? 0 : Math.max(0, Math.min(255, Math.round(+e.value)))); take({ r: n[0], g: n[1], b: n[2], a: n[3] }, i); };
   hex.oninput = () => { const c = Colors.parse(hex.value.replace(/^\s*#/, '')); if (c) take(c.hex && !c.alpha ? { ...c, a: now.a } : c, hex); };
-  const aim = e => { const q = shade.getBoundingClientRect(); now.s = Math.max(0, Math.min(1, (e.clientX - q.left) / q.width)); now.v = 1 - Math.max(0, Math.min(1, (e.clientY - q.top) / q.height)); show(); };
-  shade.onpointerdown = e => { shade.setPointerCapture(e.pointerId); aim(e); shade.onpointermove = aim; }; shade.onpointerup = shade.onpointercancel = () => { shade.onpointermove = null; };
-  shade.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const n = e.shiftKey ? .1 : .01; now.s = Math.max(0, Math.min(1, now.s + d[0] * n)); now.v = Math.max(0, Math.min(1, now.v + d[1] * n)); show(); };
+  const point = e => { own = true; const q = shade.getBoundingClientRect(); now.s = Math.max(0, Math.min(1, (e.clientX - q.left) / q.width)); now.v = 1 - Math.max(0, Math.min(1, (e.clientY - q.top) / q.height)); show(); };
+  shade.onpointerdown = e => { shade.setPointerCapture(e.pointerId); point(e); shade.onpointermove = point; }; shade.onpointerup = shade.onpointercancel = () => { shade.onpointermove = null; };
+  shade.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); const n = e.shiftKey ? .1 : .01; own = true; now.s = Math.max(0, Math.min(1, now.s + d[0] * n)); now.v = Math.max(0, Math.min(1, now.v + d[1] * n)); show(); };
   // what the open files and the skin's variables have already
   const all = new Map();
-  for (const p of panes) p.rows.forEach((l, i) => { if (l.includes('=')) for (const k of p.colors(i)) if (k.color) all.set(Colors.css(k.color), k.color); });
+  { const r = pane.skinRefs(); for (const f of r.files) f.rows.forEach((l, i) => { if (l.includes('=')) for (const k of r.slots('color', f, i)) if (k.expr && k.expr.color) all.set(Colors.css(k.expr.color), k.expr.color); }); }
   for (const v of Object.values(named)) { const c = Colors.parse(v); if (c) all.set(Colors.css(c), c); }
   for (const [css, c] of [...all].slice(0, 60)) { const d = make('button', '', 'dot see'); d.style.setProperty('--c', css); d.title = Colors.write(c, c); d.setAttribute('aria-label', d.title); d.onclick = () => take(c); chips.append(d); }
-  use.onclick = () => {
-    const s = text(); shutCard(true);
-    if (pane.rows[f.line] !== line) { state('The line has changed meanwhile'); return; }
-    const from = pane.start(f.line); pane.put(from + f.from, from + f.to, s);
-  };
+  use.onclick = () => { const o = got(); shutCard(true); change(o, pane); };
+  // another place has another color, unless one was chosen already
+  const where = aims(l, c => { aim = c; was = c.now; if (!own && was) { take(was); own = false; } before(); show(); }), go = l.find(c => c.at && (low(c.at.f.p) !== low(pane.file.p) || c.at.i !== f.line));
   x.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); use.onclick(); } });
   body.append(shade, hue, alpha, values, pair); if (all.size) body.append(chips);
-  foot.append(written, use); x.append(head, body, foot); show(); atWord(x, f, pane); x.style.maxHeight = 'calc(100vh - 16px)';
+  if (go) { const b = make('button', 'Go to ' + go.at.key); b.onclick = async () => { shutCard(); active = pane; const to = await pick({ d: pane.file.d, p: go.at.f.p }, beside()); if (to && to.rows[go.at.i] === go.at.f.rows[go.at.i]) to.go(go.at.i); }; foot.append(b); }
+  foot.append(use); where.append(written); x.append(head, body, where, foot); show(); atWord(x, f, pane); x.style.maxHeight = 'calc(100vh - 16px)';
   // all of it in sight
   const q = x.getBoundingClientRect(); if (q.top < 8) { x.style.bottom = ''; x.style.top = '8px'; } else if (q.bottom > innerHeight - 8) { x.style.top = Math.max(8, innerHeight - 8 - q.height) + 'px'; x.style.bottom = ''; }
 }
@@ -571,12 +577,14 @@ $('fresh').onclick = async () => {
 // ---- fonts: the phone draws their names, as this PC doesn't have them
 
 const letters = new Map();
-async function chooseFont(f, now) {
-  let all, name = null;
+/** choices: what it can change. Gives {name, choice}, or null. */
+async function chooseFont(f, choices) {
+  let all, got = null, choice = choices[0], now = choice.now || '';
   try { all = (await call('fonts?' + where(f))).fonts; } catch (e) { problem(e); return null; }
   await ask('Choose a font', x => {
     const find = make('input'), list = make('div', '', 'fonts'), rows = [], need = new Set();
-    find.placeholder = 'Find a font'; find.setAttribute('aria-label', 'Find a font'); x.classList.add('tall'); x.append(find, list);
+    find.placeholder = 'Find a font'; find.setAttribute('aria-label', 'Find a font'); x.classList.add('tall');
+    x.append(aims(choices, c => { choice = c; now = c.now || ''; for (const r of rows) r.className = r.font.name.toLowerCase() === now.toLowerCase() ? 'now' : ''; fill(); }), find, list);
     let head = null, busy = false; const heads = [];
     const key = n => f.d + '/' + suite(f.p) + '/' + n;
     const draw = async () => {
@@ -601,7 +609,7 @@ async function chooseFont(f, now) {
       }
       const r = make('button', '', o.name.toLowerCase() === now.toLowerCase() ? 'now' : ''); r.type = 'button'; r.font = o;
       r.append(make('b', o.latin ? '' : o.name), make('small', o.name + (o.latin ? '' : ', has no Latin letters')));
-      r.onclick = () => { name = o.name; x.closest('dialog').close('yes'); };
+      r.onclick = () => { got = { name: o.name, choice }; x.closest('dialog').close('yes'); };
       rows.push(r); list.append(r); seen.observe(r);
     }
     const none = make('p', 'No font has this in its name', 'soft'); none.hidden = true; list.append(none);
@@ -619,7 +627,7 @@ async function chooseFont(f, now) {
     find.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const r = rows.find(r => !r.hidden); if (r) r.click(); } };
     setTimeout(() => { const r = list.querySelector('.now'); if (r && !r.hidden) r.scrollIntoView({ block: 'center' }); find.focus(); });
   });
-  return name;
+  return got;
 }
 
 // ---- skins to the PC
@@ -757,6 +765,7 @@ async function picture(anew) {
     if (anew === true) { logged = ''; state('Refreshed ' + last(f.p) + ' at ' + new Date().toLocaleTimeString()); const p = $('picture').classList; p.remove('fresh'); void $('picture').offsetWidth; p.add('fresh'); }
     if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; wide = o.w; high = o.h; drawn(true); place(); $('size').textContent = last(f.p) + ', ' + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
     else { drawn(false); $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
+    if (!told || told.d !== f.d || includes.join('|') !== o.includes.join('|') || low(told.files[0].p) !== low(f.p)) gather();
     includes = o.includes; panes.forEach(p => p.link());
     log(o.log);
   } catch (e) { problem(e); }

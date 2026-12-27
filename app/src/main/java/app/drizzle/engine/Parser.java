@@ -20,6 +20,8 @@ public final class Parser {
     private final Set<String> found = new HashSet<>();
     private final List<String> listed = new ArrayList<>();
     private int insertAt;
+    /** Which file each option counts from, by section and key, for who wants to know. */
+    Map<String, File> from;
     /** Name, author, version, license and information, as the skin's author wrote them. */
     final Map<String, String> metadata = new HashMap<>();
     String currentPath = "";
@@ -144,6 +146,7 @@ public final class Parser {
                 }
                 if (now[0].equalsIgnoreCase("Metadata")) { if (depth == 0) metadata.put(Text.low(key), value); return; }
                 set(now[0], key, value);
+                if (from != null) from.put(Text.low(now[0]) + "\n" + Text.low(key), f);
                 if (spelled != null) spelled.put(Text.low(now[0]) + "\n" + Text.low(key), key);
                 if (now[0].equalsIgnoreCase("Variables")) listed.add(key);
             }

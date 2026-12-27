@@ -81,6 +81,14 @@ public final class Skin {
         return s.includes();
     }
 
+    /** Which file each option of a skin counts from, by "section\nkey", without running it. */
+    public static Map<String, File> origins(Host host, Files files, String config, String file) {
+        Skin s = new Skin(host, files, config, file, true);
+        s.parser.from = new LinkedHashMap<>();
+        try { s.parser.load(s.path()); } catch (IOException | RuntimeException e) { /* what was found until then */ }
+        return s.parser.from;
+    }
+
     public Skin(Host host, Files files, String config, String file) throws IOException { this(host, files, config, file, false); load(); }
 
     private Skin(Host host, Files files, String config, String file, boolean looking) {

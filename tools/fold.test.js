@@ -72,3 +72,10 @@ test('a lot of anything', () => {
     is(f.full, file + '\n' + file);
   }
 });
+test('several edits, one step', () => {
+  const f = all(), x = file.indexOf('1000'), y = file.indexOf('Hi');
+  is(f.edits([[y, y + 2, 'Hello'], [x, x + 4, '5']], [y, y]), y + 2);
+  const now = file.replace('1000', '5').replace('Hi', 'Hello');
+  is(f.full, now); same(f.undo(), [y, y]); is(f.full, file); is(f.undo(), null);
+  f.redo(); is(f.full, now); is(f.redo(), null); f.undo(); is(f.full, file);
+});

@@ -1520,8 +1520,8 @@ public class DesktopTest {
     /** Its page is the app's first one, for the area. */
     /** Where a chosen font's name goes in a skin's text. */
     @Test public void fontInTheText() {
-        String s = "[Variables]\nFont=Arial\nFontSize=12\n[A]\nMeter=String\nFontFace = Segoe UI\nInlineSetting2=Face | Old One \n[B]\nFontFace=#Font#\nText=The face=\nFontFace=";
-        String[][] all = {{"Font=A", "Arial"}, {"FontFace = S", "Segoe UI"}, {"Setting2=F", "Old One"}, {"FontFace=#Fo", "Arial"}, {"Size=12", null}, {"[A", null}, {"Text=The", null}};
+        String s = "[Variables]\nFont=Arial\nFontSize=12\n[A]\nMeter=String\nFontFace = Segoe UI\nInlineSetting2=Face | Old One \n[C]\nMeter=String\nStyle=X\n[D]\nFontFace=[#Font]\n[E]\nFontFace=#Lost#\n[B]\nFontFace=#Font#\nText=The face=\nFontFace=";
+        String[][] all = {{"Font=A", "Arial"}, {"FontFace = S", "Segoe UI"}, {"Setting2=F", "Old One"}, {"FontFace=#Fo", "Arial"}, {"FontFace=[#Fo", "Arial"}, {"FontFace=#Lo", "#Lost#"}, {"[A", "Segoe UI"}, {"Style=X", null}, {"Size=12", ""}, {"Text=The", ""}};
         for (String[] x : all) {
             int[] at = EditActivity.place(s, s.indexOf(x[0]) + x[0].length() - 1);
             assertEquals(x[0], x[1] == null ? 1 : 0, at[2]);
@@ -1529,7 +1529,7 @@ public class DesktopTest {
         }
         int[] at = EditActivity.place(s, s.length());
         assertTrue(at[2] == 0 && at[0] == s.length() && at[1] == s.length());
-        assertEquals(1, EditActivity.place("", 0)[2]);
+        assertEquals("nothing to put it into", 0, EditActivity.place("", 0)[2]);
     }
 
     /** Round corners cut the background and the skins, smoothly, and only in widgets with a background. */

@@ -344,6 +344,21 @@ public class PcTest {
         assertEquals("[[\"dt\",[\"code\",\"!Refresh\"]],[\"dd\",\"Again\"]]", ask("manual?page=0&id=Refresh", null).json().getJSONArray("nodes").toString());
     }
 
+    /** What the page needs to find where a variable is really set: the last file that has it counts, as in Rainmeter. */
+    @Test public void textsOfASkin() throws Exception {
+        enter();
+        mine();
+        file("Mine/A/A.ini", "[Variables]\r\nRed=1,2,3\r\n@Include=#@#One.inc\r\n@Include2=#ROOTCONFIGPATH#Shared\\Colors.inc\r\nBlue=0,0,255\r\n[M]\r\nMeter=String\r\n");
+        JSONObject o = ask("texts?d=0&p=Mine/A/A.ini", null).json(), from = o.getJSONObject("from");
+        assertEquals(4, o.getJSONArray("files").length());
+        assertEquals("Mine/A/A.ini", o.getJSONArray("files").getJSONObject(0).getString("p"));
+        assertTrue(o.getJSONArray("files").getJSONObject(0).getString("text").startsWith("[Variables]\nRed="));
+        assertEquals("Mine/Shared/Colors.inc", from.getString("variables\nred"));
+        assertEquals("Mine/@Resources/Deep/Two.inc", from.getString("variables\nsize"));
+        assertEquals("Mine/A/A.ini", from.getString("m\nmeter"));
+        assertEquals("Mine/A/A.ini", from.getString("variables\nblue"));
+    }
+
     /** Refresh starts the preview's own skin over: a counter in it begins again. */
     @Test public void refreshed() throws Exception {
         enter();

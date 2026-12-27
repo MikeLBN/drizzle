@@ -83,20 +83,32 @@ public final class EditActivity extends Activity {
         return null;
     }
 
-    /** Where the name goes: start and end in the text, and 1 for a new line below, where the line at the caret names no font. */
+    /**
+     * Where the name goes: start and end in the text, and 1 for a new FontFace line below. Where the line at the caret names
+     * no font, that is the FontFace of its meter, a new one if the meter shows text and has none, or just the caret.
+     */
     static int[] place(String s, int caret) {
         int from = s.lastIndexOf('\n', caret - 1) + 1, to = s.indexOf('\n', caret);
         if (to < 0) to = s.length();
         int[] at = app.drizzle.engine.Fonts.named(s.substring(from, to), true);
-        if (at == null) return new int[]{to, to, 1};
+        if (at == null) {
+            int head = s.lastIndexOf("\n[", from) + 1, end = s.indexOf("\n[", from);
+            String part = s.substring(head, end < head ? s.length() : end);
+            boolean text = s.startsWith("[", head) && java.util.regex.Pattern.compile("(?im)^[ \\t]*Meter[ \\t]*=[ \\t]*String[ \\t]*$").matcher(part).find();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?im)^[ \\t]*FontFace[ \\t]*=").matcher(part);
+            return !text ? new int[]{caret, caret, 0} : m.find() ? place(s, head + m.end()) : new int[]{to, to, 1};
+        }
         String name = s.substring(from + at[0], from + at[1]);
         // FontFace=#Font# gets it where the variable is set, if that is in this file
-        if (name.matches("#[^#]+#")) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?im)^[ \\t]*" + java.util.regex.Pattern.quote(name.substring(1, name.length() - 1)) + "[ \\t]*=[ \\t]*(.*?)[ \\t]*$").matcher(s);
+        java.util.regex.Matcher v = VARIABLE.matcher(name);
+        if (v.matches()) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?im)^[ \\t]*" + java.util.regex.Pattern.quote(v.group(1) != null ? v.group(1) : v.group(2)) + "[ \\t]*=[ \\t]*(.*?)[ \\t]*$").matcher(s);
             if (m.find()) return new int[]{m.start(1), m.end(1), 0};
         }
         return new int[]{from + at[0], from + at[1], 0};
     }
+
+    private static final java.util.regex.Pattern VARIABLE = java.util.regex.Pattern.compile("#([^#]+)#|\\[#([^\\[\\]#]+)]");
 
     private void font() {
         String s = text.getText().toString();
@@ -109,7 +121,9 @@ public final class EditActivity extends Activity {
         String s = text.getText().toString(), name = data.getStringExtra("name");
         int[] at = place(s, Math.max(0, text.getSelectionStart()));
         String put = at[2] == 0 ? name : (at[0] == 0 || s.charAt(at[0] - 1) == '\n' ? "" : "\n") + "FontFace=" + name;
+        String was = s.substring(at[0], at[1]);
         text.getText().replace(at[0], at[1], put);
+        if (VARIABLE.matcher(was).matches()) Ui.say(this, was + " is set in another file, so only this line has the new font");
         text.setSelection(at[0] + put.length());
     }
 
