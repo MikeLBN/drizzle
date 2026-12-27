@@ -335,7 +335,8 @@ function sides() { document.title = active && active.file ? 'Drizzle - ' + last(
 function fill(d, line) {
   d.textContent = '';
   const s = known.get(line), c = schemes[scheme];
-  if (!s || !line) { d.textContent = line || '\u200b'; d.style.color = c.color[0]; return; }
+  d.style.color = c.color[0];
+  if (!s || !line) { d.textContent = line || '\u200b'; return; }
   for (let i = 0; i < line.length;) {
     let k = i; while (k < line.length && s[k] === s[i]) k++;
     const n = s.charCodeAt(i) - 97, x = document.createElement('span');
