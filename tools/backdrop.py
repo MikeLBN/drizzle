@@ -58,18 +58,18 @@ time.sleep(2)
 shot("before")
 print("before a tap:", [n["text"] for n in screen() if n.get("text")][:9])
 look("clock", "Clock")
-# a bigger one, down to the dock and up to the top
-add("Weather")
-at = on_home("Weather")
-for grip, to in (((at[0] + at[2]) // 2, at[3] - 2), 0.86), (((at[0] + at[2]) // 2, at[1] + 2), 0.05):
-    a, b, c, d = on_home("Weather")
-    grip = ((a + c) // 2, d - 2 if to > 0.5 else b + 2)
+# down to the dock and up to the top, so that the bars are in its way
+for name, side, to in ("low", 3, 0.9), ("tall", 1, 0.02):
+    a, b, c, d = on_home("Clock")
+    grip = ((a + c) // 2, d - 2 if side == 3 else b + 2)
     shell(f"input swipe {(a + c) // 2} {(b + d) // 2} {(a + c) // 2} {(b + d) // 2} 900")
     time.sleep(1.5)
     drag(grip, (grip[0], size[1] * to, 0.6), hold=0.3)
     shell("input keyevent BACK")
     time.sleep(1)
-    look("tall" if to < 0.5 else "low", "Weather")
+    look(name, "Clock")
+# this one comes onto another page of the home screen, where the wallpaper may lie elsewhere
+add("Battery")
+look("second", "Battery")
 print(shell("dumpsys window | grep -i -E 'wallpaper(X|Offset|Zoom|Scale)|mLastWallpaper' | head"))
-# on another page of the home screen the wallpaper may lie elsewhere
 crashes()
