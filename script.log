@@ -1,0 +1,137 @@
+picture fonts
+fonts: ['Fonts', 'Install', 'Find a font', 'In Windows, here with Selawik', '4', 'Segoe UI', 'Segoe UI', 'Segoe UI Light', 'Segoe UI Light', 'Segoe UI Semibold', 'Segoe UI Semibold', 'Segoe UI Semilight', 'Segoe UI Semilight', 'On the phone', '187']
+picture fonts-open
+picture font
+picture font-picker
+picker: ['Choose a font', 'Find a font', 'In Windows, here with Selawik', '4', 'Segoe UI', 'Segoe UI', 'Segoe UI Light', 'Segoe UI Light', 'Segoe UI Semibold', 'Segoe UI Semibold', 'Segoe UI Semilight', 'Segoe UI Semilight', 'On the phone', '187']
+picture font-in-editor
+picture pc-off
+picture pc-on
+['Edit on a PC', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '463 799', 'No PC is there now.', 'Turn off']
+wrong code: That isn't the code. 4 tries left
+picture pc-login
+picture pc-list
+open: ['', 'Clock.ini, 361 × 171 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False] [['Includes', '@Resources/Look.inc']]
+picture pc-clock
+not saved yet: ['• Clock.ini', 'Clock.iniDrizzle/Clock *']
+saved: ['Saved Clock.ini at 12:53:14 PM', 'Clock.ini, 361 × 171 pixels', ["Notice The font Segoe UI isn't here, using Selawik", 'Error [MeasureBroken] Calc: Extra operation: (1+'], False] ['Clock.ini', 'Clock.iniDrizzle/Clock']
+rows match the text: True
+goes to: [MeasureBroken]
+picture pc-light
+next to it: ['Clock.ini', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources'] ['Used by', 'Alarm/Alarm.ini', 'Apps/Apps.ini', 'Battery/Battery.ini'] Clock.ini, 361 × 171 pixels
+picture pc-two
+the second isn't saved: ['• Look.inc', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources *']
+saved both: ['Look.inc', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources'] the picture changed: 28526 28310
+picture pc-two-saved
+a skin that uses it, in the other place: ['Look.inc', 'Weather.iniDrizzle/Weather', 'Look.incDrizzle/@Resources'] Weather.ini, 361 × 177 pixels
+on the phone's page: ['463 799', 'A PC is editing now.', 'Turn off']
+picture pc-connected
+picture pc-download
+asks: Download Weather
+
+A .rmskin package for Drizzle and Rainmeter, with the skin’s folder, its suite’s @Resources and what else it includes.
+
+Skins can hold private things, like your city or a key. Look before you share it.
+
+Cancel
+All of Drizzle
+Only Weather
+downloaded: Weather.rmskin 64929 b'RMSKIN\x00' Downloaded Weather.rmskin
+['RMSKIN.ini', 'Skins/Drizzle/Weather/Weather.ini', 'Skins/Drizzle/@Resources/Weather/MoonCloud.png', 'Skins/Drizzle/@Resources/Weather/Cloud.png', 'Skins/Drizzle/@Resources/Weather/Fog.png', 'Skins/Drizzle/@Resources/Weather/Moon.png', 'Skins/Drizzle/@Resources/Weather/Rain.png', 'Skins/Drizzle/@Resources/Weather/Snow.png', 'Skins/Drizzle/@Resources/Weather/Storm.png', 'Skins/Drizzle/@Resources/Weather/Sun.png', 'Skins/Drizzle/@Resources/Weather/SunCloud.png', 'Skins/Drizzle/@Resources/Look.inc'] [rmskin]
+Name=Weather
+Author=Drizzle
+Version=1.0
+LoadType=Skin
+Load=Drizzle\Weather\Weather.ini
+MergeSkins=1
+
+picture pc-upload
+asks: Install Weather?
+
+By Drizzle, version 1.0
+
+Drizzle
+added to yours, files with the same name take the place of the old ones
+Cancel
+Install
+installed: Installed Drizzle ['Weather.ini', 'Weather.iniDrizzle/Weather', 'Look.incDrizzle/@Resources']
+a .zip: ['Installed Hello', 'Hello.ini, 270 × 41 pixels', ['Nothing is wrong'], False] ['Hello.ini', 'Hello.iniHello', 'Look.incDrizzle/@Resources']
+picture pc-add
+asks: Add note.txt?
+Into the folder
+
+Nothing there has the same name.
+
+Cancel
+Add
+added: Added note.txt ['/data/data/app.drizzle/files/Skins:', 'Drizzle', 'Hello', 'HistogramW11', '/data/data/app.drizzle/files/Skins/Hello:', 'Hello.ini', 'note.txt']
+dropped: ['Add Drop.ini?\nInto the folder\n\nNothing there has the same name.\n\nCancel\nAdd', 'Drizzle/']
+picture pc-fonts
+fonts: [193, 4, ['In Windows, here with Selawik4true', 'On the phone187false']]
+picture pc-fonts-open
+picture pc-fonts-found
+in the text: ['MeterStyle=Words\nFontFace=Dancing Script\nMeasureName=Measure', 'ng Script']
+picture pc-fonts-used
+with it: ['Saved Clock.ini at 12:54:27 PM', 'Clock.ini, 361 × 171 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False]
+home screen in front: ['', 'System.ini, 361 × 151 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False]
+screen off: ['', 'Weather.ini, 361 × 177 pixels', ["Notice The font Segoe UI isn't here, using Selawik"], False]
+picture pc-weather
+picture pc-phone
+nc: connect: Connection refused
+off: 
+0
+ of its service left
+--------- beginning of crash
+12-27 07:51:00.084  1742  2341 F libc    : Fatal signal 4 (SIGILL), code 2 (ILL_ILLOPN), fault addr 0x7afc3a26b573 in tid 2341 (BG Thread #2), pid 1742 (earchbox:search)
+12-27 07:51:02.779  3177  3177 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-27 07:51:02.780  3177  3177 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+12-27 07:51:02.780  3177  3177 F DEBUG   : Revision: '0'
+12-27 07:51:02.780  3177  3177 F DEBUG   : ABI: 'x86_64'
+12-27 07:51:02.780  3177  3177 F DEBUG   : Timestamp: 2026-12-27 12:51:00.791451654+0000
+12-27 07:51:02.780  3177  3177 F DEBUG   : Process uptime: 9s
+12-27 07:51:02.780  3177  3177 F DEBUG   : Cmdline: com.google.android.googlequicksearchbox:search
+12-27 07:51:02.780  3177  3177 F DEBUG   : pid: 1742, tid: 2341, name: BG Thread #2  >>> com.google.android.googlequicksearchbox:search <<<
+12-27 07:51:02.780  3177  3177 F DEBUG   : uid: 10132
+12-27 07:51:02.780  3177  3177 F DEBUG   : signal 4 (SIGILL), code 2 (ILL_ILLOPN), fault addr 0x00007afc3a26b573
+12-27 07:51:02.780  3177  3177 F DEBUG   :     rax 0000000000000000  rbx 0000000000000003  rcx 8d750f3ce918e6c1  rdx 0000000000000000
+12-27 07:51:02.780  3177  3177 F DEBUG   :     r8  ffffffffffffffff  r9  00007ffc965f60a0  r10 0000000000003a94  r11 0000000000000217
+12-27 07:51:02.780  3177  3177 F DEBUG   :     r12 00007afc26f424aa  r13 00007afc30491344  r14 00007afe60a5e1d0  r15 0000000000000000
+12-27 07:51:02.780  3177  3177 F DEBUG   :     rdi 00007afc3ecfcf20  rsi 0000000000000000
+12-27 07:51:02.780  3177  3177 F DEBUG   :     rbp 00007afc30491230  rsp 00007afc30491080  rip 00007afc3a26b573
+12-27 07:51:02.780  3177  3177 F DEBUG   : 34 total frames
+12-27 07:51:02.780  3177  3177 F DEBUG   : backtrace:
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #00 pc 00000000028a2573  /data/app/~~fb_Sx7TlQVpunuTDQUsE4w==/com.google.android.trichromelibrary_567263637-G-g__0-ULf0NRBmzLTz9sA==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x89b000) (BuildId: 0808498ff97b3353fd7cdb68725c85232b4ce202)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #01 pc 00000000028a0377  /data/app/~~fb_Sx7TlQVpunuTDQUsE4w==/com.google.android.trichromelibrary_567263637-G-g__0-ULf0NRBmzLTz9sA==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x89b000) (Java_J_N_M81WqFvs+87) (BuildId: 0808498ff97b3353fd7cdb68725c85232b4ce202)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #02 pc 0000000000391a4b  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+219) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #03 pc 000000000036ec95  /apex/com.android.art/lib64/libart.so (nterp_helper+165) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #04 pc 00000000001824aa  /data/app/~~Hd15WoZSKzGj2pMK4dImrA==/com.google.android.webview-c84vGa7UWfj3s_cLNGQnbw==/WebViewGoogle.apk (gP.d+210)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #05 pc 000000000036fa88  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #06 pc 000000000018239e  /data/app/~~Hd15WoZSKzGj2pMK4dImrA==/com.google.android.webview-c84vGa7UWfj3s_cLNGQnbw==/WebViewGoogle.apk (gP.b+38)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #07 pc 000000000036fa88  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #08 pc 00000000000f05ee  /data/app/~~Hd15WoZSKzGj2pMK4dImrA==/com.google.android.webview-c84vGa7UWfj3s_cLNGQnbw==/WebViewGoogle.apk (ta.<init>+18)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #09 pc 000000000036fa88  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #10 pc 000000000026df8a  /data/app/~~Hd15WoZSKzGj2pMK4dImrA==/com.google.android.webview-c84vGa7UWfj3s_cLNGQnbw==/WebViewGoogle.apk (com.android.webview.chromium.WebViewChromiumFactoryProvider.getCookieManager+26)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #11 pc 00000000007acc5a  /system/framework/x86_64/boot-framework.oat (android.webkit.CookieManager.getInstance+74) (BuildId: e4c2202f7e80276bcdbfa046249d896342205aa9)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #12 pc 000000000036ec95  /apex/com.android.art/lib64/libart.so (nterp_helper+165) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #13 pc 0000000000437b1a  /product/priv-app/Velvet/Velvet.apk (com.google.android.libraries.web.webview.i.a.a.a.invokeSuspend+10)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #14 pc 000000000036fa88  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #15 pc 00000000000da95e  /product/priv-app/Velvet/Velvet.apk (i.c.b.a.a.resumeWith+26)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #16 pc 00000000003707e5  /apex/com.android.art/lib64/libart.so (nterp_helper+7157) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #17 pc 0000000000147c9c  /product/priv-app/Velvet/Velvet.apk (kotlinx.coroutines.bk.run+216)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #18 pc 00000000003707e5  /apex/com.android.art/lib64/libart.so (nterp_helper+7157) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #19 pc 0000000000504188  /product/priv-app/Velvet/Velvet.apk (com.google.apps.tiktok.coroutines.f.run+4)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #20 pc 00000000003707e5  /apex/com.android.art/lib64/libart.so (nterp_helper+7157) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #21 pc 00000000003bcef0  /product/priv-app/Velvet/Velvet.apk (com.google.android.libraries.i.ae.run+4)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #22 pc 00000000002f2a29  /system/framework/x86_64/boot.oat (java.util.concurrent.ThreadPoolExecutor.runWorker+857) (BuildId: c78b6b6270062f2e659e76e5f8dac6d757f47ca6)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #23 pc 00000000002ef4f4  /system/framework/x86_64/boot.oat (java.util.concurrent.ThreadPoolExecutor$Worker.run+68) (BuildId: c78b6b6270062f2e659e76e5f8dac6d757f47ca6)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #24 pc 000000000037084a  /apex/com.android.art/lib64/libart.so (nterp_helper+7258) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #25 pc 00000000003c058a  /product/priv-app/Velvet/Velvet.apk (com.google.android.libraries.i.k.run+14)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #26 pc 00000000003707e5  /apex/com.android.art/lib64/libart.so (nterp_helper+7157) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #27 pc 00000000003c0a5e  /product/priv-app/Velvet/Velvet.apk (com.google.android.libraries.i.p.run+46)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #28 pc 0000000000175324  /system/framework/x86_64/boot.oat (java.lang.Thread.run+84) (BuildId: c78b6b6270062f2e659e76e5f8dac6d757f47ca6)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #29 pc 00000000003784c4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+756) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #30 pc 00000000003c535c  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+204) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #31 pc 0000000000853176  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback(void*)+1510) (BuildId: b6dc79e02101ea00827a35a55ab6597a)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #32 pc 00000000000cd06a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-27 07:51:02.780  3177  3177 F DEBUG   :       #33 pc 0000000000062d88  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+56) (BuildId: fa337969c798946280caa45e2d71a2e7)
+
