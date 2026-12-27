@@ -69,6 +69,7 @@ public final class Skin {
     final Set<File> includes = new LinkedHashSet<>();
     /** What else it looked for in the skins folder, like pictures, for a skin on the PC's page. */
     private final Set<File> touched = Collections.synchronizedSet(new LinkedHashSet<>());
+    public Map<String, String> variables() { return parser.variables(); }
     public List<File> includes() { return new ArrayList<>(includes); }
     public List<File> touched() { synchronized (touched) { return new ArrayList<>(touched); } }
     public String about(String key) { return parser.metadata.getOrDefault(Text.low(key), ""); }

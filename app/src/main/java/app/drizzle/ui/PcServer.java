@@ -171,7 +171,7 @@ final class PcServer {
             Map<String, String> q = query(cut < 0 ? "" : first[1].substring(cut + 1));
             boolean post = first[0].equals("POST");
             if (!post && !first[0].equals("GET")) throw new Refused(405, "Only GET and POST");
-            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/fold.js") || path.equals("/manual.js") || path.equals("/manual.json") || path.equals("/pc.css"))) {
+            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/fold.js") || path.equals("/color.js") || path.equals("/manual.js") || path.equals("/manual.json") || path.equals("/pc.css"))) {
                 body = assetBytes(path.equals("/") ? "pc.html" : path.substring(1));
                 type = path.equals("/") ? "text/html; charset=utf-8" : path.endsWith("json") ? "application/json; charset=utf-8" : path.endsWith("js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
             } else {
@@ -590,6 +590,10 @@ final class PcServer {
                 if (shown.updateEvery > 0) for (long t = Math.min(20, Math.max(1, 1000 / shown.updateEvery)), i = 0; i < t && SystemClock.elapsedRealtime() - lastUpdate >= shown.updateEvery; i++) shown.update();
                 lastUpdate = SystemClock.elapsedRealtime();
                 o.put("active", active());
+                // for the colors that the text names by a variable
+                JSONObject colors = new JSONObject();
+                for (Map.Entry<String, String> v : shown.variables().entrySet()) if (v.getValue() != null && colors.length() < 500 && v.getValue().trim().matches("\\d{1,3}(\\s*,\\s*\\d{1,3}){2,3}|[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?")) colors.put(v.getKey().toLowerCase(Locale.ROOT), v.getValue().trim());
+                o.put("colors", colors);
                 List<String> where = new ArrayList<>();
                 for (Desktop d : desk.everywhere()) for (Desktop.Placed k : d.placed) if (k.config.equalsIgnoreCase(config) && !k.waiting) { String n = d.isWidget() ? "a widget" : "the " + d.place(); if (!where.contains(n)) where.add(n); }
                 if (!where.isEmpty()) o.put("on", String.join(" and ", where));

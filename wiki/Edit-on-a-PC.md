@@ -31,6 +31,18 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-fonts.webp" width="800" alt="The fonts to choose from, over the text of a skin">
 
+## Colors in the text
+
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-color.webp" width="800" alt="The color picker over the file with the colors of a suite">
+
+Each color has a line under it and a patch at the end of the row, in the order they stand there. A click on a patch opens the picker, and **Use** writes the color the way it was written, like `255,128,0` or `FF8000`. The transparency is only written if it was there or if you change it. **Ctrl+Z** takes it back in one step.
+
+- **Color** next to **Font** opens it for the color at the caret, also for an option that is still empty, like `FontColor=`
+- A round patch is a color from a variable, like `FontColor=#Text#`. A click goes to the place where the variable is set, also in an included file
+- In `[Variables]` a value gets a patch if a color option uses it, or if it can hardly be anything else
+- Colors with a formula in them get none
+- The picker offers the colors that the open files and the skin have already
+
 ## Rainmeter's manual
 
 Rest the mouse on an option, a type of measure or meter, a bang or a built-in variable. If Rainmeter's manual explains it, a small **?** shows above the word. A click on it opens that part right there, with a link to the full page. **F1** does the same for the word at the caret, and **Esc** closes it.
