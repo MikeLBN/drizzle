@@ -199,7 +199,7 @@ final class Widget extends Desktop {
     /** An area of this size on the screen was tapped, which tells how big the widget is there. Gives the place that was meant. */
     int[] tapped(int x, int y, android.graphics.Rect on) {
         int w = on.width(), h = on.height();
-        int[] s = x < 0 ? parts == null ? part(0) : parts[Math.min(PARTS, -1 - x)] : null;
+        int k = Math.min(PARTS, -1 - x), s[] = x < 0 ? parts == null ? part(k) : parts[k] : null;
         for (int[] a : areas) if (a[4] == x && a[5] == y && s == null) s = a;
         if (s == null) return new int[]{x, y};
         int allW = w + s[0] + width - s[2], allH = h + s[1] + height - s[3];
