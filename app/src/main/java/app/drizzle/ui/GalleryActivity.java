@@ -30,7 +30,7 @@ import app.drizzle.engine.Files;
 import app.drizzle.engine.Skin;
 
 /**
- * Every skin with its picture, suite by suite. A tap shows it bigger and puts it on the wallpaper or into a widget, whose page opens with it.
+ * Every skin with its picture, suite by suite and folder by folder, which fold. A tap shows it bigger and puts it on the wallpaper or into a widget, whose page opens with it.
  * Opened from such a page (extra INTO) a tap puts it in there or takes it off, and holding it shows the rest.
  */
 public final class GalleryActivity extends Activity {
@@ -40,10 +40,21 @@ public final class GalleryActivity extends Activity {
     /** One file of a skin: those with several look different in each. */
     static final class One {
         final String id, file, suite, name;
+        /** The folders between the suite and the skin's own. */
+        final String under;
         /** The file's own name when the skin has others, else empty. */
         final String variant;
-        One(String id, String file, String suite, String name, String variant) { this.id = id; this.file = file; this.suite = suite; this.name = name; this.variant = variant; }
+        One(String id, String file, String suite, String under, String name, String variant) { this.under = under; this.id = id; this.file = file; this.suite = suite; this.name = name; this.variant = variant; }
         String title() { return variant.isEmpty() ? name : name + ", " + variant; }
+    }
+
+    /** The line with the name of a suite, or of a folder in one. A tap folds what is below it. */
+    static final class Head {
+        final String name, key;
+        final boolean suite, open;
+        final int count;
+        Head(String name, String key, boolean suite, boolean open, int count) { this.name = name; this.key = key; this.suite = suite; this.open = open; this.count = count; }
+        @Override public String toString() { return name; }
     }
 
     private Desktop desk;
@@ -51,7 +62,7 @@ public final class GalleryActivity extends Activity {
     /** What was in there when this opened, by id and file. Those come first. */
     private final java.util.Set<String> before = new java.util.HashSet<>();
     private List<One> all;
-    /** What the list shows: names of suites, and the skins of a line. */
+    /** What the list shows: names of suites and folders, and the skins of a line. */
     private final List<Object> rows = new ArrayList<>();
     private EditText find;
     private ListView list;
@@ -68,19 +79,13 @@ public final class GalleryActivity extends Activity {
         @Override public Object getItem(int i) { return rows.get(i); }
         @Override public long getItemId(int i) { return i; }
         @Override public int getViewTypeCount() { return 2; }
-        @Override public int getItemViewType(int i) { return rows.get(i) instanceof String ? 0 : 1; }
+        @Override public int getItemViewType(int i) { return rows.get(i) instanceof Head ? 0 : 1; }
         // the skins in a line are pressed, not the line
         @Override public boolean isEnabled(int i) { return false; }
         @Override public boolean areAllItemsEnabled() { return false; }
         @Override public View getView(int i, View was, ViewGroup in) {
             GalleryActivity a = GalleryActivity.this;
-            if (rows.get(i) instanceof String) {
-                TextView t = was != null ? (TextView) was : Ui.medium(Ui.text(a, "", 14, Ui.FAINT));
-                t.setPadding(Ui.dp(a, 20), Ui.dp(a, i == 0 ? 10 : 20), Ui.dp(a, 20), Ui.dp(a, 4));
-                if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
-                t.setText((String) rows.get(i));
-                return t;
-            }
+            if (rows.get(i) instanceof Head) return head((Head) rows.get(i), (LinearLayout) was);
             LinearLayout l = (LinearLayout) was;
             if (l == null || l.getChildCount() != columns) {
                 l = new LinearLayout(a);
@@ -132,6 +137,51 @@ public final class GalleryActivity extends Activity {
         if (widgets && !into) desk.widgets.start();
     }
 
+    // ---- what folds
+
+    private View head(Head h, LinearLayout was) {
+        LinearLayout out = was, r;
+        if (out == null) {
+            out = Ui.column(this);
+            r = Ui.row(this);
+            r.setBackground(Ui.back(this, 0, 16));
+            r.setMinimumHeight(Ui.dp(this, 48));
+            r.addView(Ui.icon(this, R.drawable.i_chevron, Ui.FAINT), new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
+            TextView name = Ui.medium(Ui.text(this, "", 17, Ui.TEXT));
+            name.setSingleLine();
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+            r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            r.addView(Ui.text(this, "", 14, Ui.FAINT));
+            if (android.os.Build.VERSION.SDK_INT >= 28) r.setAccessibilityHeading(true);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.setMargins(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
+            out.addView(r, p);
+        }
+        r = (LinearLayout) out.getChildAt(0);
+        r.setPadding(Ui.dp(this, h.suite ? 8 : 24), 0, Ui.dp(this, 14), 0);
+        r.getChildAt(0).setRotation(h.open ? 90 : 0);
+        TextView name = (TextView) r.getChildAt(1);
+        name.setText(h.name);
+        name.setTextSize(h.suite ? 17 : 15);
+        name.setTextColor(h.suite ? Ui.TEXT : Ui.FAINT);
+        ((TextView) r.getChildAt(2)).setText(String.valueOf(h.count));
+        r.setTag(h.key);
+        r.setContentDescription(h.name + ", " + (h.count == 1 ? "1 skin" : h.count + " skins") + (h.open ? ", open" : ", folded"));
+        r.setOnClickListener(v -> fold(h));
+        return out;
+    }
+
+    /** Kept, so that the gallery opens as it was left. */
+    private void fold(Head h) {
+        if (!find.getText().toString().trim().isEmpty()) return;      // what was looked for is never hidden
+        android.content.SharedPreferences s = getSharedPreferences("gallery", MODE_PRIVATE);
+        s.edit().putBoolean(h.key, !h.open).apply();
+        fill();
+        // a remote stays on it
+        if (!list.isInTouchMode()) list.post(() -> { View v = list.findViewWithTag(h.key); if (v != null) v.requestFocus(); });
+    }
+
     private static String key(String id, String file) { return (id + "\\" + file).toLowerCase(Locale.ROOT); }
 
     /** From the page of the wallpaper or a widget this is a part of it, and Save is there. */
@@ -158,8 +208,8 @@ public final class GalleryActivity extends Activity {
             List<One> l = new ArrayList<>();
             for (Files in : folders) for (Map.Entry<String, List<String>> e : desk.all(in).entrySet()) {
                 String config = e.getKey(), id = Desktop.id(config, in.id);
-                int cut = config.indexOf('\\');
-                for (String f : e.getValue()) l.add(new One(id, f, Desktop.shown(Desktop.suite(id)), cut < 0 ? config : config.substring(cut + 1).replace("\\", " / "), e.getValue().size() < 2 ? "" : f.replaceFirst("(?i)\\.ini$", "")));
+                int cut = config.indexOf('\\'), last = config.lastIndexOf('\\');
+                for (String f : e.getValue()) l.add(new One(id, f, Desktop.shown(Desktop.suite(id)), cut == last ? "" : config.substring(cut + 1, last).replace("\\", " / "), config.substring(last + 1), e.getValue().size() < 2 ? "" : f.replaceFirst("(?i)\\.ini$", "")));
             }
             runOnUiThread(() -> { if (mine == reading) { boolean first = all == null; all = l; fill(); if (first && Ui.tv(this)) list.requestFocus(); } });
             // what doesn't work of each
@@ -186,17 +236,38 @@ public final class GalleryActivity extends Activity {
             small = new Looks(this, (wide - 24) / columns - 42, 96);
             big = new Looks(this, Math.min(420, wide - 72), 200);
         }
-        String want = find.getText().toString().trim().toLowerCase(Locale.ROOT), suite = null;
+        String want = find.getText().toString().trim().toLowerCase(Locale.ROOT);
         rows.clear();
-        List<One> line = null;
-        List<One> sorted = new ArrayList<>(all);
-        sorted.sort(java.util.Comparator.comparing(o -> !before.contains(key(o.id, o.file))));
-        for (One o : sorted) {
-            String part = before.contains(key(o.id, o.file)) ? "Loaded" : o.suite;
-            if (!(o.suite + " " + o.title() + " " + o.file).toLowerCase(Locale.ROOT).contains(want)) continue;
-            if (!part.equals(suite)) { rows.add(suite = part); line = null; }
-            if (line == null || line.size() == columns) rows.add(line = new ArrayList<>());
-            line.add(o);
+        // each suite with its folders. The skins that lie in no folder come first
+        Map<String, Map<String, List<One>>> suites = new java.util.LinkedHashMap<>();
+        java.util.Set<String> every = new java.util.HashSet<>();
+        if (!before.isEmpty()) suites.put("", new java.util.TreeMap<>());
+        for (One o : all) {
+            boolean on = before.contains(key(o.id, o.file));
+            String suite = on ? "" : Desktop.suite(o.id);
+            every.add(Desktop.suite(o.id));
+            if (!(o.suite + " " + o.under + " " + o.title() + " " + o.file).toLowerCase(Locale.ROOT).contains(want)) continue;
+            suites.computeIfAbsent(suite, k -> new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER)).computeIfAbsent(on ? "" : o.under, k -> new ArrayList<>()).add(o);
+        }
+        android.content.SharedPreferences left = getSharedPreferences("gallery", MODE_PRIVATE);
+        for (Map.Entry<String, Map<String, List<One>>> e : suites.entrySet()) {
+            int n = 0;
+            for (List<One> l : e.getValue().values()) n += l.size();
+            if (n == 0) continue;
+            boolean loaded = e.getKey().isEmpty();
+            // many suites start folded, so that all of them can be seen
+            boolean open = !want.isEmpty() || left.getBoolean(e.getKey(), loaded || every.size() <= 3);
+            rows.add(new Head(loaded ? "Loaded" : e.getValue().values().iterator().next().get(0).suite, e.getKey(), true, open, n));
+            if (!open) continue;
+            for (Map.Entry<String, List<One>> in : e.getValue().entrySet()) {
+                if (!in.getKey().isEmpty()) {
+                    String key = e.getKey() + "\\" + in.getKey();
+                    boolean is = !want.isEmpty() || left.getBoolean(key, true);
+                    rows.add(new Head(in.getKey(), key, false, is, in.getValue().size()));
+                    if (!is) continue;
+                }
+                for (int i = 0; i < in.getValue().size(); i += columns) rows.add(in.getValue().subList(i, Math.min(in.getValue().size(), i + columns)));
+            }
         }
         none.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         none.setText(all.isEmpty() ? "No skins yet" : "No skin has this in its name");

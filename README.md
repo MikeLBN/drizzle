@@ -82,7 +82,7 @@ The app opens on **Home**: the wallpaper and every widget as they look now, how 
   - if hovering shows something, the first tap shows it and a second one clicks. It goes back after 6 seconds
   - right and middle clicks are in the menu of the skin, for the place you held. What takes only a right click gets it with a tap
 - Text fields (`InputText`, `TextEdit`) open a small window to type in
-- **All skins with their pictures**: tap the number of skins on Home. From there each goes onto the wallpaper, into a widget or into a new one
+- **All skins with their pictures**: tap the number of skins on Home. Suites and the folders in them fold. From there each goes onto the wallpaper, into a widget or into a new one
 - **Skins**, on the page of the wallpaper or a widget: the same gallery for that place, where a tap loads a skin or takes it off. **Files and folders** in it has the folders as in Rainmeter, with a picture of each skin and a check at what is loaded. **⋮** has the details of a skin, and unloads or deletes a folder
 - **Install**: `.rmskin` packages, and `.zip` files with skin folders. Old versions go to `@Backup`, your variables stay. Plugins in them are Windows programs and are left out
 - **Folders**: adds folders with skins from anywhere on the phone or a card, next to the one in the app, which is always there. Only that needs access to files. Suites with the same name in two folders are two suites. A skin whose folder is gone, like on a card you took out, leaves the screen and comes back with it
@@ -92,7 +92,7 @@ The app opens on **Home**: the wallpaper and every widget as they look now, how 
 
 ### Widgets
 
-A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. Its page says how big it is in the pixels of skins. When you change the widget's size on the home screen, the skins keep theirs. A widget can have layouts and a background of its own.
+A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. Its page says how big it is in the pixels of skins. When you change the widget's size on the home screen, the skins keep theirs. A widget can have layouts and a background of its own, solid or see-through.
 
 - **Live**: once a second. While Drizzle isn't the wallpaper, Android wants a notification for that. You only see it up to Android 12
 - **Once a minute**: uses less battery

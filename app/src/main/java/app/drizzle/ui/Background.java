@@ -41,6 +41,8 @@ public final class Background {
     public int x = 50, y = 50;
     /** How far a widget's corners are round, in pixels. */
     public int corners;
+    /** How much of what is behind a widget shows through its background, in percent. The skins stay as they are. */
+    public int clearness;
     public int zoom = 100, turn, blur, dim, saturation = 100;
     public boolean mirror;
     /** Seconds until the next picture; 0 for never. */
@@ -124,6 +126,7 @@ public final class Background {
             JSONObject o = new JSONObject();
             // only with some, so that what older versions saved doesn't look changed
             if (corners > 0) o.put("corners", corners);
+            if (clearness > 0) o.put("transparency", clearness);
             return o.put("kind", kind).put("color1", color1).put("color2", color2).put("color", color).put("angle", angle).put("fit", fit).put("x", x).put("y", y).put("zoom", zoom)
                     .put("turn", turn).put("blur", blur).put("dim", dim).put("saturation", saturation).put("mirror", mirror).put("seconds", every).put("folder", folder).put("slide", slide).put("mixed", mixed).put("pictures", new JSONArray(pictures)).put("at", at).put("scene", scene);
         } catch (JSONException e) { return new JSONObject(); }
@@ -139,6 +142,7 @@ public final class Background {
             x = o.optInt("x", 50); y = o.optInt("y", 50); zoom = Math.max(10, o.optInt("zoom", 100)); turn = o.optInt("turn", 0) / 90 * 90; blur = o.optInt("blur", 0); dim = o.optInt("dim", 0);
             saturation = o.optInt("saturation", 100); mirror = o.optBoolean("mirror"); every = Math.max(0, o.optInt("seconds", o.optInt("every", 0) * 60)); at = o.optInt("at", 0); scene = Math.max(0, Math.min(Landscape.NAMES.length - 1, o.optInt("scene", 0)));
             corners = Math.max(0, o.optInt("corners", 0));
+            clearness = Math.max(0, Math.min(100, o.optInt("transparency", 0)));
             folder = o.optString("folder", ""); slide = o.optString("slide", ""); mixed = o.optBoolean("mixed");
             pictures.clear();
             JSONArray a = o.optJSONArray("pictures");
@@ -293,6 +297,13 @@ public final class Background {
         width = w;
         height = h;
         if (kind.equals("none")) return;
+        if (!clear || clearness == 0) { paint(c, w, h); return; }
+        int was = c.saveLayerAlpha(0, 0, w, h, Math.round(255 * (100 - clearness) / 100f));
+        paint(c, w, h);
+        c.restoreToCount(was);
+    }
+
+    private void paint(Canvas c, int w, int h) {
         if (kind.equals("color")) { c.drawColor(color | 0xFF000000); return; }
         File f = file();
         if (f != null) {

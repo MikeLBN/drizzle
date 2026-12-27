@@ -167,6 +167,8 @@ public class DesktopTest {
         File two = new File(d.ownSkins(), "Mine\\Two".replace('\\', '/'));
         assertTrue(two.mkdirs());
         for (String f : new String[]{"Big", "Small"}) Files.write(new File(two, f + ".ini").toPath(), ("[Rainmeter]\n[Metadata]\nInformation=The " + f + " one\nAuthor=Me\n[A]\nMeter=String\nText=" + f + "\nFontColor=255,255,255\nFontSize=" + (f.equals("Big") ? 60 : 12) + "\n").getBytes());
+        assertTrue(new File(d.ownSkins(), "Mine/Deep/Er/Three").mkdirs());
+        Files.copy(new File(two, "Big.ini").toPath(), new File(d.ownSkins(), "Mine/Deep/Er/Three/Three.ini").toPath());
         Widget w = d.widgets.get(id);
         GalleryActivity a = Robolectric.buildActivity(GalleryActivity.class).setup().get();
         View v = a.getWindow().getDecorView();
@@ -175,9 +177,9 @@ public class DesktopTest {
         java.util.List<String> suites = new java.util.ArrayList<>(), names = new java.util.ArrayList<>();
         for (int i = 0; i < list.getAdapter().getCount(); i++) {
             Object o = list.getAdapter().getItem(i);
-            if (o instanceof String) suites.add((String) o); else for (Object x : (java.util.List<?>) o) names.add(((GalleryActivity.One) x).title());
+            if (o instanceof GalleryActivity.Head) suites.add(o.toString()); else for (Object x : (java.util.List<?>) o) names.add(((GalleryActivity.One) x).title());
         }
-        assertEquals(java.util.List.of("Drizzle", "HistogramW11", "Mine"), suites);
+        assertEquals(java.util.List.of("Drizzle", "HistogramW11", "Mine", "Deep / Er"), suites);
         int files = 0;
         for (java.util.List<String> f : d.all().values()) files += f.size();
         assertEquals("each file once", files, names.size());
@@ -185,7 +187,26 @@ public class DesktopTest {
         for (int i = 0; i < 3; i++) { draw(v, 1080, 2400); wait(1); }
         save(draw(v, 1080, 2400), "gallery");
         android.widget.EditText find = field(v);
-        find.setText("mine");
+        // a suite and a folder in it fold, it stays so, and looking for a skin finds it all the same
+        int lines = list.getAdapter().getCount();
+        press((View) find(v, "Drizzle").getParent());
+        assertTrue(list.getAdapter().getCount() < lines - 5);
+        assertEquals("HistogramW11", list.getAdapter().getItem(1).toString());
+        draw(v, 1080, 2400);
+        list.setSelection(list.getAdapter().getCount() - 1);
+        draw(v, 1080, 2400);
+        int less = list.getAdapter().getCount();
+        press((View) find(v, "Deep / Er").getParent());
+        assertEquals(less - 1, list.getAdapter().getCount());
+        list.setSelection(0);
+        for (int i = 0; i < 2; i++) { draw(v, 1080, 2400); wait(1); }
+        save(draw(v, 1080, 2400), "gallery-folded");
+        android.widget.ListView next = Robolectric.buildActivity(GalleryActivity.class).setup().get().findViewById(android.R.id.list);
+        until(() -> next.getAdapter().getCount() > 0);
+        assertEquals("as it was left", less - 1, next.getAdapter().getCount());
+        find.setText("three");
+        assertEquals("the suite, the folder and a line", 3, list.getAdapter().getCount());
+        find.setText("two,");
         assertEquals("the suite and one line", 2, list.getAdapter().getCount());
         find.setText("nothing like it");
         assertEquals(0, list.getAdapter().getCount());
@@ -281,7 +302,7 @@ public class DesktopTest {
         android.widget.ListView own = g.get().findViewById(android.R.id.list);
         until(() -> own.getAdapter().getCount() > 0);
         for (int n = 0; n < 2; n++) { draw(in, 1080, 2400); wait(1); }
-        assertEquals("Loaded", own.getAdapter().getItem(0));
+        assertEquals("Loaded", own.getAdapter().getItem(0).toString());
         assertNotNull(find(in, "In the widget"));
         assertNotNull(find(in, "In this widget"));
         save(draw(in, 1080, 2400), "gallery-into");
@@ -1492,6 +1513,25 @@ public class DesktopTest {
         assertEquals(0, w.background.corners);
         w.background.read(kept);
         assertEquals(5000, w.background.corners);
+        w.background.corners = 0;
+        // see-through: only the background, not the skins, and never the wallpaper
+        w.background.clearness = 40;
+        b.eraseColor(0);
+        w.background.draw(new android.graphics.Canvas(b), w.width, w.height);
+        assertEquals(153, b.getPixel(r / 2, l / 2) >>> 24);
+        b.eraseColor(0);
+        w.draw(new android.graphics.Canvas(b));
+        save(b, "widget-clear");
+        kept = w.background.json().toString();
+        w.background.read(was);
+        assertEquals(0, w.background.clearness);
+        w.background.read(kept);
+        assertEquals(40, w.background.clearness);
+        String own = app.desktop().background.json().toString();
+        app.desktop().background.read(kept);
+        app.desktop().background.draw(new android.graphics.Canvas(b), w.width, w.height);
+        assertEquals(255, b.getPixel(r / 2, l / 2) >>> 24);
+        app.desktop().background.read(own);
         w.background.kind = "none";
         assertTrue(!w.background.round());
         w.background.read(was);

@@ -485,7 +485,7 @@ final class Ui {
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
         v.setGravity(Gravity.END);
-        l.addView(n, new LinearLayout.LayoutParams(dp(a, 84), -2));
+        l.addView(n, new LinearLayout.LayoutParams(dp(a, 96), -2));
         l.addView(b, new LinearLayout.LayoutParams(0, dp(a, 40), 1));
         l.addView(v, new LinearLayout.LayoutParams(dp(a, 48), -2));
         return l;

@@ -138,6 +138,7 @@ final class BackgroundPanel {
         about = null;
         if (b.kind.equals("none")) return;
         if (b.clear) {
+            slider("Transparency", 0, 100, 5, b.clearness, "%", v -> b.clearness = v);
             int most = Math.max(2, Math.min(desk.width, desk.height) / 2 & ~1), others = others();
             slider("Corners", 0, most, 2, Math.min(most, b.corners), " px", v -> b.corners = v);
             if (others > 0) buttons((b.corners == others ? ON : "") + "Like other widgets", (Runnable) () -> set(() -> b.corners = b.corners == others ? 0 : others));
