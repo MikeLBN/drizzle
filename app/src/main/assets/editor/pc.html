@@ -8,7 +8,7 @@
 <header><b>Drizzle</b><span id="state" role="status"></span>
 <button id="colors">Colors</button><button id="fresh">New file</button><button id="upload">Upload</button><button id="download" disabled>Download</button><input id="file" type="file" multiple hidden></header>
 <main>
-<nav id="tree" aria-label="Skins"></nav>
+<div class="side"><div class="bar"><button id="active" aria-pressed="false" title="Only the skins on the wallpaper or in a widget">Active</button></div><nav id="tree" aria-label="Skins"></nav><p id="idle" class="soft" hidden>No skin is active yet</p></div>
 <div id="panes"></div>
 <aside><div id="stage"><img id="picture" alt="The skin as it looks now" hidden><p id="none"></p></div><p id="size"></p><h2>Log</h2><ul id="log"></ul></aside>
 </main></div>

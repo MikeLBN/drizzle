@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest pc buttons ways actions stock gallery area tree notify. Empty for all'
+        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest pc buttons ways actions stock gallery area tree notify pcactive. Empty for all'
         default: ''
 
 permissions:
@@ -40,6 +40,7 @@ jobs:
           - { name: area, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: area.py, branch: screenshots-area }
           - { name: tree, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: tree.py, branch: screenshots-tree }
           - { name: notify, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: notify.py, branch: screenshots-notify }
+          - { name: pcactive, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: pcactive.py, branch: screenshots-pcactive }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 60

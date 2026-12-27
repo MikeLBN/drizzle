@@ -359,24 +359,7 @@ public final class GalleryActivity extends Activity {
     private boolean bad(One o) { Skin.Look l = desk.seen(o.id, o.file); return l != null && !l.missing.isEmpty(); }
     private static boolean in(Desktop d, One o) { Desktop.Placed p = d.find(o.id); return p != null && p.file.equalsIgnoreCase(o.file); }
 
-    /** Each place a skin is in. Widgets have no names, so one of several is told by what else is in it. */
-    private List<String> places(One o) {
-        List<String> l = new ArrayList<>();
-        if (in(main(), o)) l.add(wallpapers ? "On the wallpaper" : "On the screen");
-        List<Widget> all = widgets ? new ArrayList<>(main().widgets.all()) : new ArrayList<>();
-        int alone = 0;
-        for (Widget w : all) {
-            if (!in(w, o)) continue;
-            if (w == desk) { l.add("In this widget"); continue; }
-            if (all.size() == 1) { l.add("In a widget"); continue; }
-            List<String> with = new ArrayList<>();
-            for (Desktop.Placed p : w.placed) if (!p.id().equalsIgnoreCase(o.id)) with.add(p.config.substring(p.config.lastIndexOf('\\') + 1));
-            if (with.isEmpty()) alone++;
-            else l.add("In a widget with " + (with.size() < 4 ? String.join(", ", with) : String.join(", ", with.subList(0, 2)) + " and " + (with.size() - 2) + " more"));
-        }
-        if (alone > 0) l.add(alone == 1 ? "Alone in a widget" : "Alone in " + alone + " widgets");
-        return l;
-    }
+    private List<String> places(One o) { return main().places(o.id, o.file, into ? desk : null); }
 
     private String where(One o) {
         if (active) return String.join("\n", places(o));

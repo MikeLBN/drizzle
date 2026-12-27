@@ -33,9 +33,9 @@ async function begin() {
   $('login').hidden = true; $('app').hidden = false;
   schemes = o.schemes; scheme = o.scheme;
   if (!panes.length) new Pane();
-  panes.forEach(p => p.look()); tree(o.folders); blank();
+  panes.forEach(p => p.look()); tree(o.folders); use(o.active); blank(); picture();
 }
-async function again() { tree((await call('list')).folders); }
+async function again() { const o = await call('list'); tree(o.folders); use(o.active); }
 
 /** A question in the middle of the page. fill puts more into it; the answer is the pressed button's, or null. */
 function ask(title, fill, ...buttons) {
@@ -54,12 +54,47 @@ function ask(title, fill, ...buttons) {
 // ---- the files
 
 function tree(all) {
-  folders = all;
-  const nav = $('tree'), was = new Set([...nav.querySelectorAll('details[open]')].map(d => d.dataset.at));
+  folders = all; using = null;
+  const nav = $('tree'), was = left || opened();
   nav.textContent = '';
   folders.forEach((f, d) => { if (folders.length > 1) nav.append(make('h2', f.name)); branch(nav, f.files, d, '', was); });
   mark();
 }
+const opened = () => new Set([...$('tree').querySelectorAll('details[open]')].map(d => d.dataset.at));
+
+/** The skins in use, by file, and where each one is. using: what is marked now. left: what was open before only those showed, or null. */
+let using = null, left = null;
+function use(o) {
+  const key = JSON.stringify(o);
+  if (key === using) return;
+  using = key;
+  const at = new Map(Object.entries(o).map(([k, v]) => [low(k), v])), nav = $('tree');
+  for (const r of nav.querySelectorAll('.row')) {
+    const s = at.get(low(r.dataset.at)), b = r.firstChild;
+    r.classList.toggle('on', !!s);
+    if (s) { b.dataset.on = b.title = s; } else { delete b.dataset.on; b.title = ''; }
+  }
+  for (const d of nav.querySelectorAll('details')) {
+    const n = d.querySelectorAll('.on').length;
+    d.classList.toggle('has', n > 0); d.firstChild.title = n ? n + ' active' : '';
+    if (left && n) d.open = true;
+  }
+  only();
+}
+function only() {
+  const nav = $('tree'), on = !!left;
+  nav.classList.toggle('only', on); $('active').setAttribute('aria-pressed', on);
+  // the name of a skins folder goes with what is in it
+  for (const h of nav.querySelectorAll('h2')) { let any = false; for (let x = h.nextElementSibling; x && x.tagName !== 'H2'; x = x.nextElementSibling) any = any || x.classList.contains('has'); h.hidden = on && !any; }
+  $('idle').hidden = !on || !!nav.querySelector('.on');
+}
+$('active').onclick = () => {
+  const nav = $('tree');
+  if (left) { for (const d of nav.querySelectorAll('details')) d.open = left.has(d.dataset.at); left = null; }
+  else { left = opened(); for (const d of nav.querySelectorAll('.has')) d.open = true; }
+  only();
+};
+
 function branch(to, files, d, at, was) {
   const dirs = new Map(), here = [];
   for (const p of files) { const i = p.indexOf('/'); if (i < 0) here.push(p); else { const n = p.slice(0, i); if (!dirs.has(n)) dirs.set(n, []); dirs.get(n).push(p.slice(i + 1)); } }
@@ -414,10 +449,16 @@ let waiting = null, turn = 0;
 async function picture() {
   clearTimeout(waiting);
   const f = seen, my = ++turn;
-  if (!f) return;
+  if (!f) {
+    // nothing to draw yet, but what is in use may change on the phone
+    if (!document.hidden && !$('app').hidden) try { const o = await call('active'); if (my === turn) use(o.active); } catch (e) { problem(e); }
+    if (my === turn) waiting = setTimeout(picture, away ? 4000 : 2000);
+    return;
+  }
   if (!document.hidden) try {
     const o = await call('look?' + where(f));
     if (my !== turn) return;
+    use(o.active);
     if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; $('picture').style.width = o.w + 'px'; $('picture').hidden = false; $('none').hidden = true; $('size').textContent = last(f.p) + ', ' + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
     else { $('picture').hidden = true; $('none').hidden = false; $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
     includes = o.includes; panes.forEach(p => p.link());

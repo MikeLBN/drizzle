@@ -134,6 +134,15 @@ public class PcTest {
         String files = l.getJSONArray("folders").getJSONObject(0).getJSONArray("files").toString().replace("\\/", "/");
         assertTrue(files, files.contains("\"Drizzle/Clock/Clock.ini\""));
         assertEquals(2, l.getJSONArray("schemes").length());
+        // what is in use, only the file that is loaded, and a change on the phone
+        JSONObject in = l.getJSONObject("active");
+        assertEquals("On the wallpaper", in.getString("0/HistogramW11/Time/skin.ini"));
+        assertTrue(!in.has("0/HistogramW11/Time/24.ini") && !in.has("0/Drizzle/Clock/Clock.ini"));
+        assertTrue(files, files.contains("\"HistogramW11/Time/skin.ini\""));
+        Desktop.Placed clock = d.add("Drizzle\\Clock", "Clock.ini");
+        assertEquals("On the wallpaper", ask("active", null).json().getJSONObject("active").getString("0/Drizzle/Clock/Clock.ini"));
+        d.remove(clock);
+        assertTrue(!ask("look?d=0&p=Drizzle/Clock/Clock.ini", null).json().getJSONObject("active").has("0/Drizzle/Clock/Clock.ini"));
 
         File f = new File(app.getFilesDir(), "Skins/Drizzle/Clock/Clock.ini");
         String at = "d=0&p=Drizzle/Clock/Clock.ini";

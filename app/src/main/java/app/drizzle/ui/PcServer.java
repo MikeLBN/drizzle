@@ -242,6 +242,7 @@ final class PcServer {
             case "/list": return list();
             case "/file": { File f = file(q.get("d"), q.get("p"), true); return new JSONObject().put("text", Ini.decode(Ini.bytes(f)).text.replace("\r\n", "\n")).put("stamp", f.lastModified()); }
             case "/fonts": return fonts(files(q.get("d")), q.get("p"));
+            case "/active": return new JSONObject().put("active", onMain(this::active));
             case "/users": return new JSONObject().put("files", new JSONArray(users(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"))));
             case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"));
         } else switch (path) {
@@ -430,6 +431,18 @@ final class PcServer {
         return new JSONObject().put("letters", out);
     }
 
+    /** The files of the skins in use, as the list has them, and where each one is. */
+    private JSONObject active() throws JSONException {
+        JSONObject o = new JSONObject();
+        List<String> folders = new ArrayList<>();
+        for (Files f : desk.folders()) folders.add(f.id);
+        for (Desktop d : desk.everywhere()) for (Desktop.Placed p : d.placed) {
+            int in = folders.indexOf(Desktop.folder(p.id()));
+            if (in >= 0) o.put(in + "/" + p.config.replace('\\', '/') + "/" + p.file, String.join("\n", desk.places(p.id(), p.file, null)));
+        }
+        return o;
+    }
+
     private JSONObject list() throws IOException, JSONException {
         JSONArray folders = new JSONArray(), schemes = new JSONArray();
         for (Files f : desk.folders()) {
@@ -445,7 +458,8 @@ final class PcServer {
             for (int i = 0; i < s.color.length; i++) { color.put(hex(s.color[i])); bold.put(s.bold[i]); italic.put(s.italic[i]); }
             schemes.put(new JSONObject().put("back", hex(s.back)).put("color", color).put("bold", bold).put("italic", italic));
         }
-        return new JSONObject().put("folders", folders).put("schemes", schemes).put("scheme", now.equals("Default") ? 1 : 0);
+        JSONObject active = onMain(() -> { desk.widgets.start(); return active(); });
+        return new JSONObject().put("active", active).put("folders", folders).put("schemes", schemes).put("scheme", now.equals("Default") ? 1 : 0);
     }
     private static String hex(int c) { return String.format(Locale.ROOT, "#%06x", c & 0xFFFFFF); }
 
@@ -518,6 +532,7 @@ final class PcServer {
                 // as many updates as were due since the last look
                 if (shown.updateEvery > 0) for (long t = Math.min(20, Math.max(1, 1000 / shown.updateEvery)), i = 0; i < t && SystemClock.elapsedRealtime() - lastUpdate >= shown.updateEvery; i++) shown.update();
                 lastUpdate = SystemClock.elapsedRealtime();
+                o.put("active", active());
                 List<String> where = new ArrayList<>();
                 for (Desktop d : desk.everywhere()) for (Desktop.Placed k : d.placed) if (k.config.equalsIgnoreCase(config) && !k.waiting) { String n = d.isWidget() ? "a widget" : "the " + d.place(); if (!where.contains(n)) where.add(n); }
                 if (!where.isEmpty()) o.put("on", String.join(" and ", where));

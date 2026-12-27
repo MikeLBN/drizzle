@@ -15,6 +15,7 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 ## Editing
 
 - The files of all skins folders are on the left. **Ctrl+S** or **Save** writes the file to the phone and refreshes the skins there, on the wallpaper and in widgets too
+- A dot marks the folders with skins that are in use, and under each of their files it says where, like **On the wallpaper** or **In a widget with Battery**. **Active** above the list shows only these. What you load or unload on the phone shows here within seconds
 - The picture shows the skin as the phone draws it, once a second. The skin doesn't have to be on the screen for it
 - The picture runs a copy of the skin that can't change anything: taps, `!WriteKeyValue` and `!CommandMeasure` do nothing in it
 - The log shows what is wrong with this skin. A click on a line goes to its section

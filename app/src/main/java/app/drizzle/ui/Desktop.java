@@ -373,6 +373,26 @@ public class Desktop implements Host {
     static String config(String id) { int i = id.indexOf('|'); return i < 0 ? id : id.substring(0, i); }
     static String folder(String id) { int i = id.indexOf('|'); return i < 0 ? "" : id.substring(i + 1); }
     /** The name for people, with the folder only where it isn't the built-in one. */
+    /** Each place a skin is in. Widgets have no names, so one of several is told by what else is in it. here: the one whose page asks, or null. */
+    List<String> places(String id, String file, Desktop here) {
+        List<String> l = new ArrayList<>();
+        java.util.function.Predicate<Desktop> in = d -> { Placed p = d.find(id); return p != null && p.file.equalsIgnoreCase(file); };
+        if (in.test(root)) l.add(WallpaperActivity.wallpapers(c) ? "On the wallpaper" : "On the screen");
+        List<Widget> all = Widgets.can(c) ? new ArrayList<>(root.widgets.all()) : new ArrayList<>();
+        int alone = 0;
+        for (Widget w : all) {
+            if (!in.test(w)) continue;
+            if (w == here) { l.add("In this widget"); continue; }
+            if (all.size() == 1) { l.add("In a widget"); continue; }
+            List<String> with = new ArrayList<>();
+            for (Placed p : w.placed) if (!p.id().equalsIgnoreCase(id)) with.add(p.config.substring(p.config.lastIndexOf('\\') + 1));
+            if (with.isEmpty()) alone++;
+            else l.add("In a widget with " + (with.size() < 4 ? String.join(", ", with) : String.join(", ", with.subList(0, 2)) + " and " + (with.size() - 2) + " more"));
+        }
+        if (alone > 0) l.add(alone == 1 ? "Alone in a widget" : "Alone in " + alone + " widgets");
+        return l;
+    }
+
     static String shown(String id) { return folder(id).isEmpty() ? id : config(id) + " (" + new File(folder(id)).getName() + ")"; }
 
     public File ownSkins() { return new File(c.getFilesDir(), "Skins"); }
