@@ -280,6 +280,8 @@ if "manual" in sys.argv:
     ask = lambda: js("const a = document.querySelector('.ask'), r = a.getBoundingClientRect(); return a.hidden ? null : [Math.round(r.x), Math.round(r.y)]")
     card = lambda: js("const c = document.querySelector('.manual'); return c && [c.querySelector('header b').textContent, c.querySelector('.body').innerText.slice(0, 260), c.querySelector('footer a').href, c.querySelectorAll('.body a').length, [...c.querySelectorAll('*')].filter(e => e.getAttributeNames().some(n => /^on/.test(n))).length]")
     def rest(line, w):
+        js("const l = document.querySelector('.text').value.split('\\n'), t = document.querySelector('.text'), i = l.findIndex(x => x.startsWith(arguments[0])) * 20; if (i < t.scrollTop || i > t.scrollTop + t.clientHeight - 60) t.scrollTop = Math.max(0, i - 200)", line)
+        time.sleep(0.3)
         p = spot(line, w)
         act("pointer", {"type": "pointerMove", "x": p[0] - 3, "y": p[1]}, {"type": "pointerMove", "x": p[0], "y": p[1], "duration": 50})
         return p
@@ -321,6 +323,19 @@ if "manual" in sys.argv:
     click(".ask")
     time.sleep(3)
     print("   ", card())
+    # no way to the internet: a page it has, and one it hasn't
+    write(".manual", "\ue00c")
+    click(".all")
+    shell("settings put global http_proxy 127.0.0.1:9")
+    time.sleep(3)
+    for line, w in (("ContextAction", "!WriteKeyValue"), ("ContextAction", "#Twelve"), ("Measure=Uptime", "Uptime"), ("Name=", "Name")):
+        rest(line, w)
+        if ask():
+            click(".ask")
+            time.sleep(4)
+        print("no internet:", w, card())
+        if card(): write(".manual", "\ue00c")
+    shell("settings put global http_proxy :0")
     print(shell("logcat -d -b crash"), shell(f"ls /data/data/{APP}/cache/manual"))
     ff(at, method="DELETE")
     sys.exit()
