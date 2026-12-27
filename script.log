@@ -1,0 +1,14 @@
+Performing Streamed Install
+Success
+
+picture tree
+tree: ['Skins', 'Install', 'Find a skin', 'Active', 'Drizzle', '15', 'HistogramW11', '21', 'NET', '2', 'Time', '3', '12', '24', 'skin', 'On the wallpaper', 'UpTime', '3']
+picture tree-widget
+in the widget: ['Skins', 'In the widget', 'Install', 'Find a skin', 'Active', 'Loaded', '1', 'Battery', 'In this widget', 'Drizzle', '15', 'Alarm', 'Apps', 'Battery', 'In this widget', 'Clock']
+picture tree-widget-active
+active: ['Skins', 'In the widget', 'Install', 'Find a skin', 'Active', 'Drizzle', '2', 'Battery', 'In this widget', 'Clock', 'Alone in a widget', 'HistogramW11', '9', 'NET', '1', 'WiFi', 'On the wallpaper', 'Time', '1', 'skin']
+picture tree-wallpaper
+on the wallpaper's page: ['Skins', 'On the wallpaper', 'Install', 'Find a skin', 'Active', 'Loaded', '9', 'Drizzle', '15', 'Alarm', 'Apps', 'Battery', 'Clock', 'Compass', 'Controls']
+picture tree-active
+active: ['Skins', 'Install', 'Find a skin', 'Active', 'Drizzle', '3', 'Alarm', 'In a widget with Battery', 'Battery', 'In a widget with Alarm', 'Clock', 'Alone in a widget', 'HistogramW11', '9', 'NET', '1', 'WiFi', 'On the wallpaper']
+crashes:
