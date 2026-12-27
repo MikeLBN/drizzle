@@ -331,7 +331,7 @@ public class PcTest {
     /** Refresh starts the preview's own skin over: a counter in it begins again. */
     @Test public void refreshed() throws Exception {
         enter();
-        file("Mine/Count/Count.ini", "[Rainmeter]\nUpdate=100\n[N]\nMeasure=Calc\nFormula=N+1\n[M]\nMeter=Image\nSolidColor=255,0,0\nW=([N]+5)\nH=10\nDynamicVariables=1\n");
+        file("Mine/Count/Count.ini", "[Rainmeter]\nUpdate=100\nDynamicWindowSize=1\n[N]\nMeasure=Calc\nFormula=N+1\n[M]\nMeter=Image\nSolidColor=255,0,0\nW=([N]+5)\nH=10\nDynamicVariables=1\n");
         String w = "d=0&p=Mine/Count/Count.ini";
         int first = ask("look?" + w, null).json().getInt("w"), later = first;
         for (int i = 0; i < 6; i++) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1)); later = ask("look?" + w, null).json().getInt("w"); }
