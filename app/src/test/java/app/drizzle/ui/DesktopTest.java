@@ -1868,6 +1868,8 @@ public class DesktopTest {
         t.setSourceBounds(new android.graphics.Rect(left, top, left + c[2] - x, top + c[3] - y));
         if (part == -1) sized(id, c[2] / 3, c[3] / 3);
         w.fit();
+        // while its page is open a tap doesn't change its size
+        if (part == -1) app.desktop().widgets.real(id, c[2], c[3]);
         new WidgetProvider().onReceive(app, t);
     }
 
