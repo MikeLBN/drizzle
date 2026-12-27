@@ -1,0 +1,37 @@
+picture editor-colors
+picture pc-off
+picture pc-on
+['Edit on a PC', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '462 521', 'No PC is there now.', 'Turn off']
+wrong code: That isn't the code. 4 tries left
+picture pc-login
+picture pc-list
+open: fits True
+title: Drizzle - Clock.ini
+two folded by their arrows: fits ['[Rainmeter]', 'Update=1000', 'AccurateText=1', 'ContextTitle=12 or 24 hours', 'ContextAction=[!WriteKeyValue Variables Twelve (1-#Twelve#)][!Refresh]', '', '[Metadata]', '[Variables]', '[MeasureNow]', 'Measure=Time', '[MeasureClock]', 'Measure=Time']
+picture pc-folds
+all folded: fits ['[Rainmeter]', '[Metadata]', '[Variables]', '[MeasureNow]', '[MeasureClock]', '[MeasureHalf]', '[MeasureDay]', '[MeasureDate]', '[MeasureUp]', '[Back]', '[Face]', '[Seconds]', '[Hours]', '[Minutes]', '[Hub]', '[Digits]', '[Half]', '[Day]', '[Date]'] Unfold all
+picture pc-folds-all
+a line after a folded header: fits True False
+taken back: fits True
+all copied and put in its place: fits True True
+all cut: '' False
+and back: True True
+Backspace after a fold: fits 22 129 True
+taken back: True fits
+Ctrl+Backspace there, and back: True fits
+a header changed while folded, on the phone: True fits True
+and as it was: True
+opened again it is still folded: fits 19 19
+the browser's search: [True, True, 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0']
+found, so it opened: True fits [0, 0]
+folded with a mistake in it: fits ["Notice The font Segoe UI isn't here, using Selawik", 'Error [MeasureBroken] Calc: Extra operation: (1+']
+the log goes to: [MeasureBroken] True fits
+caret at: [Day]
+a font at a folded header: ['FontFace=Dancing Script'] fits
+taken back: False
+Ctrl+Shift+[: fits 1
+two files: Drizzle - Look.inc
+back in the first: Drizzle - Clock.ini
+picture pc-colors-dark
+picture pc-colors-light
+
