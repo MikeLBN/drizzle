@@ -533,7 +533,7 @@ async function listing() {
     const b = make('button', n); b.onclick = () => browse(at.d, names.slice(0, i).join('/')); path.append(b);
   });
   items.textContent = '';
-  const row = (n, kind, word) => { const r = make(kind ? 'button' : 'div', '', 'row ' + kind), i = make('span', word, 'pic'), w = make('span', n, 'what'); r.title = n; r.append(i, w); items.append(r); return r; };
+  const row = (n, kind, word) => { const r = make(kind ? 'button' : 'div', '', 'row' + (kind && ' is-' + kind)), i = make('span', word, 'pic'), w = make('span', n, 'what'); r.title = n; r.append(i, w); items.append(r); return r; };
   for (const n of o.dirs) row(n, 'dir', '').onclick = () => browse(at.d, (at.p ? at.p + '/' : '') + n);
   for (const x of o.files) {
     const f = { d: at.d, p: (at.p ? at.p + '/' : '') + x.name }, r = row(x.name, x.kind, x.name.includes('.') ? x.name.slice(x.name.lastIndexOf('.') + 1, x.name.length).slice(0, 4).toUpperCase() : '');
