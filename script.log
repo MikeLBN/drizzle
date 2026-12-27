@@ -1,0 +1,21 @@
+Performing Streamed Install
+Success
+
+start page: ['Drizzle', 'PC editor', 'Update to 1.0.161', 'You have 1.0.65']
+picture home-off
+one tap: ['Back', 'PC editor', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '291 492', 'No PC is there now.', 'Turn off']
+picture pc-on
+back: ['Drizzle', 'PC editor', 'Update to 1.0.161', 'You have 1.0.65']
+picture home-on
+again: ['Back', 'PC editor', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '291 492', 'No PC is there now.', 'Turn off']
+off: ['Back', 'PC editor', 'Turn it on, and a browser on a PC in the same network can open, edit and save your skins, with a picture of the skin and its log next to the text.', "Only with the code that shows here. It isn't encrypted, so use it in a network you trust, like the one at home.", 'Turn on']
+back: ['Drizzle', 'PC editor', 'Update to 1.0.161', 'You have 1.0.65']
+no network: ['Back', 'PC editor', 'Connect to Wi-Fi first.', 'Turn it on, and a browser on a PC in the same network can open, edit and save your skins, with a picture of the skin and its log next to the text.', "Only with the code that shows here. It isn't encrypted, so use it in a network you trust, like the one at home.", 'Turn on']
+picture pc-no-network
+back: ['Drizzle', 'PC editor', 'Update to 1.0.161', 'You have 1.0.65'] 0
+
+editor: ['Back', 'main.inc', 'Colors', 'Font', 'Save', 'mode:config;\n[Rainmeter]\nBackgroundMode=2\nSolidColor=0,0,0,1\nAccurateText=1\nMiddleMouseUpAction=!Refresh\nContextTitle="Edit Main Config"\nContextAction=[#@#main.inc]\nGroup=HW11\n\n[Variables]\nWidth=482\nHeight=66\nHistogramOpacity=35\n;Bar Height\nBarH=3\n;Bar Height when expanded on interactive skins\nBarHE=6\nU=[!UpdateMeasure *][!UpdateMeter *][!Redraw]\n;Other Variables independently set in each skin\nFontSize=15\n\n;Styles\n[Style]\nAntiAlias=1\n;InlineSetting=Face | Inter\n;InlineSetting=Face | SF PRO\nInlineSetting=Face | BlinkMacSystemFont\n;InlineSetting=Face | Red Hat Display\n;InlineSetting=Face | Encode Sans\nInlineSetting2=Size | #FontSize#\nInlineSetting3=Color | 255,255,255\n;InlineSetting4=Weight | 300\n;InlineSetting4=CharacterSpacing | -0.2\n;InlineSetting4=Stretch | 2\nInlineSetting4=None\nInlineSetting5=Size | (#FontSize#*0.7)\nInlinePattern5=(?:GB|%|mHz|KB/s|MB/s|GB|free|(R )|(W )|↓|↑|used|of|days)\nInlineSetting6=CharacterSpacing | -0.25\nGroup=Primary\n\n[Label]\nMeter=String\nMeterStyle=Style\n\n[Value]\nMeter=String\nMeterStyle=Style\nStringAlign=Right\nMeasureName=m1\nX=(#Width#)']
+picture editor
+picture editor-down
+picture editor-schemes
+
