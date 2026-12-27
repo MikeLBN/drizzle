@@ -143,13 +143,39 @@ function blank() {
   $('none').textContent = seen ? 'One moment' : active && active.file ? 'No skin uses this file' : 'Pick a skin on the left, or drop skins here: .rmskin, .zip, files or folders';
 }
 
+/** What is folded, by file, as long as the page is open. */
+const shut = new Map(), findable = 'onbeforematch' in document.body;
 class Pane {
   constructor() {
     const x = $('pane').content.cloneNode(true).firstElementChild, q = n => x.querySelector('.' + n);
-    this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null;
-    for (const n of ['name', 'font', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text']) this[n + (n === 'save' || n === 'close' || n === 'font' ? 'Button' : '')] = q(n);
+    this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null; this.code = new Folds(''); this.was = null;
+    for (const n of ['name', 'all', 'font', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text']) this[n + (/save|close|font|all/.test(n) ? 'Button' : '')] = q(n);
     this.text.addEventListener('scroll', () => this.move());
-    this.text.addEventListener('input', () => { this.show(); this.sync(); });
+    this.text.addEventListener('beforeinput', e => {
+      if (/^history/.test(e.inputType)) { e.preventDefault(); this.step(e.inputType === 'historyUndo'); return; }
+      this.was = [this.text.selectionStart, this.text.selectionEnd];
+    });
+    this.text.addEventListener('input', e => {
+      const [s, end] = this.was || [null, null], to = this.code.typed(this.text.value, s, end, e.inputType);
+      this.was = null;
+      // while letters are being composed the box is left alone
+      this.show(to, to, e.isComposing); this.sync();
+    });
+    this.text.addEventListener('compositionend', () => { if (this.text.value !== this.code.view()) this.show(...this.selection()); });
+    this.text.addEventListener('keydown', e => this.key(e));
+    for (const n of ['copy', 'cut']) this.text.addEventListener(n, e => {
+      const t = this.text, [x, y] = this.code.range(t.selectionStart, t.selectionEnd);
+      if (y - x === t.selectionEnd - t.selectionStart) return;
+      // with the lines that are folded in it
+      e.preventDefault(); e.clipboardData.setData('text/plain', this.code.full.slice(x, y));
+      if (n === 'cut') this.put(x, y, '');
+    });
+    this.text.addEventListener('dragstart', e => { const t = this.text, [x, y] = this.code.range(t.selectionStart, t.selectionEnd); if (y - x !== t.selectionEnd - t.selectionStart) e.preventDefault(); });
+    this.lines.onclick = e => { const i = [...this.lines.children].indexOf(e.target), s = this.code.sections().find(k => k.line === i); if (s) this.fold(() => this.code.toggle(s)); };
+    this.allButton.onclick = () => this.fold(() => { const c = this.code; if (c.folded().length) c.set(true, c.sections()); else c.set(false, c.sections()); }, true);
+    // the browser's search found something in a folded section
+    this.paint.addEventListener('beforematch', e => { const i = [...this.paint.children].indexOf(e.target.closest('.paint>div')); if (i >= 0) this.fold(() => { const at = this.start(i); this.code.reveal(at, at + 1); }); });
+    const box = this.paint.parentElement; box.addEventListener('scroll', () => { const y = box.scrollTop, x = box.scrollLeft; if (y || x) { box.scrollTop = box.scrollLeft = 0; this.text.scrollTop += y; this.text.scrollLeft += x; } });
     this.text.addEventListener('focus', () => this.enter());
     this.fontButton.onclick = () => this.font(); this.saveButton.onclick = () => this.save(); this.closeButton.onclick = () => this.close();
     $('panes').append(x); panes.push(this); if (!active) active = this;
@@ -160,19 +186,20 @@ class Pane {
     if (this.file && skin(this.file.p) && !same(this.file, seen) && !included(this.file)) see(this.file);
   }
   open(f, o) {
-    this.file = { d: f.d, p: f.p, stamp: o.stamp }; this.saved = o.text; this.users = null;
+    this.file = { d: f.d, p: f.p, stamp: o.stamp }; this.saved = o.text.replace(/\r\n?/g, '\n'); this.users = null;
     const t = this.text;
-    t.value = o.text; t.disabled = false; t.scrollTop = t.scrollLeft = 0; t.setSelectionRange(0, 0);
+    this.code = new Folds(this.saved); this.code.fold(shut.get(this.key0()) || []);
+    t.value = this.code.view(); t.disabled = false; t.scrollTop = t.scrollLeft = 0; t.setSelectionRange(0, 0);
     this.name.textContent = ''; this.name.title = f.p; this.name.append(make('b', last(f.p)), make('span', f.p.slice(0, f.p.lastIndexOf('/')))); this.rows = []; this.paint.textContent = ''; this.show(); this.link(); this.sync(); active = this; sides();
   }
   close() {
     if (this.changed() && !confirm('Close ' + this.file.p + ' without saving?')) return;
     if (panes.length > 1) { this.box.remove(); panes = panes.filter(p => p !== this); active = panes[0]; }
-    else { this.file = null; this.saved = this.text.value = ''; this.text.disabled = true; this.name.textContent = ''; this.rows = []; this.paint.textContent = this.lines.textContent = ''; this.users = null; this.link(); }
+    else { this.file = null; this.saved = this.text.value = ''; this.code = new Folds(''); this.text.disabled = true; this.name.textContent = ''; this.rows = []; this.paint.textContent = this.lines.textContent = ''; this.allButton.disabled = true; this.users = null; this.link(); }
     active.sync(); sides(); mark();
     if (active.file && skin(active.file.p)) see(active.file); else if (!active.file) see(null);
   }
-  changed() { return !!this.file && this.text.value !== this.saved; }
+  changed() { return !!this.file && this.code.full !== this.saved; }
   sync() {
     const c = this.changed();
     this.fontButton.disabled = !this.file; this.saveButton.disabled = !c; this.box.classList.toggle('changed', c);
@@ -191,7 +218,7 @@ class Pane {
   async save(force) {
     if (!this.file || this.busy || !this.changed() && !force) return;
     this.busy = true;
-    const now = this.text.value, f = this.file;
+    const now = this.code.full, f = this.file;
     try { f.stamp = (await call('save', { d: f.d, p: f.p, text: now, stamp: f.stamp, force: !!force })).stamp; if (this.file === f) this.saved = now; state('Saved ' + last(f.p) + ' at ' + new Date().toLocaleTimeString()); }
     catch (e) {
       this.busy = false;
@@ -202,7 +229,7 @@ class Pane {
 
   /** Puts a font's name where the caret is: in place of the one in this line, or as a new line below. */
   async font() {
-    const t = this.text, s = t.value, caret = t.selectionStart, from = s.lastIndexOf('\n', caret - 1) + 1;
+    const s = this.code.full, caret = this.selection()[0], from = s.lastIndexOf('\n', caret - 1) + 1;
     let to = s.indexOf('\n', caret); if (to < 0) to = s.length;
     const line = s.slice(from, to), m = /^(\s*(?:FontFace\d*\s*=|InlineSetting\d*\s*=\s*Face\s*\|)\s*)(.*?)\s*$/i.exec(line) || /^(\s*(?!Font(?:Size|Color|Weight|Effect)|LocalFont)[^=;[\]]*(?:font|face)[^=;]*=\s*)((?!\d)[^[(]*?)\s*$/i.exec(line);
     let a = to, b = to, now = '', put = (from === to ? '' : '\n') + 'FontFace=';
@@ -213,15 +240,49 @@ class Pane {
       if (w) { now = w[1]; b = w.index + w[0].trimEnd().length; a = b - now.length; }
     }
     const name = await chooseFont(this.file, now);
-    if (!name || t.value !== s) return;
-    t.focus(); t.setSelectionRange(a, b);
-    // this way Ctrl+Z takes it back
-    if (!document.execCommand('insertText', false, put + name)) { t.setRangeText(put + name, a, b, 'end'); t.dispatchEvent(new Event('input')); }
+    if (!name || this.code.full !== s) return;
+    this.text.focus(); this.put(a, b, put + name);
+  }
+
+  // folding: the box holds what shows, this.code the whole file
+  key0() { return low(this.file.d + '/' + this.file.p); }
+  selection() { const t = this.text; return [this.code.toFull(t.selectionStart), this.code.toFull(t.selectionEnd)]; }
+  put(x, y, s) { const to = this.code.edit(x, y, s, this.selection()); this.show(to, to); this.sync(); this.near(to); }
+  step(back) { const w = back ? this.code.undo() : this.code.redo(); if (w) { this.show(...w); this.sync(); this.near(w[1]); } }
+  /** All of them at once keeps the line at the top there, or its section's header. */
+  fold(change, all) {
+    const w = this.selection(), t = this.text, top = this.code.toFull(this.starts(this.code.view())[Math.floor(t.scrollTop / 20)] || 0);
+    change(); this.show(...w);
+    if (all) t.scrollTop = this.row(top) * 20;
+  }
+  starts(s) { const l = [0]; for (let i = s.indexOf('\n'); i >= 0; i = s.indexOf('\n', i + 1)) l.push(i + 1); return l; }
+  start(i) { return this.starts(this.code.full)[i]; }
+  row(at) { return this.code.view().slice(0, this.code.toView(at)).split('\n').length - 1; }
+  /** Scrolls only as far as it has to. */
+  near(at) { const t = this.text, y = this.row(at) * 20; if (y < t.scrollTop) t.scrollTop = Math.max(0, y - 80); else if (y + 40 > t.scrollTop + t.clientHeight) t.scrollTop = y + 120 - t.clientHeight; }
+  key(e) {
+    const t = this.text, k = e.key.toLowerCase(), c = this.code, x = this.selection()[0];
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y' && !e.shiftKey)) { e.preventDefault(); this.step(k === 'z' && !e.shiftKey); }
+    else if (e.ctrlKey && e.shiftKey && !e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
+      const s = c.sections().filter(s => s.from <= x && x <= s.stop).pop();
+      e.preventDefault(); if (s) this.fold(() => c.set(e.code === 'BracketRight', [s]));
+    }
+    // a whole word at the edge of a fold may be in it, so it opens first
+    else if ((k === 'backspace' || k === 'delete') && (e.ctrlKey || e.altKey || e.metaKey) && t.selectionStart === t.selectionEnd) {
+      const v = c.view(), at = t.selectionStart, from = v.lastIndexOf('\n', at - 1), end = v.indexOf('\n', at), l = c.folded().filter(s => [from, end < 0 ? v.length : end].includes(c.toView(s.end)));
+      if (l.length) this.fold(() => c.set(true, l));
+    }
   }
 
   // the text and its colors: the phone colors each line, and equal lines only once
-  show() {
-    const rows = this.rows, paint = this.paint, lines = this.text.value.split('\n');
+  show(s, e, composing) {
+    const t = this.text, v = this.code.view();
+    if (!composing && t.value !== v) {
+      const x = t.scrollLeft, y = t.scrollTop;
+      t.value = v; t.scrollTop = y; t.scrollLeft = x;
+    }
+    if (!composing && s !== undefined && s !== null) { const a = this.code.toView(s), b = this.code.toView(e); if (t.selectionStart !== a || t.selectionEnd !== b) t.setSelectionRange(a, b); }
+    const rows = this.rows, paint = this.paint, lines = this.code.full.split('\n');
     let a = 0, b = 0;
     while (a < lines.length && a < rows.length && lines[a] === rows[a]) a++;
     while (b < lines.length - a && b < rows.length - a && lines[lines.length - 1 - b] === rows[rows.length - 1 - b]) b++;
@@ -229,8 +290,23 @@ class Pane {
     const f = document.createDocumentFragment();
     for (let i = a; i < lines.length - b; i++) { const d = document.createElement('div'); fill(d, lines[i]); f.append(d); }
     paint.insertBefore(f, paint.children[a] || null);
-    if (lines.length !== rows.length) { let n = ''; for (let i = 1; i <= lines.length; i++) n += i + '\n'; this.lines.textContent = n; }
-    this.rows = lines; this.move(); this.color();
+    const side = this.lines;
+    while (side.children.length > lines.length) side.lastChild.remove();
+    if (side.children.length < lines.length) { const g = document.createDocumentFragment(); for (let i = side.children.length; i < lines.length; i++) g.append(make('div', String(i + 1))); side.append(g); }
+    this.rows = lines; this.marks(); this.move(); this.color();
+  }
+  /** Which lines are folded, and the arrows at the headers. */
+  marks() {
+    const l = this.code.sections(), closed = new Set(this.code.folded()), kind = [];
+    for (const s of l) { kind[s.line] = closed.has(s) ? s.lines + (s.lines === 1 ? ' line' : ' lines') : 'open'; if (closed.has(s)) for (let i = 1; i <= s.lines; i++) kind[s.line + i] = 'hide'; }
+    const row = this.paint.firstElementChild, side = this.lines.firstElementChild;
+    for (let i = 0, d = row, g = side; d && g; i++, d = d.nextElementSibling, g = g.nextElementSibling) {
+      const k = kind[i] || '', shut = /line/.test(k);
+      if (d.kind !== k) { d.kind = k; if (k === 'hide') d.setAttribute('hidden', findable ? 'until-found' : ''); else d.removeAttribute('hidden'); d.className = shut ? 'shut' : ''; if (shut) d.dataset.n = k; }
+      if (g.kind !== k) { g.kind = k; g.className = k === 'hide' ? 'hide' : shut ? 'can shut' : k ? 'can' : ''; g.title = shut ? 'Unfold' : k === 'open' ? 'Fold' : ''; }
+    }
+    this.allButton.disabled = !l.length; this.allButton.textContent = closed.size ? 'Unfold all' : 'Fold all';
+    if (this.file) shut.set(this.key0(), this.code.names());
   }
   color() {
     clearTimeout(this.asking);
@@ -246,13 +322,14 @@ class Pane {
   look() {
     const c = schemes[scheme];
     if (!c) return;
-    this.edit.style.background = this.lines.style.background = c.back; this.text.style.caretColor = c.color[0];
+    this.edit.style.background = c.back; this.text.style.caretColor = c.color[0];
     this.rows.forEach((l, i) => fill(this.paint.children[i], l));
   }
   move() { this.paint.style.transform = 'translate(' + -this.text.scrollLeft + 'px,' + -this.text.scrollTop + 'px)'; this.lines.scrollTop = this.text.scrollTop; }
   go(i) {
-    let at = 0; for (let k = 0; k < i; k++) at += this.rows[k].length + 1;
-    this.text.focus(); this.text.setSelectionRange(at, at + this.rows[i].length); this.text.scrollTop = Math.max(0, i * 20 - 80);
+    const at = this.start(i), end = at + this.rows[i].length;
+    this.code.reveal(at, end + 1); this.show(at, end);
+    this.text.focus(); this.text.scrollTop = Math.max(0, this.row(at) * 20 - 80);
   }
 }
 function sides() { $('panes').classList.toggle('two', panes.length > 1); for (const p of panes) { p.box.classList.toggle('active', p === active); p.closeButton.hidden = !p.file && panes.length < 2; } }

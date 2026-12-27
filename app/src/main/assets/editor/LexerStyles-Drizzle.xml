@@ -1,0 +1,22 @@
+<LexerStyles>
+    <LexerType name="Rainmeter" desc="The colors of the app and of its page for the PC" ext="" excluded="no">
+        <WordsStyle name="DEFAULT" styleID="0" fgColor="E9EDF3" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="COMMENT" styleID="1" fgColor="8793A3" bgColor="0D1015" fontName="" fontStyle="2" fontSize="" />
+        <WordsStyle name="SECTION" styleID="2" fgColor="A1C6EA" bgColor="0D1015" fontName="" fontStyle="1" fontSize="" />
+        <WordsStyle name="OPTION" styleID="3" fgColor="C3CAD5" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="EQUALS" styleID="4" fgColor="7F8A99" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="INVALID VALUE" styleID="5" fgColor="F08A7E" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="VALUE" styleID="6" fgColor="A9D6A5" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="BANG" styleID="7" fgColor="C9B2F0" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="VARIABLE" styleID="8" fgColor="7FD6C8" bgColor="0D1015" fontName="" fontStyle="1" fontSize="" />
+        <WordsStyle name="USER VARIABLE" styleID="9" fgColor="7FD6C8" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="DIGITS" styleID="10" fgColor="F2C865" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="DEPRECATED OPTION" styleID="11" fgColor="C3CAD5" bgColor="0D1015" fontName="" fontStyle="2" fontSize="" />
+        <WordsStyle name="DEPRECATED VALUE" styleID="12" fgColor="A9D6A5" bgColor="0D1015" fontName="" fontStyle="2" fontSize="" />
+        <WordsStyle name="DEPRECATED BANG" styleID="13" fgColor="C9B2F0" bgColor="0D1015" fontName="" fontStyle="2" fontSize="" />
+        <WordsStyle name="CHAR VARIABLE" styleID="14" fgColor="6FC3E8" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="PIPE" styleID="15" fgColor="6FC3E8" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="MEASURE VARIABLE" styleID="16" fgColor="6FC3E8" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+        <WordsStyle name="MOUSE VARIABLE" styleID="17" fgColor="6FC3E8" bgColor="0D1015" fontName="" fontStyle="0" fontSize="" />
+    </LexerType>
+</LexerStyles>

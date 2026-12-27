@@ -169,7 +169,7 @@ final class PcServer {
             Map<String, String> q = query(cut < 0 ? "" : first[1].substring(cut + 1));
             boolean post = first[0].equals("POST");
             if (!post && !first[0].equals("GET")) throw new Refused(405, "Only GET and POST");
-            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/pc.css"))) {
+            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/fold.js") || path.equals("/pc.css"))) {
                 body = assetBytes(path.equals("/") ? "pc.html" : path.substring(1));
                 type = path.equals("/") ? "text/html; charset=utf-8" : path.endsWith("js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
             } else {
@@ -502,15 +502,14 @@ final class PcServer {
             if (top != null) walk(top, f.only == null ? "" : top.getName() + "/", l, 0);
             folders.put(new JSONObject().put("name", f.id.isEmpty() ? "Drizzle's own folder" : f.id).put("files", new JSONArray(l)));
         }
-        String now = desk.prefs.getString("scheme", "Zenburn");
-        for (String n : new String[]{"Zenburn", "Default"}) {
+        for (String n : EditActivity.SCHEMES) {
             Lexer.Scheme s = new Lexer.Scheme(asset("LexerStyles-" + n + ".xml"));
             JSONArray color = new JSONArray(), bold = new JSONArray(), italic = new JSONArray();
             for (int i = 0; i < s.color.length; i++) { color.put(hex(s.color[i])); bold.put(s.bold[i]); italic.put(s.italic[i]); }
             schemes.put(new JSONObject().put("back", hex(s.back)).put("color", color).put("bold", bold).put("italic", italic));
         }
         JSONObject active = onMain(() -> { desk.widgets.start(); return active(); });
-        return new JSONObject().put("active", active).put("folders", folders).put("schemes", schemes).put("scheme", now.equals("Default") ? 1 : 0);
+        return new JSONObject().put("active", active).put("folders", folders).put("schemes", schemes).put("scheme", EditActivity.scheme(desk));
     }
     private static String hex(int c) { return String.format(Locale.ROOT, "#%06x", c & 0xFFFFFF); }
 

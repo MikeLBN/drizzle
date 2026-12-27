@@ -47,5 +47,12 @@ public class LexerTest {
         assertTrue(s.bold[Lexer.SECTION] && s.italic[Lexer.COMMENT]);
         assertEquals(0xFFFFFFFF, d.back);
         for (int i = 0; i < 18; i++) assertTrue("style " + i, s.color[i] != 0 && d.color[i] != 0);
+        Lexer.Scheme own = new Lexer.Scheme(text("LexerStyles-Drizzle.xml"));
+        for (int i = 0; i < 18; i++) assertTrue("readable, style " + i, (light(own.color[i]) + .05) / (light(own.back) + .05) >= 5);
+    }
+    private static double light(int c) {
+        double l = 0, by[] = {.2126, .7152, .0722};
+        for (int i = 0; i < 3; i++) { double x = (c >> 16 - 8 * i & 255) / 255.0; l += by[i] * (x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); }
+        return l;
     }
 }

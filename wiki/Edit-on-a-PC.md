@@ -24,7 +24,9 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 - **New file** makes a file, and the folders on the way to it. A new `.ini` starts as a small skin that works
 - **Font** shows every font the skin can use, each in its own letters as the phone draws them, those of the suite first. The headings fold, and the phone's own fonts start folded. A click puts the name into the line with the caret, like `FontFace=`, or into a new line below. If the line says `FontFace=#Font#`, the variable gets it. **Ctrl+Z** takes it back
 - Files keep their encoding. If a file was changed on the phone meanwhile, Drizzle asks before it saves over it
-- **Colors** switches between RainLexer's dark and light colors
+- The arrow next to a line number folds that section, a click on it again unfolds it. **Fold all** and **Unfold all** do it for the whole file, **Ctrl+Shift+[** and **Ctrl+Shift+]** for the section you are in. The header says how many lines are folded
+- What is folded stays part of the file: it is saved, and copied or cut with a selection that goes over it. A click in the log unfolds the section it goes to. So does the search of a browser that can look into hidden text, like Firefox from version 139
+- **Colors** switches between the page's own colors and RainLexer's dark and light ones
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-fonts.webp" width="800" alt="The fonts to choose from, over the text of a skin">
 

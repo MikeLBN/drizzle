@@ -166,7 +166,9 @@ public class PcTest {
         JSONObject l = ask("list", null).json();
         String files = l.getJSONArray("folders").getJSONObject(0).getJSONArray("files").toString().replace("\\/", "/");
         assertTrue(files, files.contains("\"Drizzle/Clock/Clock.ini\""));
-        assertEquals(2, l.getJSONArray("schemes").length());
+        assertEquals(3, l.getJSONArray("schemes").length());
+        assertEquals("the page's own colors, unless others were chosen", 0, l.getInt("scheme"));
+        assertTrue(ask("fold.js", null).head.contains("text/javascript"));
         // what is in use, only the file that is loaded, and a change on the phone
         JSONObject in = l.getJSONObject("active");
         assertEquals("On the wallpaper", in.getString("0/HistogramW11/Time/skin.ini"));

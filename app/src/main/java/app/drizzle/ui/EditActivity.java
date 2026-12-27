@@ -16,9 +16,9 @@ import app.drizzle.App;
 import app.drizzle.engine.Ini;
 import app.drizzle.engine.Lexer;
 
-/** An editor for skin files, colored by RainLexer's rules and schemes. The file keeps its encoding and line ends. */
+/** An editor for skin files, colored by RainLexer's rules, in Drizzle's colors or RainLexer's. The file keeps its encoding and line ends. */
 public final class EditActivity extends Activity {
-    private static final String[] SCHEMES = {"Zenburn", "Default"};
+    static final String[] SCHEMES = {"Drizzle", "Zenburn", "Default"}, SHOWN = {"Drizzle", "RainLexer, dark", "RainLexer, light"};
     private CodeView text;
     private String before = "";
     private File file;
@@ -40,7 +40,7 @@ public final class EditActivity extends Activity {
         } catch (IOException e) { Ui.say(this, "Can't open " + file.getName()); finish(); return; }
 
         all = Ui.column(this);
-        LinearLayout bar = Ui.bar(this, file.getName(), "", true, Ui.button(this, "Colors", () -> Ui.choose(this, "RainLexer colors", List.of(SCHEMES), now(), i -> { desk.prefs.edit().putString("scheme", SCHEMES[i]).apply(); paint(); })), Ui.button(this, "Font", this::font), Ui.primary(this, "Save", this::save));
+        LinearLayout bar = Ui.bar(this, file.getName(), "", true, Ui.button(this, "Colors", () -> Ui.choose(this, "Colors", List.of(SHOWN), scheme(desk), i -> { desk.prefs.edit().putString("scheme", SCHEMES[i]).apply(); paint(); })), Ui.button(this, "Font", this::font), Ui.primary(this, "Save", this::save));
         bar.setBackgroundColor(Ui.BACK);
         text = new CodeView(this, lexer);
         text.setText(before = doc.text.replace("\r\n", "\n"));
@@ -59,11 +59,12 @@ public final class EditActivity extends Activity {
 
     private String asset(String n) throws IOException { try (InputStream in = getAssets().open("editor/" + n)) { return new String(Ini.bytes(in), StandardCharsets.UTF_8); } }
 
-    private int now() { return Math.max(0, List.of(SCHEMES).indexOf(desk.prefs.getString("scheme", SCHEMES[0]))); }
+    /** The one chosen here, the app's own if none was. */
+    static int scheme(Desktop desk) { return Math.max(0, List.of(SCHEMES).indexOf(desk.prefs.getString("scheme", SCHEMES[0]))); }
 
     private void paint() {
         Lexer.Scheme s;
-        try { s = new Lexer.Scheme(asset("LexerStyles-" + SCHEMES[now()] + ".xml")); } catch (IOException e) { return; }
+        try { s = new Lexer.Scheme(asset("LexerStyles-" + SCHEMES[scheme(desk)] + ".xml")); } catch (IOException e) { return; }
         text.scheme(s);
         all.setBackgroundColor(Ui.BACK);
         text.setBackgroundColor(s.back);
