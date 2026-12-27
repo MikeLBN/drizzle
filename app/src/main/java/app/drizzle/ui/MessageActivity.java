@@ -12,7 +12,7 @@ import android.widget.Toast;
 
 /**
  * A text for a moment, over the home screen. Android drops the usual kind there when an app may not show notifications,
- * which Drizzle never asks for. Taps go past it to what is below.
+ * which Drizzle asks for only when a skin sends some. Taps go past it to what is below.
  */
 public final class MessageActivity extends Activity {
     /** Drizzle's pages that are in front. */

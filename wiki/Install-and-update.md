@@ -17,6 +17,7 @@ Play Protect checks apps from outside the Play Store and may warn about Drizzle,
 | **Record audio** | Skins with the AudioLevel plugin. They hear what the phone plays, never the microphone, and nothing is kept |
 | **Display over other apps** | Opens apps and links when you tap a skin on the live wallpaper |
 | **Install unknown apps** | Installs Drizzle's own updates, after you tap Install |
+| **Notifications** | Skins that send some, like that the battery is low. That is not the access above: it lets Drizzle show its own, not read those of others |
 | **Location** | Only the name of the Wi-Fi. Android counts it as location |
 
 **What to tap**

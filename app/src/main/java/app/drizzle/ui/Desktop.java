@@ -1373,11 +1373,12 @@ public class Desktop implements Host {
     long tapped = -60000;
     @Override public void asks(Skin s, String what) {
         if (phone.allows(what)) return;
-        wants.put(what, s.config);
+        if (s.config.equals(wants.put(what, s.config))) return;      // said already
+        if (what.equals("notify")) { log.notice(s.config + "\\" + s.file, "It sends notifications, which you can allow in Settings: Notifications"); return; }
         log.notice(s.config + "\\" + s.file, "It shows " + (what.equals("steps") ? "your steps" : what.equals("sound") ? "how loud the sound is" : "Bluetooth devices") + ", which you can allow in Settings: " + (what.equals("steps") ? "Steps" : what.equals("sound") ? "Sound levels" : "Bluetooth devices"));
     }
     /** The permission behind it. */
-    static String permission(String what) { return what.equals("sound") ? android.Manifest.permission.RECORD_AUDIO : what.equals("steps") ? android.Manifest.permission.ACTIVITY_RECOGNITION : android.Manifest.permission.BLUETOOTH_CONNECT; }
+    static String permission(String what) { return what.equals("notify") ? "android.permission.POST_NOTIFICATIONS" : what.equals("sound") ? android.Manifest.permission.RECORD_AUDIO : what.equals("steps") ? android.Manifest.permission.ACTIVITY_RECOGNITION : android.Manifest.permission.BLUETOOTH_CONNECT; }
 
     @Override public void refresh(Skin s) { main.post(() -> { Placed p = of(s); if (p != null) { restart(p); planDraw(); wake(); } }); }
     @Override public Skin skin(Skin from, String config) { Placed p = onScreen(from, config); return p == null ? null : p.skin; }

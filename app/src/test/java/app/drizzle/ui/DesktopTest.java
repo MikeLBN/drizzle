@@ -408,24 +408,19 @@ public class DesktopTest {
         assertEquals("Another Font", ((Fonts.Named) list.getAdapter().getItem(1)).name);
         assertEquals("BlinkMacSystemFont", ((Fonts.Named) list.getAdapter().getItem(2)).name);
         assertEquals(Fonts.WINDOWS_OWN, list.getAdapter().getItem(3).toString());
-        // Android's own start folded, open with a tap, stay so, and are found all the same
+        // a part folds with a tap, stays so, and its fonts are found all the same
         int rows = list.getAdapter().getCount();
-        FontsActivity.Head phone = (FontsActivity.Head) list.getAdapter().getItem(rows - 1);
-        assertEquals(Fonts.PHONE, phone.name);
-        assertTrue(!phone.open && phone.count > 0);
-        Fonts.Named theirs = null;
-        for (Fonts.Named n : d.fonts().list(null, d.ownFontsDir())) if (n.where.equals(Fonts.PHONE)) theirs = n;
-        field(page).setText(theirs.name);
-        assertTrue(list.getAdapter().getItem(list.getAdapter().getCount() - 1) instanceof Fonts.Named);
+        FontsActivity.Head yours = (FontsActivity.Head) list.getAdapter().getItem(0);
+        assertTrue(yours.open);
+        assertEquals(2, yours.count);
+        list.performItemClick(null, 0, 0);
+        assertEquals(rows - 2, list.getAdapter().getCount());
+        assertTrue(!app.getSharedPreferences("fonts", 0).getBoolean(Fonts.YOURS, true));
+        field(page).setText("another");
+        assertEquals("Another Font", ((Fonts.Named) list.getAdapter().getItem(1)).name);
         field(page).setText("");
-        assertEquals(rows, list.getAdapter().getCount());
-        list.performItemClick(null, rows - 1, rows - 1);
-        assertEquals(rows + phone.count, list.getAdapter().getCount());
+        assertEquals(rows - 2, list.getAdapter().getCount());
         list.performItemClick(null, 0, 0);
-        assertEquals(rows + phone.count - 2, list.getAdapter().getCount());
-        list.performItemClick(null, 0, 0);
-        assertTrue(app.getSharedPreferences("fonts", 0).getBoolean(Fonts.PHONE, false));
-        list.performItemClick(null, rows - 1, rows - 1);
         assertEquals(rows, list.getAdapter().getCount());
         // found by a part of the name, looked at, and removed
         field(page).setText("another");

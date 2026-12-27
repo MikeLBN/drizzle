@@ -44,7 +44,7 @@ public final class AndroidPhone implements Phone {
     private final Facts facts;
     @Override public Sound sound() { return facts.sound(); }
     @Override public Fact fact(String type) { return facts.get(type); }
-    /** Whether the device can do it, and whether Android lets Drizzle: "steps", "nearby" or "sound". */
+    /** Whether the device can do it, and whether Android lets Drizzle: "steps", "nearby", "sound" or "notify". */
     public boolean has(String what) { return facts.has(what); }
     public boolean allows(String what) { return facts.allowed(what); }
     private final CpuMeter cpu = new CpuMeter();

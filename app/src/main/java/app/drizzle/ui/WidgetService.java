@@ -14,7 +14,7 @@ import android.os.IBinder;
 import app.drizzle.App;
 import app.drizzle.R;
 
-/** Keeps the app running for live widgets while it isn't the wallpaper. From Android 13 on its notification stays out of sight, since Drizzle never asks to show any. */
+/** Keeps the app running for live widgets while it isn't the wallpaper. From Android 13 on its notification shows only once notifications are allowed, which Drizzle asks for when a skin sends some. */
 public final class WidgetService extends Service {
     private Widgets widgets;
 

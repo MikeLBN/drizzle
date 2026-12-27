@@ -211,6 +211,8 @@ The same words can go to a measure with `Plugin=Android`: `[!CommandMeasure Meas
 | `ScreenTimeout` | Seconds, like `120` | **Backlight** in Settings |
 | `Vibrate` | Milliseconds, 50 if there is no number |  |
 | `Message` | Shows a text for a moment: `[!Android Message "Tea is ready"]` |  |
+| `Notify` | Sends a notification: `[!Android Notify "Tea" "It is ready"]`. A third value is a name. See [below](#notifications) | **Notifications** in Settings |
+| `NotifyClear` | Takes back the skin's notification with a name, or all of the skin's: `[!Android NotifyClear "Tea"]` |  |
 | `Speak` | Says a text. Without one, it stops |  |
 | `App` | Opens an app by its name, its package or what it is for, as in `App=`: `[!Android App "YouTube Music"]` |  |
 | `PickApp` | Shows the phone's apps. The one you pick is written into a variable of the skin: `[!Android PickApp App1]` |  |
@@ -226,6 +228,26 @@ The same words can go to a measure with `Plugin=Android`: `[!CommandMeasure Meas
 | `Assistant`, `Home` | The assistant, or the home screen |  |
 
 The last column is what Android has to allow first. A tap on something that needs it opens the right page, and the log says what is missing or what a phone refused. When a tap can't work, like the flashlight on a phone without one, a short message says why. From the home screen, whatever opens another app wants **Settings > Live wallpaper > Open apps from it**.
+
+### Notifications
+
+```ini
+[MeasureLow]
+Measure=Plugin
+Plugin=PowerPlugin
+PowerState=Percent
+IfCondition=MeasureLow < 20
+IfTrueAction=[!Android Notify "Battery" "Only [MeasureLow]% left" "low"]
+IfFalseAction=[!Android NotifyClear "low"]
+```
+
+- **Values:** a title, a text and a name. With only one value, it is the text, and the skin's name is the title
+- **One for each name:** a new one takes the place of the skin's last one with the same name, or without a name. Different names stand side by side, up to 8 for a skin
+- **Repeating:** the same words again make no sound, and don't bring back what you swiped away, until the skin has said something else or nothing for 5 minutes. New words in one that still shows make a sound every 30 seconds at most
+- **From everywhere:** on the wallpaper and in widgets, from taps and from actions like `IfTrueAction`. A widget that updates once a minute sends once a minute
+- **A tap** on it opens Drizzle
+
+From Android 13 on, Drizzle needs your permission. It asks when a skin sends its first one, and until then the log has one line about it. Android's settings for Drizzle's notifications call them **From skins**, where you can turn off their sound.
 
 ## Battery use
 
@@ -246,4 +268,4 @@ IfTrueAction=[!ShowMeterGroup Phone]
 
 ## What isn't there
 
-Your place, calendar, messages, calls, contacts, notifications and the apps you use. A skin can send what it knows to the web, so these stay out. A skin can ask for one app by name, not for a list of them: only you see that, in `PickApp`.
+Your place, calendar, messages, calls, contacts, the notifications of other apps and the apps you use. A skin can send what it knows to the web, so these stay out. A skin can ask for one app by name, not for a list of them: only you see that, in `PickApp`.

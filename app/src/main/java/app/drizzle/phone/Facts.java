@@ -358,6 +358,7 @@ final class Facts {
     boolean has(String what) { return what.equals("sound") || what.equals("steps") ? sensors().getDefaultSensor(Sensor.TYPE_STEP_COUNTER) != null : c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_BLUETOOTH); }
     boolean allowed(String what) {
         if (what.equals("sound")) return may(Manifest.permission.RECORD_AUDIO);
+        if (what.equals("notify")) return c.getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();
         if (what.equals("steps")) return Build.VERSION.SDK_INT < 29 || !has("steps") || may(Manifest.permission.ACTIVITY_RECOGNITION);
         return Build.VERSION.SDK_INT < 31 || !has("nearby") || may(Manifest.permission.BLUETOOTH_CONNECT);
     }

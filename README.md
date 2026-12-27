@@ -54,6 +54,7 @@ Play Protect may warn about Drizzle or block it. The reason is what the app *cou
 - **Recording audio**: the AudioLevel plugin, which hears what the phone plays, never the microphone
 - **Display over other apps**: opening apps from the live wallpaper
 - **Installing apps**: Drizzle's own updates
+- **Sending notifications**: skins that have something to tell you. That doesn't let Drizzle read any
 
 You are asked for each of them only when something needs it, and Drizzle works without any. There is no account, no ads and no tracking. All of the code is here, and GitHub Actions builds every release from it. Skins by others can load web pages, so take them from people you trust.
 
@@ -94,7 +95,7 @@ The app opens on **Home**: the wallpaper and every widget as they look now, how 
 
 A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. Its page says how big it is in the pixels of skins. When you change the widget's size on the home screen, the skins keep theirs. A widget can have layouts and a background of its own, solid or see-through.
 
-- **Live**: once a second. While Drizzle isn't the wallpaper, Android wants a notification for that. You only see it up to Android 12
+- **Live**: once a second. While Drizzle isn't the wallpaper, Android wants a notification for that. From Android 13 on you see it only if you allowed notifications
 - **Once a minute**: uses less battery
 
 Neither does anything while the screen is off. Buttons, links and text fields work. Animations faster than once a second and dragging inside a widget don't. More in the [wiki](https://github.com/MikeLBN/drizzle/wiki/Widgets).
@@ -147,7 +148,7 @@ adb shell settings put secure screensaver_components app.drizzle/.ui.Saver
 
 ### The phone itself
 
-`Plugin=Android` shows what only a phone has, like the next alarm, and `!Android` has it do something: the flashlight, volumes, the ringer, alarms, apps, pages of the settings. All of it is on the [wiki](https://github.com/MikeLBN/drizzle/wiki/Phone-data).
+`Plugin=Android` shows what only a phone has, like the next alarm, and `!Android` has it do something: the flashlight, volumes, the ringer, alarms, notifications, apps, pages of the settings. All of it is on the [wiki](https://github.com/MikeLBN/drizzle/wiki/Phone-data).
 
 ### Sound
 

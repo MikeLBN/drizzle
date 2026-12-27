@@ -135,6 +135,56 @@ public class ActionsTest {
         }
     }
 
+    @Test public void notifications() throws Exception {
+        skin("");
+        android.app.NotificationManager m = app.getSystemService(android.app.NotificationManager.class);
+        org.robolectric.shadows.ShadowNotificationManager n = Shadows.shadowOf(m);
+        // not allowed: one line in the log, and Android's question only after a tap
+        n.setNotificationsEnabled(false);
+        d.tapped = -60000;
+        int lines = d.log.entries().size();
+        for (int i = 0; i < 5; i++) run("Notify \"Tea is ready\"");
+        assertEquals(0, n.size());
+        assertNull(next());
+        assertEquals(1, d.log.entries().size() - lines);
+        assertTrue(last(), last().contains("Settings: Notifications"));
+        assertTrue(d.wants.containsKey("notify"));
+        d.tapped = android.os.SystemClock.uptimeMillis();
+        run("Notify \"Tea is ready\"");
+        assertEquals("notify", next().getStringExtra("allow"));
+        d.tapped = -60000;
+        n.setNotificationsEnabled(true);
+        // one value is the text, and the skin's name the title
+        run("Notify \"Tea is ready\"");
+        assertEquals(1, n.size());
+        android.app.Notification o = n.getAllNotifications().get(0);
+        assertEquals("It", o.extras.getString("android.title"));
+        assertEquals("Tea is ready", o.extras.getString("android.text"));
+        assertEquals("skins", o.getChannelId());
+        // the next one takes its place, another name stands beside it
+        run("Notify Tea \"It is cold now\"");
+        assertEquals(1, n.size());
+        assertEquals("Tea", n.getAllNotifications().get(0).extras.getString("android.title"));
+        run("Notify Mail \"3 new\" Mail");
+        assertEquals(2, n.size());
+        // swiped away, it stays away while the skin says the same again and again
+        m.cancelAll();
+        for (int i = 0; i < 5; i++) run("Notify Tea \"It is cold now\"");
+        assertEquals(0, n.size());
+        run("Notify Tea \"It is warm now\"");
+        assertEquals(1, n.size());
+        // never more than a few from one skin
+        for (int i = 0; i < 20; i++) run("Notify Tea Cup" + i + " Name" + i);
+        assertEquals(8, n.size());
+        run("NotifyClear Name19");
+        assertEquals(7, n.size());
+        run("NotifyClear");
+        assertEquals(0, n.size());
+        run("Notify");
+        assertTrue(last(), last().contains("needs a text"));
+        assertNull(next());
+    }
+
     @Test public void appsAndPages() throws Exception {
         skin("");
         String[][] want = {{"Settings", "android.settings.SETTINGS"}, {"Settings Wifi", "WIFI_SETTINGS"}, {"Settings \"Dark mode\"", "DARK_THEME_SETTINGS"}, {"Wifi", "panel.action.WIFI"}, {"Bluetooth Toggle", "BLUETOOTH_SETTINGS"}, {"Home", "category.HOME"}, {"Camera", "STILL_IMAGE_CAMERA"},

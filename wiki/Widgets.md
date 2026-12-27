@@ -64,7 +64,7 @@ Each widget has its own setting, at the top of its page and in the list.
 
 Either way nothing happens while the screen is off.
 
-Live widgets need Drizzle to keep running. While it is your wallpaper, it does anyway, and the widgets rest while an app covers the home screen. If it isn't, Android keeps a notification for it. From Android 13 on you don't see that one, because Drizzle never asks to show notifications.
+Live widgets need Drizzle to keep running. While it is your wallpaper, it does anyway, and the widgets rest while an app covers the home screen. If it isn't, Android keeps a notification for it. From Android 13 on you see that one only if you allowed notifications, which Drizzle asks for when a skin sends some. You can swipe it away, or turn off **Live widgets** in Android's settings for Drizzle's notifications.
 
 ## Taps
 

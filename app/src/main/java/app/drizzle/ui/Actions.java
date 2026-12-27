@@ -1,7 +1,10 @@
 // Drizzle, GPL v2.
 package app.drizzle.ui;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
@@ -16,6 +19,7 @@ import android.os.Vibrator;
 import android.provider.AlarmClock;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 import android.speech.tts.TextToSpeech;
 
 import java.util.List;
@@ -51,7 +55,9 @@ final class Actions {
             if (what.equals("pickapp")) {
                 if (!arg.matches("\\w+")) throw new Wrong("It needs the name of a variable");
                 d.pickApp(skin, arg);
-            } else if (!does(d, from, what, arg, more)) d.log.error(from, "!Android: Unknown: " + words.get(0));
+            } else if (what.equals("notify")) notify(d, skin, from, words);
+            else if (what.equals("notifyclear")) clear(d, skin, arg);
+            else if (!does(d, from, what, arg, more)) d.log.error(from, "!Android: Unknown: " + words.get(0));
             else d.log.debug(from, "!Android " + String.join(" ", words));
         } catch (Wrong e) {
             d.log.error(from, "!Android " + words.get(0) + ": " + e.getMessage());
@@ -166,6 +172,70 @@ final class Actions {
             }
             default: return false;
         }
+    }
+
+    // ---- notifications
+
+    private static final String CHANNEL = "skins";
+    private static final int NOTICE = 3, MOST = 8;
+    /** What each one said last, when a skin asked for it last, and when it made a sound last. */
+    private static final Map<String, Object[]> SAID = new java.util.HashMap<>();
+
+    private static String tag(app.drizzle.engine.Skin s, String name) { return s.config.toLowerCase(Locale.ROOT) + "\n" + name.trim().toLowerCase(Locale.ROOT); }
+    /** Those of a skin that show now, the oldest first. */
+    private static List<StatusBarNotification> shown(NotificationManager m, app.drizzle.engine.Skin s) {
+        List<StatusBarNotification> l = new java.util.ArrayList<>();
+        for (StatusBarNotification n : m.getActiveNotifications()) if (n.getId() == NOTICE && n.getTag() != null && n.getTag().startsWith(tag(s, ""))) l.add(n);
+        l.sort(java.util.Comparator.comparingLong(StatusBarNotification::getPostTime));
+        return l;
+    }
+
+    /**
+     * One notification for each skin and name, so that a skin that repeats itself changes the one that is there. The same words again make no sound, and
+     * don't bring back what was swiped away while the skin goes on repeating them.
+     */
+    private static void notify(Desktop d, app.drizzle.engine.Skin s, String from, List<String> words) {
+        String own = s.config.substring(s.config.lastIndexOf('\\') + 1);
+        String title = words.size() > 2 ? words.get(1).trim() : own, text = words.size() > 2 ? words.get(2).trim() : words.size() > 1 ? words.get(1).trim() : "";
+        if (title.isEmpty()) title = own;
+        if (text.isEmpty() && words.size() < 3) throw new Wrong("It needs a text");
+        NotificationManager m = d.c.getSystemService(NotificationManager.class);
+        if (!d.phone.allows("notify")) {
+            s.asks("notify");       // says so once in the log
+            if (SystemClock.uptimeMillis() - d.root.tapped > 3000) return;
+            d.root.prefs.edit().putBoolean("asked notify", true).apply();
+            d.open(new Intent(d.c, SettingsActivity.class).putExtra("permissions", true).putExtra("allow", "notify"));
+            return;
+        }
+        String tag = tag(s, words.size() > 3 ? words.get(3) : ""), what = title + "\n" + text;
+        long now = SystemClock.elapsedRealtime();
+        List<StatusBarNotification> there = shown(m, s);
+        boolean shows = false;
+        for (StatusBarNotification n : there) if (n.getTag().equals(tag)) {
+            shows = true;
+            // Drizzle may have started anew since
+            if (!SAID.containsKey(tag)) SAID.put(tag, new Object[]{n.getNotification().extras.getCharSequence(Notification.EXTRA_TITLE) + "\n" + n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT), now, now});
+        }
+        Object[] was = SAID.get(tag);
+        boolean same = was != null && was[0].equals(what);
+        // a widget may do its work only every few minutes
+        if (same && (shows || now - (long) was[1] < 300_000)) { was[1] = now; return; }
+        boolean loud = !shows || was == null || now - (long) was[2] > 30_000;
+        SAID.put(tag, new Object[]{what, now, loud ? now : was[2]});
+        if (!shows && there.size() >= MOST) m.cancel(there.get(0).getTag(), NOTICE);
+        m.createNotificationChannel(new NotificationChannel(CHANNEL, "From skins", NotificationManager.IMPORTANCE_DEFAULT));
+        Notification.Builder b = new Notification.Builder(d.c, CHANNEL).setSmallIcon(app.drizzle.R.drawable.ic_notice).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+                .setAutoCancel(true).setOnlyAlertOnce(!loud)
+                .setContentIntent(PendingIntent.getActivity(d.c, NOTICE, new Intent(d.c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
+        if (!title.equals(own)) b.setSubText(own);
+        m.notify(tag, NOTICE, b.build());
+    }
+
+    /** Takes back the one with a name, or all of the skin's. */
+    private static void clear(Desktop d, app.drizzle.engine.Skin s, String name) {
+        NotificationManager m = d.c.getSystemService(NotificationManager.class);
+        for (StatusBarNotification n : shown(m, s)) if (name.isEmpty() || n.getTag().equals(tag(s, name))) m.cancel(n.getTag(), NOTICE);
+        SAID.keySet().removeIf(t -> name.isEmpty() ? t.startsWith(tag(s, "")) : t.equals(tag(s, name)));
     }
 
     private static void volume(Desktop d, String from, int stream, String arg) {

@@ -61,7 +61,7 @@ public interface Host {
     void play(java.io.File sound, boolean loop);
     /** A skin shows what is playing, which the user has to allow once. */
     void asksMusic(Skin s);
-    /** A skin shows something that needs a permission: "steps", "nearby" or "sound". */
+    /** A skin shows something that needs a permission: "steps", "nearby", "sound" or "notify". */
     default void asks(Skin s, String what) {}
     /** !Android with its words: something the phone does. */
     default void android(Skin s, String section, java.util.List<String> words) {}

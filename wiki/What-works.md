@@ -1,4 +1,4 @@
-Compared with Rainmeter's own source, for Drizzle 1.0.152. In **Skins**, a yellow triangle marks what doesn't work, and the details of a skin say why.
+Compared with Rainmeter's own source, for Drizzle 1.0.153. In **Skins**, a yellow triangle marks what doesn't work, and the details of a skin say why.
 
 ## Skin files
 
@@ -53,7 +53,7 @@ The plugins are part of Drizzle. The DLLs themselves can't run.
 |---|---|
 | **Skins** | `!Refresh`, `!RefreshApp`, `!Update`, `!Redraw`, `!Show`, `!Hide`, `!Toggle`, `!Move`, `!ZPos`, `!SetTransparency`, `!SetWindowPosition`, `!ActivateConfig`, `!DeactivateConfig`, `!ToggleConfig` |
 | **Meters, measures, groups** | show, hide, toggle, enable, disable, pause, update, `!MoveMeter`, `!SetOption`, `!SetVariable`, `!CommandMeasure`, mouse actions |
-| **Only in Drizzle** | `!Android`: the flashlight, volumes, apps, alarms and more, see [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data) |
+| **Only in Drizzle** | `!Android`: the flashlight, volumes, apps, alarms, notifications and more, see [Phone data](https://github.com/MikeLBN/drizzle/wiki/Phone-data) |
 | **Other** | `!WriteKeyValue`, `!Delay`, `!Log`, `!LoadLayout`, `!SetWallpaper`, `!SetClip`, `!EditSkin`, `!About`, `Play`, `PlayLoop`, `PlayStop` |
 
 ## Programs

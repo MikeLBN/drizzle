@@ -35,6 +35,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- for skins that send notifications with !Android Notify, asked for only then -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- for skins with the AudioLevel plugin, asked for only when one is shown: Android's visualizer of what the phone plays, never the microphone -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

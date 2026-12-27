@@ -43,6 +43,8 @@ public final class SettingsActivity extends Activity {
 
     /** A skin that may not do something yet brings the user right to where it is allowed. */
     private void toPermissions(Intent i) {
+        String now = i.getStringExtra("allow");
+        if (now != null && !desk.phone.allows(now)) allow(now);
         if (i.getBooleanExtra("permissions", false)) scroll.postDelayed(() -> {
             int y = 0;
             for (View v = permissions; v != null && v != list; v = (View) v.getParent()) y += v.getTop();
@@ -113,6 +115,7 @@ public final class SettingsActivity extends Activity {
         flag("Backlight", "Lets the skin change the brightness", Settings.System.canWrite(this), () -> system(Settings.ACTION_MANAGE_WRITE_SETTINGS));
         flag("Music info", "Android calls it notification access", desk.phone.music().allowed(), () -> Music.go(this));
         flag("Sound levels", "Android calls it recording audio. Not the microphone", desk.phone.allows("sound"), () -> allow("sound"));
+        flag("Notifications", "Skins that send some with !Android Notify", desk.phone.allows("notify"), () -> allow("notify"));
         if (desk.phone.has("steps")) flag("Steps", "Android calls it physical activity", desk.phone.allows("steps"), () -> allow("steps"));
         if (desk.phone.has("nearby")) flag("Bluetooth devices", "Android calls it nearby devices", desk.phone.allows("nearby"), () -> allow("nearby"));
         flag("Files", "For skins that show pictures or files of the phone", Storage.allowed(this), () -> { if (Storage.allowed(this)) details(); else Storage.ask(this, FILES); });

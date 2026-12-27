@@ -34,6 +34,7 @@ All of them are optional. Drizzle works without them, and only the skins that ne
 | **Bluetooth devices** | The names of connected devices, only for skins that show them. Android calls it nearby devices |
 | **Sound levels** | Skins that move to the music. Android calls it recording audio, but Drizzle hears only what the phone plays, never the microphone, and keeps nothing |
 | **Files** | Skins that show pictures or files of the phone, and folders with skins or fonts that you add yourself |
+| **Notifications** | Skins that send some, with `!Android Notify`. From Android 13 on, Android asks before that. Drizzle itself only has one while it stays on for live widgets or **Edit on a PC** |
 | **Do Not Disturb access** | Skins that turn it on, or silence the phone. Android asks for it only after you tap such a button |
 | **Photos** | Only for a folder as the background's slideshow, and to pick a picture on a TV. Picking pictures in the gallery needs nothing |
 
