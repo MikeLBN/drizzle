@@ -1,0 +1,59 @@
+picture fonts
+fonts: ['Fonts', 'Install', 'Find a font', 'In Windows, here with Selawik', '4', 'Segoe UI', 'Segoe UI', 'Segoe UI Light', 'Segoe UI Light', 'Segoe UI Semibold', 'Segoe UI Semibold', 'Segoe UI Semilight', 'Segoe UI Semilight', 'On the phone', '187']
+picture fonts-open
+picture font
+picture font-picker
+picker: ['Choose a font', 'Find a font', 'In Windows, here with Selawik', '4', 'Segoe UI', 'Segoe UI', 'Segoe UI Light', 'Segoe UI Light', 'Segoe UI Semibold', 'Segoe UI Semibold', 'Segoe UI Semilight', 'Segoe UI Semilight', 'On the phone', '187']
+picture font-in-editor
+picture pc-on
+['PC editor', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '658 365', 'No PC is there now.', 'Turn off']
+wrong code: That isn't the code. 4 tries left
+picture pc-login
+picture pc-list
+two files: ['Drizzle - histogram.inc', 'skin.iniHistogramW11/CPU', 'histogram.incHistogramW11/@RESOURCES'] [['Change this color', 'rgba(161,198,234,1)']] [['Change this color', 'rgba(255,255,255,0.058823529411764705)'], ['Change this color', 'rgba(255,255,255,0.21568627450980393)'], ['Change this color, from Color', 'rgba(161,198,234,0.13725490196078433)']]
+choices: ['Color in [Variables] of skin.ini\neverywhere it’s used\nPrimaryColor in [Histogram]\nonly here, in place of #Color#,#HistogramOpacity#']
+picture pc-choice
+everywhere: ['Color=127, 208, 255'] ['PrimaryColor=#Color#,#HistogramOpacity#'] ['Drizzle - skin.ini', 'skin.iniHistogramW11/CPU *', 'histogram.incHistogramW11/@RESOURCES'] Changed skin.ini, which isn’t saved yet [True, False]
+picture pc-choice-done
+back: ['Color=161, 198, 234'] ['Drizzle - skin.ini', 'skin.iniHistogramW11/CPU', 'histogram.incHistogramW11/@RESOURCES']
+only here, less solid: ['Color in [Variables] of skin.ini\neverywhere it’s used\nPrimaryColor in [Histogram]\nonly here, in place of #Color#,#HistogramOpacity#\n#HistogramOpacity# is replaced too']
+written: ['PrimaryColor=127, 208, 255, 128'] ['Color=161, 198, 234']
+everywhere, less solid: ['Color in [Variables] of skin.ini\neverywhere it’s used\nPrimaryColor in [Histogram]\nonly here, in place of #Color#,#HistogramOpacity#\nThe transparency #HistogramOpacity# is replaced in PrimaryColor in [Histogram]']
+written: ['PrimaryColor=#Color#,128'] ['Color=161, 198, 234'] ['Drizzle - skin.ini', 'skin.iniHistogramW11/CPU', 'histogram.incHistogramW11/@RESOURCES *']
+back: ['Drizzle - histogram.inc', 'skin.iniHistogramW11/CPU', 'histogram.incHistogramW11/@RESOURCES']
+files: ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+font at InlineSetting4=No ['InlineSetting4 in [Style]\nin place of None\nInlineSetting in [Style]\nA new InlineSetting7 in [Style]\nfor all of its text\nOnly the name, at the caret']
+picture pc-choice-font
+    ['InlineSetting4=Face | Dancing Script']
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+color at InlineSetting4=No ['InlineSetting4 in [Style]\nin place of None\nInlineSetting3 in [Style]\nA new InlineSetting7 in [Style]\nfor all of its text\nOnly the color, at the caret']
+    ['InlineSetting4=Color | 255,255,255']
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+font at InlineSetting5=Si ['InlineSetting in [Style]\nA new InlineSetting7 in [Style]\nfor all of its text\nOnly the name, at the caret']
+    ['InlineSetting=Face | Dancing Script']
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+color at InlineSetting5=Si ['InlineSetting3 in [Style]\nA new InlineSetting7 in [Style]\nfor all of its text\nOnly the color, at the caret']
+    []
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+font at InlineSetting=Face | Bl ['InlineSetting in [Style]']
+    ['InlineSetting=Face | Dancing Script']
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+color at InlineSetting=Face | Bl ['InlineSetting3 in [Style]\nA new InlineSetting7 in [Style]\nfor all of its text\nOnly the color, at the caret']
+    []
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+font at [Rainm ['Only the name, at the caret']
+    ['[RainmDancing Scripteter]']
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+color at [Rainm ['Only the color, at the caret']
+    ['[Rainm255,255,255eter]']
+    back: True ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+at a folded header: ['InlineSetting3 in [Style]\nOnly the color, at the caret']
+picture pc-choice-folded
+folded still: ['6 of 6', '4 of 5'] ['Drizzle - main.inc', 'skin.iniHistogramW11/CPU', 'main.incHistogramW11/@RESOURCES']
+one file: ['Drizzle - Clock.ini', 'Clock.iniDrizzle/Clock']
+a variable: ['Sky in [Variables] of Look.inc\neverywhere it’s used\nLineColor in [Seconds]\nonly here, in place of #Sky#'] ['Go to Sky', 'Use']
+it opened: ['Drizzle - Look.inc', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources *'] Changed Look.inc, which isn’t saved yet ['Sky=255,128,0']
+back: ['Drizzle - Look.inc', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources']
+a bang: ['Drizzle - Clock.ini', 'Clock.iniDrizzle/Clock', 'skin.iniHistogramW11/Battery'] ['Only the color, at the caret']
+[]
+
