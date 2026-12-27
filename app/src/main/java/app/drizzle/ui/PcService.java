@@ -22,8 +22,8 @@ public final class PcService extends Service {
         super.onCreate();
         PcServer s = PcServer.on;
         if (s == null) { stopSelf(); return; }
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("pc", "Edit on a PC", NotificationManager.IMPORTANCE_LOW));
-        Notification n = new Notification.Builder(this, "pc").setSmallIcon(R.drawable.ic_notice).setContentTitle("Edit on a PC is on").setContentText(s.address).setShowWhen(false).setOngoing(true)
+        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("pc", "PC editor", NotificationManager.IMPORTANCE_LOW));
+        Notification n = new Notification.Builder(this, "pc").setSmallIcon(R.drawable.ic_notice).setContentTitle("PC editor is on").setContentText(s.address).setShowWhen(false).setOngoing(true)
                 .setContentIntent(PendingIntent.getActivity(this, 1, new Intent(this, PcActivity.class), PendingIntent.FLAG_IMMUTABLE)).build();
         try { if (Build.VERSION.SDK_INT >= 34) startForeground(2, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(2, n); }
         catch (IllegalStateException | SecurityException e) { stopSelf(); return; }

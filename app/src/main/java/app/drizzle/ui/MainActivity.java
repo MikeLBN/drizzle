@@ -39,7 +39,9 @@ public final class MainActivity extends Activity {
 
     private void build() {
         LinearLayout page = Ui.column(this);
-        page.addView(Ui.bar(this, "Drizzle", "", false));
+        pc = Ui.button(this, "PC editor", () -> startActivity(new Intent(this, PcActivity.class).putExtra("on", true)));
+        pc.setTag("pc");
+        page.addView(Ui.bar(this, "Drizzle", "", false, pc));
         list = Ui.column(this);
         page.addView(Ui.scroll(this, list), new LinearLayout.LayoutParams(-1, 0, 1));
         Nav.with(this, page);
@@ -47,10 +49,22 @@ public final class MainActivity extends Activity {
 
     @Override public void onConfigurationChanged(Configuration k) { super.onConfigurationChanged(k); rest(); build(); if (front) show(); }
     @Override protected void onResume() { super.onResume(); front = true; show(); count(); updates.daily(); }
-    @Override protected void onPause() { front = false; rest(); super.onPause(); }
+    @Override protected void onPause() { front = false; if (PcServer.on != null) PcServer.on.changed = () -> { }; rest(); super.onPause(); }
     private void rest() { for (DeskPicture p : pictures) p.desk.gone(p); pictures.clear(); }
 
+    /** The button is lit as long as a PC can come in. */
+    private TextView pc;
+    private void lit() {
+        PcServer s = PcServer.on;
+        if (s != null) s.changed = this::lit;
+        pc.setBackground(Ui.back(this, s != null ? Ui.ACCENT : Ui.HIGH, 20));
+        pc.setTextColor(s != null ? Ui.ON : Ui.TEXT);
+        Ui.withIcon(pc, R.drawable.i_screen);
+        pc.setContentDescription(s != null ? "PC editor, on" : "PC editor");
+    }
+
     private void show() {
+        lit();
         View f = getCurrentFocus();
         Object focus = f == null ? null : f.getTag();
         rest();

@@ -244,7 +244,7 @@ final class PcServer {
             case "/fonts": return fonts(files(q.get("d")), q.get("p"));
             case "/active": return new JSONObject().put("active", onMain(this::active));
             case "/users": return new JSONObject().put("files", new JSONArray(users(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"))));
-            case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"), q.get("k"));
+            case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"), q.get("k"), "1".equals(q.get("anew")));
             case "/folder": return folder(files(q.get("d")), q.get("p"));
             case "/picture": return picture(file(q.get("d"), q.get("p"), false), Math.max(16, Math.min(1600, app.drizzle.engine.Text.whole(q.getOrDefault("most", ""), 96))));
         } else switch (path) {
@@ -569,7 +569,7 @@ final class PcServer {
         return shown;
     }
 
-    private JSONObject look(Files in, File f, String p, String zoom) throws IOException, JSONException {
+    private JSONObject look(Files in, File f, String p, String zoom, boolean anew) throws IOException, JSONException {
         String config = p.substring(0, p.lastIndexOf('/')).replace('/', '\\');
         JSONArray includes = new JSONArray();
         JSONObject o = new JSONObject();
@@ -580,6 +580,7 @@ final class PcServer {
         Bitmap b = null;
         try {
             b = onMain(() -> {
+                if (anew) drop();
                 show(in, f, p);
                 for (File i : shown.includes()) if (at(in, i) != null) includes.put(at(in, i));
                 // as many updates as were due since the last look

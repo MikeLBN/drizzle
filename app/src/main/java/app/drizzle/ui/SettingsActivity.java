@@ -107,7 +107,7 @@ public final class SettingsActivity extends Activity {
         row("User name", desk.phone.userName(), () -> Ui.ask(this, "User name", desk.phone.userName(), s -> { desk.prefs.edit().putString("user", s.isEmpty() ? "User" : s).apply(); desk.refreshAll(); show(); }));
         row("Drives", driveNames(), this::drives);
         row("Fonts folder", fontsText(), this::fonts);
-        row("Edit on a PC", PcServer.on == null ? "In the browser of a PC in the same network" : "On, at " + PcServer.on.address, () -> startActivity(new Intent(this, PcActivity.class)));
+        row("PC editor", PcServer.on == null ? "In the browser of a PC in the same network" : "On, at " + PcServer.on.address, () -> startActivity(new Intent(this, PcActivity.class)));
 
         head("What skins may use");
         permissions = card;

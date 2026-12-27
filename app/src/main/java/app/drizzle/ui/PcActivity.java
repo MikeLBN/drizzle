@@ -23,17 +23,20 @@ public final class PcActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable look = this::look;
     private TextView state;
+    private String why = "";
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         desk = ((App) getApplication()).desktop();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         build();
+        // the button on the start page turns it on too
+        if (b == null && PcServer.on == null && getIntent().getBooleanExtra("on", false)) on();
     }
 
     private void build() {
         LinearLayout page = Ui.column(this);
-        page.addView(Ui.bar(this, "Edit on a PC", "", true));
+        page.addView(Ui.bar(this, "PC editor", "", true));
         list = Ui.column(this);
         page.addView(Ui.scroll(this, list), new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(page);
@@ -53,7 +56,8 @@ public final class PcActivity extends Activity {
         card.addView(in);
         state = null;
         if (s == null) {
-            if (!PcServer.ended.isEmpty()) in.addView(words(PcServer.ended, Ui.WARN));
+            String said = why.isEmpty() ? PcServer.ended : why;
+            if (!said.isEmpty()) in.addView(words(said, Ui.WARN));
             in.addView(words("Turn it on, and a browser on a PC in the same network can open, edit and save your skins, with a picture of the skin and its log next to the text.", Ui.TEXT));
             in.addView(words("Only with the code that shows here. It isn't encrypted, so use it in a network you trust, like the one at home.", Ui.FAINT));
             TextView b = Ui.primary(this, "Turn on", this::on);
@@ -85,9 +89,9 @@ public final class PcActivity extends Activity {
 
     private void on() {
         InetAddress at = PcServer.here();
-        if (at == null) { Ui.say(this, "Connect to Wi-Fi first"); return; }
-        try { PcServer.on = new PcServer(desk, at, PcServer.PORT); } catch (IOException e) { Ui.say(this, Ui.why(e)); return; }
-        PcServer.ended = "";
+        if (at == null) { why = "Connect to Wi-Fi first."; show(); return; }
+        try { PcServer.on = new PcServer(desk, at, PcServer.PORT); } catch (IOException e) { why = Ui.why(e); show(); return; }
+        PcServer.ended = why = "";
         startForegroundService(new Intent(this, PcService.class));
         show();
     }

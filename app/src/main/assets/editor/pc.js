@@ -138,8 +138,10 @@ function see(f) {
   if (f) browse(f.d, up(f.p));
 }
 const up = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+/** Without a picture there is nothing to zoom, but the skin can still start anew. */
+function drawn(yes) { $('picture').hidden = $('less').hidden = $('fit').hidden = $('more').hidden = !yes; $('none').hidden = yes; }
 function blank() {
-  $('download').disabled = !seen; $('picture').hidden = $('zoom').hidden = true; $('none').hidden = false; $('size').textContent = ''; $('log').textContent = '';
+  $('download').disabled = !seen; $('zoom').hidden = !seen; drawn(false); $('size').textContent = ''; $('log').textContent = '';
   $('none').textContent = seen ? 'One moment' : active && active.file ? 'No skin uses this file' : 'Pick a skin on the left, or drop skins here: .rmskin, .zip, files or folders';
 }
 
@@ -525,7 +527,7 @@ async function inside(x, at, to) {
 // ---- the skin, once a second while this page is in front
 
 let waiting = null, turn = 0, beat = 0;
-async function picture() {
+async function picture(anew) {
   clearTimeout(waiting);
   const f = seen, my = ++turn;
   // files come and go on the phone too
@@ -537,16 +539,18 @@ async function picture() {
     return;
   }
   if (!document.hidden) try {
-    const o = await call('look?' + (view ? 'k=' + (view.z * devicePixelRatio).toFixed(2) + '&' : '') + where(f));
+    const o = await call('look?' + (anew === true ? 'anew=1&' : '') + (view ? 'k=' + (view.z * devicePixelRatio).toFixed(2) + '&' : '') + where(f));
     if (my !== turn) return;
     use(o.active);
-    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; wide = o.w; high = o.h; $('picture').hidden = $('zoom').hidden = false; $('none').hidden = true; place(); $('size').textContent = last(f.p) + ', ' + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
-    else { $('picture').hidden = $('zoom').hidden = true; $('none').hidden = false; $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
+    if (anew === true) { logged = ''; state('Refreshed ' + last(f.p) + ' at ' + new Date().toLocaleTimeString()); const p = $('picture').classList; p.remove('fresh'); void $('picture').offsetWidth; p.add('fresh'); }
+    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; wide = o.w; high = o.h; drawn(true); place(); $('size').textContent = last(f.p) + ', ' + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
+    else { drawn(false); $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
     includes = o.includes; panes.forEach(p => p.link());
     log(o.log);
   } catch (e) { problem(e); }
   if (my === turn) waiting = setTimeout(picture, away ? 4000 : 1000);
 }
+$('afresh').onclick = () => picture(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) picture(); });
 
 // ---- closer to it. view: how many times bigger and where its corner is, or null while all of it shows

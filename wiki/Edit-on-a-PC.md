@@ -4,11 +4,11 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 
 ## Turning it on
 
-1. Tap **Settings**, **Edit on a PC**, **Turn on**
+1. Tap **PC editor** at the top of the start page. That turns it on, and the button is lit as long as it stays on
 2. Open the address that shows there in the browser on the PC
 3. Type the code from the phone
 
-**Turn off** ends it. It also ends by itself after 30 minutes without the PC.
+**Turn off** ends it. **Settings**, **PC editor** opens the same page. It also ends by itself after 30 minutes without the PC.
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-phone.webp" width="260" alt="The page on the phone, with the address and the code">
 
@@ -18,6 +18,7 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 - A dot marks the folders with skins that are in use, and under each of their files it says where, like **On the wallpaper** or **In a widget with Battery**. **Active** above the list shows only these. What you load or unload on the phone shows here within seconds
 - The picture shows the skin as the phone draws it, once a second. The skin doesn't have to be on the screen for it
 - The picture runs a copy of the skin that can't change anything: taps, `!WriteKeyValue` and `!CommandMeasure` do nothing in it
+- **Refresh** on the picture starts the skin in it over from its saved files, like Rainmeter's Refresh, and empties its log first. It is only the page's own copy: a skin that is loaded on the phone refreshes when you save
 - The mouse wheel zooms into the picture where the pointer is, dragging moves it, and a double-click shows all of it again. **+**, **−** and **Fit** do the same. The phone draws the skin bigger for it, so it stays sharp. Only a large skin gets blurry when it is very close
 - Under the picture are the files of the skin's folder, with small pictures and with fonts in their own letters. The path above them leads to the other folders. A click opens a text file in the editor, and shows a picture larger
 - The log shows what is wrong with this skin. A click on a line goes to its section

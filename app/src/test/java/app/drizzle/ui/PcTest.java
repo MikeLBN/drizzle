@@ -328,6 +328,17 @@ public class PcTest {
         assertEquals(2, l.length());
     }
 
+    /** Refresh starts the preview's own skin over: a counter in it begins again. */
+    @Test public void refreshed() throws Exception {
+        enter();
+        file("Mine/Count/Count.ini", "[Rainmeter]\nUpdate=100\n[N]\nMeasure=Calc\nFormula=N+1\n[M]\nMeter=Image\nSolidColor=255,0,0\nW=[N]\nH=10\nDynamicVariables=1\n");
+        String w = "d=0&p=Mine/Count/Count.ini";
+        int first = ask("look?" + w, null).json().getInt("w"), later = first;
+        for (int i = 0; i < 6; i++) { org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1)); later = ask("look?" + w, null).json().getInt("w"); }
+        assertTrue(first + " to " + later, later > first);
+        assertTrue(ask("look?anew=1&" + w, null).json().getInt("w") < later);
+    }
+
     @Test public void droppedFiles() throws Exception {
         enter();
         JSONArray f = post("there", new JSONObject().put("d", 0).put("files", new JSONArray().put("Drizzle/Clock/Clock.ini").put("New/New.ini").put("New/x.exe").put("New/../../x.ini"))).json().getJSONArray("files");
@@ -344,6 +355,24 @@ public class PcTest {
         ShadowLooper.idleMainLooper();
         assertNull(PcServer.on);
         assertNotNull(text(a.getWindow().getDecorView(), "Turn on"));
+
+        // the button on the start page is lit while it is on, and opens this page and turns it on
+        org.robolectric.android.controller.ActivityController<MainActivity> home = Robolectric.buildActivity(MainActivity.class).setup();
+        TextView pc = home.get().getWindow().getDecorView().findViewWithTag("pc");
+        assertEquals("PC editor", pc.getContentDescription());
+        pc.performClick();
+        android.content.Intent i = org.robolectric.Shadows.shadowOf(home.get()).getNextStartedActivity();
+        assertEquals(PcActivity.class.getName(), i.getComponent().getClassName());
+        assertTrue(i.getBooleanExtra("on", false));
+        PcServer.on = s = new PcServer(d, InetAddress.getByName("127.0.0.1"), 0);
+        home.pause().resume();
+        assertEquals("PC editor, on", pc.getContentDescription());
+        s.stop("");
+        ShadowLooper.idleMainLooper();
+        assertEquals("PC editor", pc.getContentDescription());
+        // without a network it says why, and nothing is on
+        PcActivity b = Robolectric.buildActivity(PcActivity.class, i).setup().get();
+        if (PcServer.on == null) assertNotNull(text(b.getWindow().getDecorView(), "Turn on")); else PcServer.on.stop("");
     }
     private static TextView text(android.view.View v, String s) {
         if (v instanceof TextView && ((TextView) v).getText().toString().equals(s)) return (TextView) v;
