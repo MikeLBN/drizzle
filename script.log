@@ -1,0 +1,61 @@
+picture pc-on
+['PC editor', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '044 055', 'No PC is there now.', 'Turn off']
+wrong code: That isn't the code. 4 tries left
+picture pc-login
+picture pc-list
+ContextTitle ContextTitle [322, 216] button [407, 189]
+    ['ContextTitle', 'ContextTitle, ContextTitle2, ContextTitle3...\n\nIf not blank, adds an item to the skin\'s context menu under "Custom skin actions". Up to 25 ContextTitleN options are allowed, with up to 30 characters per option. Additional characters are truncated with an ellip', 'https://docs.rainmeter.net/manual/skins/rainmeter-section/#ContextTitle', 3, 0]
+    closed: None
+ContextAction !WriteKeyValue [448, 236] button [550, 209]
+    ['!WriteKeyValue', "!WriteKeyValue Parameters: Section, Key, Value, FilePath\nPermanently writes a Key=Value pair below a section in a INI formatted file (such as .ini or .inc files). A skin must be refreshed for a new value written to the skin's .ini or .inc files to be re-read a", 'https://docs.rainmeter.net/manual/bangs/#WriteKeyValue', 0, 0]
+picture pc-manual
+    closed: None
+Wide= Wide [322, 416] button None
+Format=[# Format [322, 656] button [356, 629]
+    ['Format', 'Format Default: %H:%M:%S\n\nDisplay format for the string value of the measure. This can be any combination of text and Time Format codes.\n\nAn example might be:\n\nFormat=%A, %B %#d, %Y %#I:%M %p\nTuesday, January 27, 2015 3:22:30 PM\n\nIf Format is not defined, the ', 'https://docs.rainmeter.net/manual/measures/time/#Format', 5, 0]
+    closed: None
+Measure=Uptime Uptime [389, 356] button [423, 329]
+    ['Uptime', 'Measure=Uptime measures the time since the last restart of the computer.\n\nThe string value of the measure is defined by the Format option. The number value will be the amount of time since the last restart in seconds.', 'https://docs.rainmeter.net/manual/measures/uptime/', 3, 0]
+    closed: None
+Shape= Ellipse [373, 356] button [415, 329]
+    ['Ellipse', 'Ellipse Parameters: CenterX, CenterY, RadiusX, RadiusY\n\nA closed circle or oval.\n\nParameters:\n\nCenterX (required): X coordinate of the center of the ellipse.\nCenterY (required): Y coordinate of the center of the ellipse.\nRadiusX (required): Radius of the ellip', 'https://docs.rainmeter.net/manual/meters/shape/#Ellipse', 0, 0]
+    closed: None
+Name= Clock [364, 285] button None
+Meter=Shape Meter [322, 356] button [347, 329]
+    ['Meter', 'Meter\n\nType of the meter (e.g. Bar or String). This option is required and may not be changed dynamically.', 'https://docs.rainmeter.net/manual/meters/general-options/#Meter', 0, 0]
+    closed: None
+F1: ['Shape', 'Shape, Shape2, Shape3...\n\nThis is the only Shape meter specific option used. It will define the Shape Type and its definition parameters, and any Attribute and Transform modifiers for the shape(s) to be drawn.\n\nThere can be from one to a reasonably unlimited n', 'https://docs.rainmeter.net/manual/meters/shape/#Shape', 42, 0]
+Esc: None text
+before typing: [356, 369]
+typing hides it: None ['Drizzle - Clock.ini', 'Clock.iniDrizzle/Clock *']
+scrolled: [0, 'translate(0px)']
+selected with the mouse: ntextTitle=12 or 24 h
+a header, first line: [398, 166]
+    ['[Rainmeter]', 'The [Rainmeter] section of a skin defines options for the entire skin.\n\nNote:\n\nThe [Rainmeter] section does not support Dynamic Variables or changes using the !SetOption bang, with the exception of custom Context menu items.', 'https://docs.rainmeter.net/manual/skins/rainmeter-section/', 3, 0]
+no internet: !WriteKeyValue ['!WriteKeyValue', "!WriteKeyValue Parameters: Section, Key, Value, FilePath\nPermanently writes a Key=Value pair below a section in a INI formatted file (such as .ini or .inc files). A skin must be refreshed for a new value written to the skin's .ini or .inc files to be re-read a", 'https://docs.rainmeter.net/manual/bangs/#WriteKeyValue', 0, 0]
+no internet: #Twelve None
+no internet: Uptime ['Uptime', 'Measure=Uptime measures the time since the last restart of the computer.\n\nThe string value of the measure is defined by the Format option. The number value will be the amount of time since the last restart in seconds.', 'https://docs.rainmeter.net/manual/measures/uptime/', 3, 0]
+no internet: Name ['Name', 'One moment', 'https://docs.rainmeter.net/manual/skins/metadata-section/#Name', 0, 0]
+colors at the top: []
+colors further down: [['Change this color', 'rgba(255,255,255,0.03137254901960784)', 1068, 249], ['Change this color', 'rgba(255,255,255,0.1568627450980392)', 1089, 249], ['Go to Sky', 'rgba(161,198,234,1)', 450, 529], ['Go to Text', 'rgba(236,240,246,1)', 458, 809]]
+picture pc-color-shape
+picked: Shape=Ellipse 65,65,64 | Fill Color 255,255,255,8 | StrokeWidth 2 | Stroke Color 255,255,255,40 -> Shape=Ellipse 65,65,64 | Fill Color 255,128,0,8 | StrokeWidth 2 | Stroke Color 255,255,255,40 text
+one step back: True True [['Change this color', 'rgba(255,255,255,0.03137254901960784)', 1068, 249], ['Change this color', 'rgba(255,255,255,0.1568627450980392)', 1089, 249], ['Go to Sky', 'rgba(161,198,234,1)', 450, 529], ['Go to Text', 'rgba(236,240,246,1)', 458, 809]]
+a variable leads to: ['Drizzle - Look.inc', 'Clock.iniDrizzle/Clock', 'Look.incDrizzle/@Resources'] Sky=161,198,234
+colors there: [['Change this color', 'rgba(161,198,234,1)', 877, 249], ['Change this color', 'rgba(147,129,255,1)', 903, 269], ['Change this color', 'rgba(228,121,63,1)', 894, 289], ['Change this color', 'rgba(242,200,101,1)', 877, 309], ['Change this color', 'rgba(154,188,118,1)', 886, 329], ['Change this color', 'rgba(236,240,246,1)', 886, 349], ['Change this color', 'rgba(236,240,246,0.6274509803921569)', 928, 369], ['Change this color', 'rgba(14,19,29,0.7450980392156863)', 894, 389], ['Go to Back', 'rgba(14,19,29,0.7450980392156863)', 1068, 449], ['Change this color', 'rgba(255,255,255,0.09411764705882353)', 1089, 449], ['Go to Text', 'rgba(236,240,246,1)', 886, 549], ['Go to Faint', 'rgba(236,240,246,0.6274509803921569)', 894, 669], ['Change this color', 'rgba(0,0,0,0.00392156862745098)', 903, 769]]
+picture pc-color
+would write: 48,121,192,128
+Use colors to choose from: 12
+Sky: Sky=161,198,234 -> Sky=48,121,192,128 and in the skin: [['Go to Sky', 'rgba(161,198,234,1)', 450, 529]]
+one step back: True
+an empty one: [['Choose a color', '', 315, 158]]
+chosen: SolidColor=255,255,255
+folded: 0 
+ manual_bangs_.html
+manual_measures_time_.html
+manual_measures_uptime_.html
+manual_meters_general-options_.html
+manual_meters_shape_.html
+manual_skins_metadata-section_.html
+manual_skins_rainmeter-section_.html
+
