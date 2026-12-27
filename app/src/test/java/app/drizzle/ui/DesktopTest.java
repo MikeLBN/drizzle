@@ -179,7 +179,7 @@ public class DesktopTest {
             Object o = list.getAdapter().getItem(i);
             if (o instanceof GalleryActivity.Head) suites.add(o.toString()); else for (Object x : (java.util.List<?>) o) names.add(((GalleryActivity.One) x).title());
         }
-        assertEquals(java.util.List.of("Drizzle", "HistogramW11", "Mine", "Deep / Er"), suites);
+        assertEquals(java.util.List.of("Drizzle", "HistogramW11", "NET", "Time", "UpTime", "Mine", "Deep", "Er", "Two"), suites);
         int files = 0;
         for (java.util.List<String> f : d.all().values()) files += f.size();
         assertEquals("each file once", files, names.size());
@@ -196,8 +196,8 @@ public class DesktopTest {
         list.setSelection(list.getAdapter().getCount() - 1);
         draw(v, 1080, 2400);
         int less = list.getAdapter().getCount();
-        press((View) find(v, "Deep / Er").getParent());
-        assertEquals(less - 1, list.getAdapter().getCount());
+        press((View) find(v, "Er").getParent());
+        assertEquals("the line of its skin", less - 1, list.getAdapter().getCount());
         list.setSelection(0);
         for (int i = 0; i < 2; i++) { draw(v, 1080, 2400); wait(1); }
         save(draw(v, 1080, 2400), "gallery-folded");
@@ -205,9 +205,9 @@ public class DesktopTest {
         until(() -> next.getAdapter().getCount() > 0);
         assertEquals("as it was left", less - 1, next.getAdapter().getCount());
         find.setText("three");
-        assertEquals("the suite, the folder and a line", 3, list.getAdapter().getCount());
+        assertEquals("the suite, two folders and a line", 4, list.getAdapter().getCount());
         find.setText("two,");
-        assertEquals("the suite and one line", 2, list.getAdapter().getCount());
+        assertEquals("the suite, the folder and one line", 3, list.getAdapter().getCount());
         find.setText("nothing like it");
         assertEquals(0, list.getAdapter().getCount());
         assertNotNull(find(v, "No skin has this in its name"));
@@ -240,7 +240,7 @@ public class DesktopTest {
         // to a widget, chosen by how it looks
         find.setText("mine");
         draw(v, 1080, 2400);
-        press(find(v, "Two, Big"));
+        press(find(v, "Big"));
         ShadowLooper.idleMainLooper();
         assertNotNull(find(dialog().getWindow().getDecorView(), "The Big one\nBy Me"));
         press(find(dialog().getWindow().getDecorView(), "Add to a widget"));

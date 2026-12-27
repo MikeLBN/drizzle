@@ -43,7 +43,7 @@ On **Home**, tap the number of skins to see all of them with their pictures. Tap
 
 Drag it where you want it and tap **Save**. If a widget has no room left, Drizzle offers to make all its skins smaller. The pictures show the skins on your phone, so a skin that needs the internet or music can look empty there.
 
-On the pages of the wallpaper and of a widget, **Skins** opens the same gallery for that place. Tap a suite, or a folder in it, to fold and unfold it. What is loaded comes first. A tap loads a skin or takes it off, as many as you like, and holding one shows it bigger. **Files and folders** at the top lists the folders as Rainmeter does, with a picture of each skin and a check at what is loaded. Tap a file to load or unload it. **⋮** has the details of a skin and its editor, and on a folder it can unload or delete everything in it.
+On the pages of the wallpaper and of a widget, **Skins** opens the same gallery for that place. Suites show their folders, one inside the other as on the disk, and a tap folds or unfolds each. A folder that has only one skin shows as that skin. What is loaded comes first. A tap loads a skin or takes it off, as many as you like, and holding one shows it bigger. **Files and folders** at the top lists the folders as Rainmeter does, with a picture of each skin and a check at what is loaded. Tap a file to load or unload it. **⋮** has the details of a skin and its editor, and on a folder it can unload or delete everything in it.
 
 A yellow triangle means that part of the skin can't work on Android. The line below the file says which.
 

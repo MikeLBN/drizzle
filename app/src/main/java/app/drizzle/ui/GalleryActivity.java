@@ -40,22 +40,46 @@ public final class GalleryActivity extends Activity {
     /** One file of a skin: those with several look different in each. */
     static final class One {
         final String id, file, suite, name;
-        /** The folders between the suite and the skin's own. */
-        final String under;
+        /** The folders it is shown in, from the suite down. */
+        final String[] in;
         /** The file's own name when the skin has others, else empty. */
         final String variant;
-        One(String id, String file, String suite, String under, String name, String variant) { this.under = under; this.id = id; this.file = file; this.suite = suite; this.name = name; this.variant = variant; }
+        One(String id, String file, String suite, String[] in, String name, String variant) { this.in = in; this.id = id; this.file = file; this.suite = suite; this.name = name; this.variant = variant; }
         String title() { return variant.isEmpty() ? name : name + ", " + variant; }
+        /** Where its folder has a line of its own, the file's name is enough. */
+        String leaf() { return in.length > 0 && in[in.length - 1].equals(name) ? file.replaceFirst("(?i)\\.ini$", "") : title(); }
     }
 
     /** The line with the name of a suite, or of a folder in one. A tap folds what is below it. */
     static final class Head {
         final String name, key;
-        final boolean suite, open;
-        final int count;
-        Head(String name, String key, boolean suite, boolean open, int count) { this.name = name; this.key = key; this.suite = suite; this.open = open; this.count = count; }
+        final boolean open;
+        /** 0 for a suite, 1 for a folder in it, and so on. */
+        final int depth, count;
+        Head(String name, String key, int depth, boolean open, int count) { this.name = name; this.key = key; this.depth = depth; this.open = open; this.count = count; }
         @Override public String toString() { return name; }
     }
+
+    /** The skins next to each other in one line of the list. */
+    static final class Line extends ArrayList<One> {
+        final int depth;
+        final boolean loaded;
+        Line(int depth, boolean loaded, List<One> l) { super(l); this.depth = depth; this.loaded = loaded; }
+    }
+
+    /** A folder with what is in it. */
+    private static final class Folder {
+        final Map<String, Folder> in = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        final List<One> skins = new ArrayList<>();
+        int count;
+        void add(One o, int depth) {
+            count++;
+            if (depth == o.in.length) skins.add(o); else in.computeIfAbsent(o.in[depth], k -> new Folder()).add(o, depth + 1);
+        }
+    }
+
+    /** How far a folder's content is set in, for each folder it is in. */
+    private int inset(int depth) { return Ui.dp(this, 16 * Math.min(depth, 5)); }
 
     private Desktop desk;
     private boolean wallpapers, widgets, into;
@@ -93,8 +117,9 @@ public final class GalleryActivity extends Activity {
                 int m = Ui.dp(a, 5);
                 for (int k = 0; k < columns; k++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(m, m, m, m); l.addView(cell(), p); }
             }
-            List<?> line = (List<?>) rows.get(i);
-            for (int k = 0; k < columns; k++) fill(l.getChildAt(k), k < line.size() ? (One) line.get(k) : null);
+            Line line = (Line) rows.get(i);
+            l.setPadding(Ui.dp(a, 12) + inset(line.depth), 0, Ui.dp(a, 12), 0);
+            for (int k = 0; k < columns; k++) fill(l.getChildAt(k), k < line.size() ? line.get(k) : null, line.loaded);
             return l;
         }
     };
@@ -147,6 +172,9 @@ public final class GalleryActivity extends Activity {
             r.setBackground(Ui.back(this, 0, 16));
             r.setMinimumHeight(Ui.dp(this, 48));
             r.addView(Ui.icon(this, R.drawable.i_chevron, Ui.FAINT), new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
+            LinearLayout.LayoutParams f = new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20));
+            f.leftMargin = Ui.dp(this, 8);
+            r.addView(Ui.icon(this, R.drawable.i_folder, Ui.FAINT), f);
             TextView name = Ui.medium(Ui.text(this, "", 17, Ui.TEXT));
             name.setSingleLine();
             name.setEllipsize(TextUtils.TruncateAt.END);
@@ -159,13 +187,13 @@ public final class GalleryActivity extends Activity {
             out.addView(r, p);
         }
         r = (LinearLayout) out.getChildAt(0);
-        r.setPadding(Ui.dp(this, h.suite ? 8 : 24), 0, Ui.dp(this, 14), 0);
+        r.setPadding(Ui.dp(this, 8) + inset(h.depth), 0, Ui.dp(this, 14), 0);
         r.getChildAt(0).setRotation(h.open ? 90 : 0);
-        TextView name = (TextView) r.getChildAt(1);
+        r.getChildAt(1).setVisibility(h.key.isEmpty() ? View.GONE : View.VISIBLE);
+        TextView name = (TextView) r.getChildAt(2);
         name.setText(h.name);
-        name.setTextSize(h.suite ? 17 : 15);
-        name.setTextColor(h.suite ? Ui.TEXT : Ui.FAINT);
-        ((TextView) r.getChildAt(2)).setText(String.valueOf(h.count));
+        name.setTextSize(h.depth == 0 ? 17 : 15);
+        ((TextView) r.getChildAt(3)).setText(String.valueOf(h.count));
         r.setTag(h.key);
         r.setContentDescription(h.name + ", " + (h.count == 1 ? "1 skin" : h.count + " skins") + (h.open ? ", open" : ", folded"));
         r.setOnClickListener(v -> fold(h));
@@ -206,10 +234,19 @@ public final class GalleryActivity extends Activity {
         List<Files> folders = desk.folders();
         new Thread(() -> {
             List<One> l = new ArrayList<>();
-            for (Files in : folders) for (Map.Entry<String, List<String>> e : desk.all(in).entrySet()) {
-                String config = e.getKey(), id = Desktop.id(config, in.id);
-                int cut = config.indexOf('\\'), last = config.lastIndexOf('\\');
-                for (String f : e.getValue()) l.add(new One(id, f, Desktop.shown(Desktop.suite(id)), cut == last ? "" : config.substring(cut + 1, last).replace("\\", " / "), config.substring(last + 1), e.getValue().size() < 2 ? "" : f.replaceFirst("(?i)\\.ini$", "")));
+            for (Files in : folders) {
+                Map<String, List<String>> skins = desk.all(in);
+                // folders with others in them
+                java.util.Set<String> up = new java.util.HashSet<>();
+                for (String c : skins.keySet()) for (int i = c.indexOf('\\'); i > 0; i = c.indexOf('\\', i + 1)) up.add(c.substring(0, i).toLowerCase(Locale.ROOT));
+                for (Map.Entry<String, List<String>> e : skins.entrySet()) {
+                    String config = e.getKey(), id = Desktop.id(config, in.id);
+                    String[] parts = config.split("\\\\");
+                    // a folder that has only one skin and nothing else is that skin
+                    boolean own = parts.length > 1 && (e.getValue().size() > 1 || up.contains(config.toLowerCase(Locale.ROOT)));
+                    String[] path = parts.length < 2 ? new String[0] : java.util.Arrays.copyOfRange(parts, 1, own ? parts.length : parts.length - 1);
+                    for (String f : e.getValue()) l.add(new One(id, f, Desktop.shown(Desktop.suite(id)), path, parts[parts.length - 1], e.getValue().size() < 2 ? "" : f.replaceFirst("(?i)\\.ini$", "")));
+                }
             }
             runOnUiThread(() -> { if (mine == reading) { boolean first = all == null; all = l; fill(); if (first && Ui.tv(this)) list.requestFocus(); } });
             // what doesn't work of each
@@ -238,40 +275,32 @@ public final class GalleryActivity extends Activity {
         }
         String want = find.getText().toString().trim().toLowerCase(Locale.ROOT);
         rows.clear();
-        // each suite with its folders. The skins that lie in no folder come first
-        Map<String, Map<String, List<One>>> suites = new java.util.LinkedHashMap<>();
-        java.util.Set<String> every = new java.util.HashSet<>();
-        if (!before.isEmpty()) suites.put("", new java.util.TreeMap<>());
+        Folder loaded = new Folder();
+        Map<String, Folder> suites = new java.util.LinkedHashMap<>();
+        Map<String, String> names = new java.util.HashMap<>();
         for (One o : all) {
-            boolean on = before.contains(key(o.id, o.file));
-            String suite = on ? "" : Desktop.suite(o.id);
-            every.add(Desktop.suite(o.id));
-            if (!(o.suite + " " + o.under + " " + o.title() + " " + o.file).toLowerCase(Locale.ROOT).contains(want)) continue;
-            suites.computeIfAbsent(suite, k -> new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER)).computeIfAbsent(on ? "" : o.under, k -> new ArrayList<>()).add(o);
+            String suite = Desktop.suite(o.id);
+            names.put(suite, o.suite);
+            if (!(o.suite + " " + String.join(" ", o.in) + " " + o.title() + " " + o.file).toLowerCase(Locale.ROOT).contains(want)) continue;
+            if (before.contains(key(o.id, o.file))) { loaded.skins.add(o); loaded.count++; }
+            suites.computeIfAbsent(suite, k -> new Folder()).add(o, 0);
         }
-        android.content.SharedPreferences left = getSharedPreferences("gallery", MODE_PRIVATE);
-        for (Map.Entry<String, Map<String, List<One>>> e : suites.entrySet()) {
-            int n = 0;
-            for (List<One> l : e.getValue().values()) n += l.size();
-            if (n == 0) continue;
-            boolean loaded = e.getKey().isEmpty();
-            // many suites start folded, so that all of them can be seen
-            boolean open = !want.isEmpty() || left.getBoolean(e.getKey(), loaded || every.size() <= 3);
-            rows.add(new Head(loaded ? "Loaded" : e.getValue().values().iterator().next().get(0).suite, e.getKey(), true, open, n));
-            if (!open) continue;
-            for (Map.Entry<String, List<One>> in : e.getValue().entrySet()) {
-                if (!in.getKey().isEmpty()) {
-                    String key = e.getKey() + "\\" + in.getKey();
-                    boolean is = !want.isEmpty() || left.getBoolean(key, true);
-                    rows.add(new Head(in.getKey(), key, false, is, in.getValue().size()));
-                    if (!is) continue;
-                }
-                for (int i = 0; i < in.getValue().size(); i += columns) rows.add(in.getValue().subList(i, Math.min(in.getValue().size(), i + columns)));
-            }
-        }
+        // many suites start folded, so that all of them can be seen
+        boolean few = names.size() <= 3;
+        if (loaded.count > 0) show(loaded, "Loaded", "", 0, !want.isEmpty(), true);
+        for (Map.Entry<String, Folder> e : suites.entrySet()) show(e.getValue(), names.get(e.getKey()), e.getKey(), 0, !want.isEmpty(), few);
         none.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
         none.setText(all.isEmpty() ? "No skins yet" : "No skin has this in its name");
         adapter.notifyDataSetChanged();
+    }
+
+    /** A folder's line, and below it the skins in it, then its folders, each set in a step more. all: whatever was folded is open. */
+    private void show(Folder f, String name, String key, int depth, boolean all, boolean open) {
+        boolean is = all || getSharedPreferences("gallery", MODE_PRIVATE).getBoolean(key, open);
+        rows.add(new Head(name, key, depth, is, f.count));
+        if (!is) return;
+        for (int i = 0; i < f.skins.size(); i += columns) rows.add(new Line(depth, key.isEmpty(), f.skins.subList(i, Math.min(f.skins.size(), i + columns))));
+        for (Map.Entry<String, Folder> e : f.in.entrySet()) show(e.getValue(), e.getKey(), key + "\\" + e.getKey(), depth + 1, all, open);
     }
 
     // ---- a skin in the list
@@ -312,13 +341,13 @@ public final class GalleryActivity extends Activity {
         return c;
     }
 
-    private void fill(View v, One o) {
+    private void fill(View v, One o, boolean loaded) {
         LinearLayout c = (LinearLayout) v, r = (LinearLayout) c.getChildAt(1);
         c.setVisibility(o == null ? View.INVISIBLE : View.VISIBLE);
         c.setTag(o == null ? null : o.id + "\\" + o.file);
         if (o == null) { c.getChildAt(0).setTag(null); return; }
         small.into((ImageView) c.getChildAt(0), o.id, o.file);
-        ((TextView) r.getChildAt(0)).setText(o.title());
+        ((TextView) r.getChildAt(0)).setText(loaded ? o.title() : o.leaf());
         boolean bad = bad(o);
         r.getChildAt(1).setVisibility(bad ? View.VISIBLE : View.GONE);
         r.getChildAt(2).setVisibility(into && in(desk, o) ? View.VISIBLE : View.GONE);
