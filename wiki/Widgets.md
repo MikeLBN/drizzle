@@ -26,6 +26,8 @@ What you see is the widget in its real size, and [where it is](#where-it-is-on-t
 
 ## Where it is on the home screen
 
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widget-place-home.webp" width="260" alt="A widget with a clock on the home screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widget-place.webp" width="260" alt="The same widget in the app, at the same place on the same piece of the wallpaper">
+
 The page has the widget exactly where it is on the home screen, with the same piece of your wallpaper behind it, so you can fit skins to the picture. It works with any wallpaper, also a live one, and needs no permission. Only the wallpaper shows, without icons and other widgets.
 
 - Android tells Drizzle where a widget is only when you tap it. Until then the page has it in the middle and says **Tap it on the home screen to line it up**. After you moved a widget, tap it once more
