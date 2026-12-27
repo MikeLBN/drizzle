@@ -328,6 +328,20 @@ public class PcTest {
         assertEquals(2, l.length());
     }
 
+    /** The browser names a page by its number in the index, and there is no other way to a page. */
+    @Test public void manual() throws Exception {
+        assertEquals(401, ask("manual?page=0&id=Refresh", null).status);
+        JSONObject index = ask("manual.json", null).json();
+        assertTrue(index.getJSONArray("pages").getString(0).startsWith("manual/"));
+        enter();
+        for (String p : new String[]{"-1", "9999", "https://example.com/", ""}) assertEquals(p, 400, ask("manual?id=x&page=" + p, null).status);
+        // what was loaded before is there without a network
+        File kept = new File(app.getCacheDir(), "manual/" + index.getJSONArray("pages").getString(0).replace('/', '_') + ".html");
+        kept.getParentFile().mkdirs();
+        Files.write(kept.toPath(), "<dl><dt id=\"Refresh\"><code>!Refresh</code></dt><dd>Again</dd></dl>".getBytes());
+        assertEquals("[[\"dt\",[\"code\",\"!Refresh\"]],[\"dd\",\"Again\"]]", ask("manual?page=0&id=Refresh", null).json().getJSONArray("nodes").toString());
+    }
+
     /** Refresh starts the preview's own skin over: a counter in it begins again. */
     @Test public void refreshed() throws Exception {
         enter();

@@ -32,6 +32,8 @@ if short:
         press("Save")
         time.sleep(2)
     start(".ui.MainActivity")
+elif "manual" in sys.argv:
+    pass
 elif "folds" in sys.argv:
     press("Wallpaper")
     v = bounds(find("The screen"))
@@ -267,6 +269,59 @@ if "folds" in sys.argv:
         click("#colors")
         picture("pc-colors-" + n)
     print(shell("logcat -d -b crash"))
+    ff(at, method="DELETE")
+    sys.exit()
+if "manual" in sys.argv:
+    def act(kind, *what): ff(at + "/actions", {"actions": [{"type": kind, "id": kind, **({"parameters": {"pointerType": "mouse"}} if kind == "pointer" else {}), "actions": list(what)}]}); time.sleep(1)
+    # where a letter stands on the page, from the painted text
+    def spot(line, w):
+        return js("""const d = [...document.querySelectorAll('.paint>div')].find(d => d.textContent.startsWith(arguments[0])); if (!d) return null; let i = d.textContent.indexOf(arguments[1]) + 1;
+            const k = document.createTreeWalker(d, NodeFilter.SHOW_TEXT); let n; while (n = k.nextNode()) { if (i < n.length) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); const b = r.getBoundingClientRect(); return [Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2)]; } i -= n.length; }""", line, w)
+    ask = lambda: js("const a = document.querySelector('.ask'), r = a.getBoundingClientRect(); return a.hidden ? null : [Math.round(r.x), Math.round(r.y)]")
+    card = lambda: js("const c = document.querySelector('.manual'); return c && [c.querySelector('header b').textContent, c.querySelector('.body').innerText.slice(0, 260), c.querySelector('footer a').href, c.querySelectorAll('.body a').length, [...c.querySelectorAll('*')].filter(e => e.getAttributeNames().some(n => /^on/.test(n))).length]")
+    def rest(line, w):
+        p = spot(line, w)
+        act("pointer", {"type": "pointerMove", "x": p[0] - 3, "y": p[1]}, {"type": "pointerMove", "x": p[0], "y": p[1], "duration": 50})
+        return p
+    for t in ("Drizzle", "Clock"):
+        click(f"//nav//summary[.='{t}']", "xpath")
+    click("//nav//button[.='Clock.ini']", "xpath")
+    time.sleep(3)
+    for line, w in (("ContextTitle", "ContextTitle"), ("ContextAction", "!WriteKeyValue"), ("Wide=", "Wide"), ("Format=[#", "Format"), ("Measure=Uptime", "Uptime"), ("Shape=", "Ellipse"), ("Name=", "Clock"), ("Meter=Shape", "Meter")):
+        p = rest(line, w)
+        print(line, w, p, "button", ask())
+        if ask():
+            click(".ask")
+            for _ in range(20):
+                if "One moment" not in card()[1]: break
+                time.sleep(1)
+            print("   ", card())
+            if w == "!WriteKeyValue": picture("pc-manual")
+            js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
+            print("    closed:", card())
+    # the keyboard, and typing with the mouse resting on a word
+    js("const t = document.querySelector('.text'), i = t.value.indexOf('Formula=') + 1 || t.value.indexOf('Shape=') + 2; t.focus(); t.setSelectionRange(i, i)")
+    write(text(), "\ue031")
+    time.sleep(3)
+    print("F1:", card())
+    write(".manual", "\ue00c")
+    print("Esc:", card(), js("return document.activeElement.className"))
+    rest("Format=[#", "Format")
+    print("before typing:", ask())
+    write(text(), "x")
+    print("typing hides it:", ask(), titles())
+    write(text(), "\ue003")
+    p, q = spot("ContextTitle", "ContextTitle"), spot("ContextTitle", "hours")
+    act("pointer", {"type": "pointerMove", "x": p[0], "y": p[1]}, {"type": "pointerDown", "button": 0}, {"type": "pointerMove", "x": q[0], "y": q[1], "duration": 700}, {"type": "pointerUp", "button": 0})
+    print("selected with the mouse:", js("const t = document.querySelector('.text'); return t.value.slice(t.selectionStart, t.selectionEnd)"))
+    # the last lines of the box, where the card goes up, and a page that was loaded before with no network
+    click(".all")
+    rest("[Rainmeter]", "Rain")
+    print("a header, first line:", ask())
+    click(".ask")
+    time.sleep(3)
+    print("   ", card())
+    print(shell("logcat -d -b crash"), shell(f"ls /data/data/{APP}/cache/manual"))
     ff(at, method="DELETE")
     sys.exit()
 if "files" in sys.argv:

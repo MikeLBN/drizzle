@@ -71,10 +71,12 @@ final class PcServer {
     private int wrong;
     private volatile long used = SystemClock.elapsedRealtime(), entered;
     Runnable changed = () -> { };
+    private final Manual manual;
 
     PcServer(Desktop desk, InetAddress at, int port) throws IOException {
         this.desk = desk;
         c = desk.c;
+        manual = new Manual(c);
         SecureRandom r = new SecureRandom();
         code = String.format(Locale.ROOT, "%06d", r.nextInt(1_000_000));
         byte[] b = new byte[32];
@@ -169,9 +171,9 @@ final class PcServer {
             Map<String, String> q = query(cut < 0 ? "" : first[1].substring(cut + 1));
             boolean post = first[0].equals("POST");
             if (!post && !first[0].equals("GET")) throw new Refused(405, "Only GET and POST");
-            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/fold.js") || path.equals("/pc.css"))) {
+            if (!post && (path.equals("/") || path.equals("/pc.js") || path.equals("/fold.js") || path.equals("/manual.js") || path.equals("/manual.json") || path.equals("/pc.css"))) {
                 body = assetBytes(path.equals("/") ? "pc.html" : path.substring(1));
-                type = path.equals("/") ? "text/html; charset=utf-8" : path.endsWith("js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
+                type = path.equals("/") ? "text/html; charset=utf-8" : path.endsWith("json") ? "application/json; charset=utf-8" : path.endsWith("js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
             } else {
                 if (!"1".equals(h.get("x-drizzle"))) throw new Refused(403, "Only from Drizzle's own page");
                 if (!path.equals("/login") && !entered(h.get("cookie"))) throw new Refused(401, "The code first");
@@ -245,6 +247,7 @@ final class PcServer {
             case "/active": return new JSONObject().put("active", onMain(this::active));
             case "/users": return new JSONObject().put("files", new JSONArray(users(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"))));
             case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"), q.get("k"), "1".equals(q.get("anew")));
+            case "/manual": return manual.part(app.drizzle.engine.Text.whole(q.getOrDefault("page", ""), -1), q.getOrDefault("id", ""));
             case "/folder": return folder(files(q.get("d")), q.get("p"));
             case "/picture": return picture(file(q.get("d"), q.get("p"), false), Math.max(16, Math.min(1600, app.drizzle.engine.Text.whole(q.getOrDefault("most", ""), 96))));
         } else switch (path) {

@@ -50,6 +50,6 @@ Google Play Protect may warn about the app because of these. See [Install and up
 - Skins with `WebParser` or `Ping` contact the addresses written in them
 - The Weather skin asks Open-Meteo, once you have chosen a city. Only the city goes there
 - The cover of the music, if the player only says where it is on the web
-- **PC editor**, while you have it on, answers a PC in the same network, unencrypted
+- **PC editor**, while you have it on, answers a PC in the same network, unencrypted. When you open a part of Rainmeter's manual there, the phone loads that page from docs.rainmeter.net and keeps it for 30 days
 
 There is no account, no ads and no tracking.

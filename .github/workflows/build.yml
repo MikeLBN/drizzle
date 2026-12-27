@@ -86,7 +86,7 @@ jobs:
         run: |
           set -o pipefail
           export DRIZZLE_KEY_PASSWORD="$(printf %s "$DRIZZLE_KEY_PASSWORD" | tr -d '\r\n')"
-          node --test tools/fold.test.js > fold.log 2>&1 || { tee build.log < fold.log; exit 1; }
+          node --test tools/*.test.js > fold.log 2>&1 || { tee build.log < fold.log; exit 1; }
           if [ -n "$ONLY" ]; then gradle testReleaseUnitTest --tests "$ONLY" --no-daemon 2>&1 | tee build.log; exit; fi
           gradle testReleaseUnitTest lintRelease assembleRelease --no-daemon --continue 2>&1 | tee build.log
 

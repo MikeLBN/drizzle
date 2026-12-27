@@ -29,7 +29,7 @@ Drizzle has its own engine, written after Rainmeter's source code: the same opti
 - **Phone data**: the next alarm, the battery's temperature, volumes, mobile network, sensors and [more](https://github.com/MikeLBN/drizzle/wiki/Phone-data), with Drizzle's own measure
 - **Install** `.rmskin` packages, or add folders of skins from anywhere on the phone or a card
 - **Layouts** in Rainmeter's own format, and separate ones for horizontal and vertical
-- **Rainmeter's log** with a debug mode, and an **editor** with syntax colors, on the phone or in the browser of a PC on the same network, with **PC editor** at the top of the start page. There with two files side by side, and skins go up and down as packages
+- **Rainmeter's log** with a debug mode, and an **editor** with syntax colors, on the phone or in the browser of a PC on the same network, with **PC editor** at the top of the start page. There with two files side by side and Rainmeter's manual for the word under the mouse, and skins go up and down as packages
 - **One skin for both**: `DrizzleIgnore` in `[Rainmeter]` lists sections that only Windows should run
 - **Says what doesn't work**: skins that ask for something Android can't do have a yellow triangle in the list, with the reason
 - **Widgets**: areas on the home screen for one skin or several, each where and as big as you want it, live or once a minute
@@ -216,7 +216,7 @@ It is not an official product of Anthropic, of the Rainmeter Team or of any comp
 
 ## Dependencies
 
-- Services: Open-Meteo for the weather skin, once you choose a city. No key, no account
+- Services: Open-Meteo for the weather skin, once you choose a city, and docs.rainmeter.net for the parts of [Rainmeter's documentation](https://github.com/rainmeter/rainmeter-docs) (CC BY-NC-SA 3.0) that you open in the PC editor. No key, no account. The app has only an index of that documentation, none of its text
 - No libraries in the app: it uses only what is in Android. It comes with the font Selawik (SIL OFL 1.1) and RainLexer's word lists and colors (GPL v2)
 - To build: [Gradle](https://gradle.org) and the Android Gradle Plugin (Apache 2.0)
 - Tests only: [JUnit 4](https://junit.org/junit4/) (EPL 1.0), [Robolectric](https://robolectric.org) (MIT), and [illustro](https://github.com/rainmeter/rainmeter/tree/master/Build/Skins/illustro), Rainmeter's own skins (CC BY-NC-SA 3.0), fetched by the build and not part of this repository or the app

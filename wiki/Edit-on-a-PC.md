@@ -31,6 +31,16 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-fonts.webp" width="800" alt="The fonts to choose from, over the text of a skin">
 
+## Rainmeter's manual
+
+Rest the mouse on an option, a type of measure or meter, a bang or a built-in variable. If Rainmeter's manual explains it, a small **?** shows above the word. A click on it opens that part right there, with a link to the full page. **F1** does the same for the word at the caret, and **Esc** closes it.
+
+- It goes by the section: `Format` in a Time measure is something else than in an Uptime measure
+- There is no **?** where the place isn't sure, like for an option in a style that means different things in different meters
+- `!Android`, `Plugin=Android` and `DrizzleIgnore` are Drizzle's own and lead to this wiki
+- The phone loads the page from docs.rainmeter.net when you click, and keeps it for 30 days, so the first look at each page needs the internet
+- The text is Rainmeter's documentation, [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)
+
 ## Two files at once
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-two.webp" width="800" alt="A skin and the file it includes next to each other, with one picture for both">
@@ -63,7 +73,7 @@ Skins can hold private things, like your city or a key. Look before you share a 
 - It is off until you turn it on, and only a browser that typed the code gets in. The code is new each time. Five wrong tries turn it off
 - It gives only files in the skins folders, and only kinds that skins use. Of others only the name and size show
 - Other websites that are open in the same browser can't reach it
-- The page comes from the phone and loads nothing from the internet
+- The page comes from the phone, and the browser loads nothing from the internet. When you open a part of the manual, the phone loads that page from docs.rainmeter.net, only then and only from there
 - **It isn't encrypted.** Someone in the same network with the right tools could read what goes between the PC and the phone, the code too. Use it at home, not in a café or a hotel
 - It only answers over Wi-Fi, a cable or the phone's own hotspot, never over the mobile network
 

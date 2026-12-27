@@ -30,6 +30,7 @@ $('login').onsubmit = async e => {
 
 async function begin() {
   const o = await call('list');
+  if (!manual) call('manual.json').then(i => { manual = new Manual(i); }).catch(() => { });
   $('login').hidden = true; $('app').hidden = false;
   schemes = o.schemes; scheme = o.scheme;
   if (!panes.length) new Pane();
@@ -150,9 +151,21 @@ const shut = new Map(), findable = 'onbeforematch' in document.body;
 class Pane {
   constructor() {
     const x = $('pane').content.cloneNode(true).firstElementChild, q = n => x.querySelector('.' + n);
-    this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null; this.code = new Folds(''); this.was = null;
-    for (const n of ['name', 'all', 'font', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text']) this[n + (/save|close|font|all/.test(n) ? 'Button' : '')] = q(n);
-    this.text.addEventListener('scroll', () => this.move());
+    this.box = x; this.file = null; this.saved = ''; this.busy = false; this.rows = []; this.users = null; this.asking = null; this.code = new Folds(''); this.was = null; this.shown = []; this.about = null; this.resting = null;
+    for (const n of ['name', 'all', 'font', 'save', 'close', 'links', 'edit', 'lines', 'paint', 'text', 'ask']) this[n + (/save|close|font|all/.test(n) ? 'Button' : '')] = q(n);
+    this.text.addEventListener('scroll', () => { this.move(); this.ask.hidden = true; });
+    // a rest of the mouse on a word that the manual knows shows the button for it, above the line
+    this.text.addEventListener('mousemove', e => {
+      const r = this.text.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      clearTimeout(this.resting);
+      if (e.buttons) { this.ask.hidden = true; return; }
+      this.resting = setTimeout(() => this.offer(this.under(x, y)), this.ask.hidden ? 160 : 280);
+    });
+    this.text.addEventListener('mouseleave', () => { clearTimeout(this.resting); this.resting = setTimeout(() => this.offer(null), 400); });
+    this.text.addEventListener('mousedown', () => { clearTimeout(this.resting); this.ask.hidden = true; });
+    this.ask.onmouseenter = () => clearTimeout(this.resting);
+    this.ask.onmouseleave = () => { this.resting = setTimeout(() => this.offer(null), 280); };
+    this.ask.onclick = () => { const a = this.about; this.ask.hidden = true; if (a) explain(a, this); };
     this.text.addEventListener('beforeinput', e => {
       if (/^history/.test(e.inputType)) { e.preventDefault(); this.step(e.inputType === 'historyUndo'); return; }
       this.was = [this.text.selectionStart, this.text.selectionEnd];
@@ -261,7 +274,31 @@ class Pane {
   row(at) { return this.code.view().slice(0, this.code.toView(at)).split('\n').length - 1; }
   /** Scrolls only as far as it has to. */
   near(at) { const t = this.text, y = this.row(at) * 20; if (y < t.scrollTop) t.scrollTop = Math.max(0, y - 80); else if (y + 40 > t.scrollTop + t.clientHeight) t.scrollTop = y + 120 - t.clientHeight; }
+  /** The word at a place of the box that the manual knows, with its line. */
+  under(x, y) {
+    const row = Math.floor((y - 10 + this.text.scrollTop) / 20), i = this.shown[row], line = this.rows[i];
+    if (!manual || line === undefined) return null;
+    x += this.text.scrollLeft - 8;
+    let col = 0; while (col < line.length && across(line, col + 1) <= x) col++;
+    if (x < 0 || x > across(line, line.length)) return null;
+    const f = manual.at(this.rows, i, col);
+    return f && col < f.to ? { ...f, line: i, row } : null;
+  }
+  offer(f) {
+    this.about = f; this.ask.hidden = !f;
+    if (!f) return;
+    const top = 10 + f.row * 20 - this.text.scrollTop, left = 8 + across(this.rows[f.line], f.to) - this.text.scrollLeft;
+    this.ask.style.top = (top < 18 ? top + 20 : top - 17) + 'px'; this.ask.style.left = Math.max(0, Math.min(this.text.clientWidth - 22, left - 4)) + 'px';
+  }
   key(e) {
+    clearTimeout(this.resting); this.ask.hidden = true;
+    if (e.key === 'F1') {
+      e.preventDefault();
+      if (!manual || !this.file) return;
+      const at = this.selection()[0], before = this.code.full.slice(0, at), i = before.split('\n').length - 1, f = manual.at(this.rows, i, before.length - before.lastIndexOf('\n') - 1);
+      if (f) explain({ ...f, line: i, row: this.shown.indexOf(i) }, this); else state('The manual has nothing sure about this word');
+      return;
+    }
     const t = this.text, k = e.key.toLowerCase(), c = this.code, x = this.selection()[0];
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y' && !e.shiftKey)) { e.preventDefault(); this.step(k === 'z' && !e.shiftKey); }
     else if (e.ctrlKey && e.shiftKey && !e.altKey && (e.code === 'BracketLeft' || e.code === 'BracketRight')) {
@@ -306,6 +343,7 @@ class Pane {
       if (d.kind !== k) { d.kind = k; if (k === 'hide') d.setAttribute('hidden', findable ? 'until-found' : ''); else d.removeAttribute('hidden'); d.className = shut ? 'shut' : ''; if (shut) d.dataset.n = k; }
       if (g.kind !== k) { g.kind = k; g.className = k === 'hide' ? 'hide' : shut ? 'can shut' : k ? 'can' : ''; g.title = shut ? 'Unfold' : k === 'open' ? 'Fold' : ''; }
     }
+    this.shown = []; for (let i = 0; i < this.rows.length; i++) if (kind[i] !== 'hide') this.shown.push(i);
     this.allButton.disabled = !l.length; this.allButton.textContent = closed.size ? 'Unfold all' : 'Fold all';
     if (this.file) shut.set(this.key0(), this.code.names());
   }
@@ -333,6 +371,60 @@ class Pane {
     this.text.focus(); this.text.scrollTop = Math.max(0, this.row(at) * 20 - 80);
   }
 }
+/** How far a line reaches up to a letter of it, in the editor's own font. */
+let pen = null;
+function across(line, col) {
+  if (!pen) { pen = document.createElement('canvas').getContext('2d'); pen.font = getComputedStyle(document.querySelector('.text')).font; pen.one = pen.measureText('0'.repeat(100)).width / 100; }
+  let x = 0, plain = '';
+  for (let i = 0; i < col; i++) {
+    const c = line.charCodeAt(i);
+    if (c === 9) { if (plain) { x += pen.measureText(plain).width; plain = ''; } x = (Math.floor(x / (4 * pen.one) + .001) + 1) * 4 * pen.one; }
+    else if (c < 127) { if (plain) { x += pen.measureText(plain).width; plain = ''; } x += pen.one; }
+    else plain += line[i];
+  }
+  return x + (plain ? pen.measureText(plain).width : 0);
+}
+
+// ---- the manual: the phone loads the part about a word when it is asked for
+
+let manual = null, card = null;
+const OWN = { bang: ['Drizzle’s own: what an app can do on a phone, like opening another app or turning on the light. Rainmeter on Windows doesn’t know it.', 'Phone-data'], plugin: ['Drizzle’s own: what only a phone knows, like its sensors or the next alarm. Rainmeter on Windows doesn’t have it.', 'Phone-data'], ignore: ['Drizzle’s own: sections that Drizzle leaves out and Rainmeter on Windows runs.', 'For-skin-authors'] };
+const KEPT = new Set('p b strong i em code pre br ul ol li dl dt dd small h2 h3 h4 table tbody thead tr td th blockquote a sub sup kbd div'.split(' '));
+/** Elements out of [name, inside...] and words. Nothing of it is read as HTML. */
+function put(to, nodes) {
+  for (const n of nodes) {
+    if (typeof n === 'string') { to.append(n); continue; }
+    if (!Array.isArray(n) || !KEPT.has(n[0])) continue;
+    const x = make(n[0]);
+    if (n[0] === 'a' && /^https?:\/\//.test(n[1])) link(x, n[1]);
+    put(x, n.slice(n[0] === 'a' ? 2 : 1)); to.append(x);
+  }
+}
+function link(x, to) { x.href = to; x.target = '_blank'; x.rel = 'noopener noreferrer'; return x; }
+function shutCard(back) { if (!card) return; const p = card.pane; card.remove(); card = null; if (back) p.text.focus(); }
+async function explain(f, pane) {
+  shutCard();
+  const x = card = make('div', '', 'manual'), head = make('header'), no = make('button', '×'), body = make('div', f.own ? '' : 'One moment', 'body'), foot = make('footer'), page = link(make('a', f.own ? 'Drizzle’s wiki' : 'Full page'), f.own ? 'https://github.com/MikeLBN/drizzle/wiki/' + OWN[f.own][1] : manual.address(f));
+  x.pane = pane; x.tabIndex = -1; x.setAttribute('role', 'dialog'); x.setAttribute('aria-label', f.name); no.setAttribute('aria-label', 'Close'); no.onclick = () => shutCard(true);
+  head.append(make('b', f.name), no); foot.append(page); x.append(head, body, foot);
+  if (f.own) body.append(make('p', OWN[f.own][0]));
+  else { const s = make('small', 'Rainmeter’s documentation, '); s.append(link(make('a', 'CC BY-NC-SA 3.0'), 'https://creativecommons.org/licenses/by-nc-sa/3.0/')); foot.append(s); }
+  document.body.append(x);
+  // under the word, or over it where there is more room
+  const r = pane.text.getBoundingClientRect(), top = r.top + 10 + f.row * 20 - pane.text.scrollTop, left = r.left + 8 + across(pane.rows[f.line], f.from) - pane.text.scrollLeft, below = innerHeight - top - 32, up = below < 260 && top > below;
+  x.style.left = Math.max(12, Math.min(innerWidth - x.offsetWidth - 12, left)) + 'px'; x.style.maxHeight = Math.min(440, (up ? top : below) - 14) + 'px';
+  if (up) x.style.bottom = innerHeight - top + 4 + 'px'; else x.style.top = top + 24 + 'px';
+  x.focus();
+  if (f.own) return;
+  let o = null, why = '';
+  try { o = await call('manual?page=' + f.page + '&id=' + encodeURIComponent(f.id)); } catch (e) { why = away ? 'The phone doesn’t answer.' : e.message; }
+  if (card !== x) return;
+  body.textContent = '';
+  if (o) put(body, o.nodes); else body.append(make('p', why));
+}
+addEventListener('pointerdown', e => { if (card && !card.contains(e.target)) shutCard(); }, true);
+addEventListener('keydown', e => { if (card && e.key === 'Escape') { e.preventDefault(); shutCard(true); } });
+
 function sides() { document.title = active && active.file ? 'Drizzle - ' + last(active.file.p) : 'Drizzle'; $('panes').classList.toggle('two', panes.length > 1); for (const p of panes) { p.box.classList.toggle('active', p === active); p.closeButton.hidden = !p.file && panes.length < 2; } }
 function fill(d, line) {
   d.textContent = '';
