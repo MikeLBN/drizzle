@@ -402,12 +402,31 @@ public class DesktopTest {
         l.install(java.util.List.of(android.net.Uri.fromFile(one1), android.net.Uri.fromFile(zip)));
         until(() -> d.ownFonts().size() == 2 && String.valueOf(org.robolectric.shadows.ShadowToast.getTextOfLatestToast()).startsWith("Installed"));
         assertTrue("the skins started again with it", d.placed.get(0).skin.standIns().isEmpty());
-        until(() -> list.getAdapter().getCount() > 0 && Fonts.YOURS.equals(list.getAdapter().getItem(0)));
+        until(() -> list.getAdapter().getCount() > 0 && Fonts.YOURS.equals(list.getAdapter().getItem(0).toString()));
         View page = l.getWindow().getDecorView();
         save(draw(page, 1080, 2400), "fonts");
         assertEquals("Another Font", ((Fonts.Named) list.getAdapter().getItem(1)).name);
         assertEquals("BlinkMacSystemFont", ((Fonts.Named) list.getAdapter().getItem(2)).name);
-        assertEquals(Fonts.WINDOWS_OWN, list.getAdapter().getItem(3));
+        assertEquals(Fonts.WINDOWS_OWN, list.getAdapter().getItem(3).toString());
+        // Android's own start folded, open with a tap, stay so, and are found all the same
+        int rows = list.getAdapter().getCount();
+        FontsActivity.Head phone = (FontsActivity.Head) list.getAdapter().getItem(rows - 1);
+        assertEquals(Fonts.PHONE, phone.name);
+        assertTrue(!phone.open && phone.count > 0);
+        Fonts.Named theirs = null;
+        for (Fonts.Named n : d.fonts().list(null, d.ownFontsDir())) if (n.where.equals(Fonts.PHONE)) theirs = n;
+        field(page).setText(theirs.name);
+        assertTrue(list.getAdapter().getItem(list.getAdapter().getCount() - 1) instanceof Fonts.Named);
+        field(page).setText("");
+        assertEquals(rows, list.getAdapter().getCount());
+        list.performItemClick(null, rows - 1, rows - 1);
+        assertEquals(rows + phone.count, list.getAdapter().getCount());
+        list.performItemClick(null, 0, 0);
+        assertEquals(rows + phone.count - 2, list.getAdapter().getCount());
+        list.performItemClick(null, 0, 0);
+        assertTrue(app.getSharedPreferences("fonts", 0).getBoolean(Fonts.PHONE, false));
+        list.performItemClick(null, rows - 1, rows - 1);
+        assertEquals(rows, list.getAdapter().getCount());
         // found by a part of the name, looked at, and removed
         field(page).setText("another");
         assertEquals(2, list.getAdapter().getCount());

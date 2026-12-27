@@ -171,6 +171,46 @@ final class Ui {
     static LinearLayout column(Context a) { LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL); return l; }
     static LinearLayout row(Context a) { LinearLayout l = new LinearLayout(a); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
 
+    // ---- lists that fold
+
+    /** How far a folder's content is set in, for each folder it is in. */
+    static int inset(Context a, int depth) { return dp(a, 16 * Math.min(depth, 5)); }
+
+    /** The line above a part of a list, which folds it. was: one to fill again, or null. r: null where the list itself takes the tap. */
+    static LinearLayout head(Activity a, LinearLayout was, String name, int depth, boolean folder, boolean open, String count, Runnable r) {
+        LinearLayout out = was, l;
+        if (out == null) {
+            out = column(a);
+            l = row(a);
+            if (r != null) l.setBackground(back(a, 0, 16));
+            l.setMinimumHeight(dp(a, 48));
+            l.addView(icon(a, R.drawable.i_chevron, FAINT), new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20)));
+            LinearLayout.LayoutParams f = new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20));
+            f.leftMargin = dp(a, 8);
+            l.addView(icon(a, R.drawable.i_folder, FAINT), f);
+            TextView n = medium(text(a, "", 17, TEXT));
+            n.setSingleLine();
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            n.setPadding(dp(a, 10), 0, dp(a, 10), 0);
+            l.addView(n, new LinearLayout.LayoutParams(0, -2, 1));
+            l.addView(text(a, "", 14, FAINT));
+            if (android.os.Build.VERSION.SDK_INT >= 28) l.setAccessibilityHeading(true);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+            p.setMargins(dp(a, 10), 0, dp(a, 10), 0);
+            out.addView(l, p);
+        }
+        l = (LinearLayout) out.getChildAt(0);
+        l.setPadding(dp(a, 8) + inset(a, depth), 0, dp(a, 14), 0);
+        l.getChildAt(0).setRotation(open ? 90 : 0);
+        l.getChildAt(1).setVisibility(folder ? View.VISIBLE : View.GONE);
+        TextView n = (TextView) l.getChildAt(2);
+        n.setText(name);
+        n.setTextSize(depth == 0 ? 17 : 15);
+        ((TextView) l.getChildAt(3)).setText(count);
+        if (r != null) l.setOnClickListener(v -> r.run());
+        return out;
+    }
+
     // ---- pages
 
     /** The top of a page: the way back if there is one, its name with a line under it, and what it can do. */

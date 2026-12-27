@@ -250,7 +250,7 @@ async function chooseFont(f, now) {
   await ask('Choose a font', x => {
     const find = make('input'), list = make('div', '', 'fonts'), rows = [], need = new Set();
     find.placeholder = 'Find a font'; find.setAttribute('aria-label', 'Find a font'); x.classList.add('tall'); x.append(find, list);
-    let last = '', busy = false;
+    let head = null, busy = false; const heads = [];
     const key = n => f.d + '/' + suite(f.p) + '/' + n;
     const draw = async () => {
       if (busy) return;
@@ -264,21 +264,33 @@ async function chooseFont(f, now) {
     const show = r => { const l = letters.get(key(r.font.name)); if (l) { const i = make('img'); i.alt = ''; i.src = 'data:image/png;base64,' + l; r.firstChild.replaceWith(i); } };
     const seen = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { seen.unobserve(e.target); if (letters.has(key(e.target.font.name))) show(e.target); else if (e.target.font.latin) need.add(e.target); } draw(); }, { root: list, rootMargin: '200px' });
     for (const o of all) {
-      if (o.where !== last) { const h = make('h3', last = o.where); h.where = o.where; list.append(h); }
+      if (!head || head.where !== o.where) {
+        const h = head = make('button', '', 'part'); h.type = 'button'; h.where = o.where; h.count = 0;
+        // Android's own are many and much alike, so they start folded
+        const k = 'fonts ' + o.where; h.open = o.where !== 'On the phone';
+        try { h.open = (localStorage.getItem(k) || (h.open ? 'open' : 'folded')) === 'open'; } catch (e) { /* as at first */ }
+        h.onclick = () => { if (find.value.trim()) return; h.open = !h.open; try { localStorage.setItem(k, h.open ? 'open' : 'folded'); } catch (e) { /* for now only */ } fill(); };
+        heads.push(h); list.append(h);
+      }
       const r = make('button', '', o.name.toLowerCase() === now.toLowerCase() ? 'now' : ''); r.type = 'button'; r.font = o;
       r.append(make('b', o.latin ? '' : o.name), make('small', o.name + (o.latin ? '' : ', has no Latin letters')));
       r.onclick = () => { name = o.name; x.closest('dialog').close('yes'); };
       rows.push(r); list.append(r); seen.observe(r);
     }
     const none = make('p', 'No font has this in its name', 'soft'); none.hidden = true; list.append(none);
-    find.oninput = () => {
-      const w = find.value.trim().toLowerCase(), left = new Set();
-      for (const r of rows) { r.hidden = !r.font.name.toLowerCase().includes(w); if (!r.hidden) left.add(r.font.where); }
-      for (const h of list.querySelectorAll('h3')) h.hidden = !left.has(h.where);
-      none.hidden = left.size > 0;
+    const fill = () => {
+      const w = find.value.trim().toLowerCase();
+      for (const h of heads) {
+        const mine = rows.filter(r => r.font.where === h.where), found = mine.filter(r => r.font.name.toLowerCase().includes(w)), open = w !== '' || h.open, on = found.find(r => r.className === 'now');
+        for (const r of mine) r.hidden = !open || !found.includes(r);
+        h.hidden = !found.length; h.count = found.length; h.setAttribute('aria-expanded', open);
+        h.replaceChildren(make('span', h.where), make('small', (on && !open ? on.font.name + ', chosen now \u2003' : '') + found.length));
+      }
+      none.hidden = heads.some(h => h.count);
     };
+    find.oninput = fill; fill();
     find.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const r = rows.find(r => !r.hidden); if (r) r.click(); } };
-    setTimeout(() => { const r = list.querySelector('.now'); if (r) r.scrollIntoView({ block: 'center' }); find.focus(); });
+    setTimeout(() => { const r = list.querySelector('.now'); if (r && !r.hidden) r.scrollIntoView({ block: 'center' }); find.focus(); });
   });
   return name;
 }

@@ -38,7 +38,18 @@ public final class FontsActivity extends Activity {
     private String pick;
     private File suite;
     private List<Fonts.Named> all = new ArrayList<>();
-    /** What the list shows: fonts, and the words above each part. */
+    /** The line above a part of the list. A tap folds what is below it. */
+    static final class Head {
+        final String name;
+        final boolean open;
+        int count;
+        /** The font that is there now, when it is folded away. */
+        String now = "";
+        Head(String name, boolean open) { this.name = name; this.open = open; }
+        @Override public String toString() { return name; }
+    }
+
+    /** What the list shows: fonts, and the lines above each part. */
     private final List<Object> rows = new ArrayList<>();
     private EditText find;
     private ListView list;
@@ -50,16 +61,14 @@ public final class FontsActivity extends Activity {
         @Override public Object getItem(int i) { return rows.get(i); }
         @Override public long getItemId(int i) { return i; }
         @Override public int getViewTypeCount() { return 2; }
-        @Override public int getItemViewType(int i) { return rows.get(i) instanceof String ? 0 : 1; }
-        @Override public boolean isEnabled(int i) { return !(rows.get(i) instanceof String); }
-        @Override public boolean areAllItemsEnabled() { return false; }
+        @Override public int getItemViewType(int i) { return rows.get(i) instanceof Head ? 0 : 1; }
         @Override public View getView(int i, View was, ViewGroup in) {
             FontsActivity a = FontsActivity.this;
-            if (rows.get(i) instanceof String) {
-                TextView t = was != null ? (TextView) was : Ui.medium(Ui.text(a, "", 14, Ui.FAINT));
-                t.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 20), Ui.dp(a, 6));
-                t.setText((String) rows.get(i));
-                return t;
+            if (rows.get(i) instanceof Head) {
+                Head h = (Head) rows.get(i);
+                LinearLayout l = Ui.head(a, (LinearLayout) was, h.name, 0, false, h.open, (h.now.isEmpty() ? "" : h.now + ", chosen now    ") + h.count, null);
+                l.setContentDescription(h.name + ", " + (h.count == 1 ? "1 font" : h.count + " fonts") + (h.open ? ", open" : ", folded") + (h.now.isEmpty() ? "" : ", has " + h.now + ", chosen now"));
+                return l;
             }
             LinearLayout l = (LinearLayout) was;
             if (l == null) {
@@ -108,7 +117,7 @@ public final class FontsActivity extends Activity {
         list.setClipToPadding(false);
         list.setPadding(0, 0, 0, Ui.dp(this, 16));
         list.setAdapter(adapter);
-        list.setOnItemClickListener((v, w, i, id) -> tapped((Fonts.Named) rows.get(i)));
+        list.setOnItemClickListener((v, w, i, id) -> { if (rows.get(i) instanceof Head) fold((Head) rows.get(i)); else tapped((Fonts.Named) rows.get(i)); });
         page.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
         Ui.whole(this);
         Ui.clear(page);
@@ -132,12 +141,16 @@ public final class FontsActivity extends Activity {
     }
 
     private void fill() {
-        String want = find.getText().toString().trim().toLowerCase(Locale.ROOT), where = "";
+        String want = find.getText().toString().trim().toLowerCase(Locale.ROOT);
+        Head head = null;
         rows.clear();
         int now = -1;
         for (Fonts.Named f : all) {
             if (!f.name.toLowerCase(Locale.ROOT).contains(want)) continue;
-            if (!f.where.equals(where)) rows.add(where = f.where);
+            // Android's own are many and much alike, so they start folded
+            if (head == null || !f.where.equals(head.name)) rows.add(head = new Head(f.where, !want.isEmpty() || getSharedPreferences("fonts", MODE_PRIVATE).getBoolean(f.where, !f.where.equals(Fonts.PHONE))));
+            head.count++;
+            if (!head.open) { if (f.name.equalsIgnoreCase(pick)) head.now = f.name; continue; }
             if (f.name.equalsIgnoreCase(pick)) now = rows.size();
             rows.add(f);
         }
@@ -146,6 +159,13 @@ public final class FontsActivity extends Activity {
         adapter.notifyDataSetChanged();
         // the one that is there now is in view at first
         if (!placed && !all.isEmpty()) { placed = true; if (now > 2) list.setSelection(now - 2); }
+    }
+
+    /** Kept, for this list and the editor's. */
+    private void fold(Head h) {
+        if (!find.getText().toString().trim().isEmpty()) return;      // what was looked for is never hidden
+        getSharedPreferences("fonts", MODE_PRIVATE).edit().putBoolean(h.name, !h.open).apply();
+        fill();
     }
 
     private void tapped(Fonts.Named f) {

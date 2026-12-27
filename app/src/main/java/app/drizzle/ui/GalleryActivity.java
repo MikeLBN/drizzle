@@ -78,9 +78,6 @@ public final class GalleryActivity extends Activity {
         }
     }
 
-    /** How far a folder's content is set in, for each folder it is in. */
-    private int inset(int depth) { return Ui.dp(this, 16 * Math.min(depth, 5)); }
-
     private Desktop desk;
     private boolean wallpapers, widgets, into;
     /** What was in there when this opened, by id and file. Those come first. */
@@ -121,7 +118,7 @@ public final class GalleryActivity extends Activity {
                 for (int k = 0; k < columns; k++) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(m, m, m, m); l.addView(cell(), p); }
             }
             Line line = (Line) rows.get(i);
-            l.setPadding(Ui.dp(a, 12) + inset(line.depth), 0, Ui.dp(a, 12), 0);
+            l.setPadding(Ui.dp(a, 12) + Ui.inset(a, line.depth), 0, Ui.dp(a, 12), 0);
             for (int k = 0; k < columns; k++) fill(l.getChildAt(k), k < line.size() ? line.get(k) : null, line.loaded);
             return l;
         }
@@ -190,39 +187,11 @@ public final class GalleryActivity extends Activity {
     // ---- what folds
 
     private View head(Head h, LinearLayout was) {
-        LinearLayout out = was, r;
-        if (out == null) {
-            out = Ui.column(this);
-            r = Ui.row(this);
-            r.setBackground(Ui.back(this, 0, 16));
-            r.setMinimumHeight(Ui.dp(this, 48));
-            r.addView(Ui.icon(this, R.drawable.i_chevron, Ui.FAINT), new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
-            LinearLayout.LayoutParams f = new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20));
-            f.leftMargin = Ui.dp(this, 8);
-            r.addView(Ui.icon(this, R.drawable.i_folder, Ui.FAINT), f);
-            TextView name = Ui.medium(Ui.text(this, "", 17, Ui.TEXT));
-            name.setSingleLine();
-            name.setEllipsize(TextUtils.TruncateAt.END);
-            name.setPadding(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-            r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-            r.addView(Ui.text(this, "", 14, Ui.FAINT));
-            if (android.os.Build.VERSION.SDK_INT >= 28) r.setAccessibilityHeading(true);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-            p.setMargins(Ui.dp(this, 10), 0, Ui.dp(this, 10), 0);
-            out.addView(r, p);
-        }
-        r = (LinearLayout) out.getChildAt(0);
-        r.setPadding(Ui.dp(this, 8) + inset(h.depth), 0, Ui.dp(this, 14), 0);
-        r.getChildAt(0).setRotation(h.open ? 90 : 0);
-        r.getChildAt(1).setVisibility(h.key.isEmpty() ? View.GONE : View.VISIBLE);
-        TextView name = (TextView) r.getChildAt(2);
-        name.setText(h.name);
-        name.setTextSize(h.depth == 0 ? 17 : 15);
-        ((TextView) r.getChildAt(3)).setText(String.valueOf(h.count));
+        LinearLayout l = Ui.head(this, was, h.name, h.depth, !h.key.isEmpty(), h.open, String.valueOf(h.count), () -> fold(h));
+        View r = l.getChildAt(0);
         r.setTag(h.key);
         r.setContentDescription(h.name + ", " + (h.count == 1 ? "1 skin" : h.count + " skins") + (h.open ? ", open" : ", folded"));
-        r.setOnClickListener(v -> fold(h));
-        return out;
+        return l;
     }
 
     /** Kept, so that the gallery opens as it was left. */

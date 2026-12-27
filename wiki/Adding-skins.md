@@ -33,6 +33,6 @@ Drizzle looks for a font as Rainmeter does: installed fonts first, then the suit
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/fonts.webp" width="260" alt="The list of fonts, each name in its own letters"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/font.webp" width="260" alt="One font with letters, digits, bold and italic">
 
-On **Home**, tap the number of fonts to see all of them: those you installed, those in your fonts folder and the phone's own, each name in its own letters. A tap shows more of a font and copies the name that `FontFace` needs. It also removes one that you installed.
+On **Home**, tap the number of fonts to see all of them: those you installed, those in your fonts folder and the phone's own, each name in its own letters. A tap on a heading folds or unfolds its fonts. The phone's own start folded, and the search finds them all the same. A tap on a font shows more of a font and copies the name that `FontFace` needs. It also removes one that you installed.
 
 `.ttf`, `.otf`, `.ttc` and variable fonts work. Old `.fon` and Type 1 fonts don't. Check a font's license before you copy it from Windows.
