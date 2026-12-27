@@ -1798,11 +1798,14 @@ public class DesktopTest {
         assertNotNull(find(page, WidgetActivity.LINE_UP));
         // left, top, width and height in the widget's own pixels, and how big those are on the screen in thousandths: in the middle, close to the top, close to the bottom,
         // all over it, and on a home screen that lays a widget out wider than the screen and then shows it smaller
+        int high = 0;
         for (int[] c : new int[][]{{30, 700, 1020, 540, 1000}, {30, 90, 1020, 540, 1000}, {30, 1700, 1020, 540, 1000}, {30, 60, 1020, 2280, 1000}, {68, 120, 1142, 1285, 832}, {68, 1000, 1142, 1285, 832}}) {
             float k = c[4] / 1000f;
             seenAt(id, w, c, -1, 0, 0);
             w.fit();
-            assertNull("one place isn't enough", w.spot());
+            // of the same size its scale is known already
+            assertEquals("one place isn't enough", c[3] == high, w.spot() != null);
+            high = c[3];
             assertEquals(c[2] + "x" + c[3], w.width + "x" + w.height);
             seenAt(id, w, c, -4, c[2] / 2, c[3] / 2);
             float[] at = w.spot();
@@ -1810,6 +1813,9 @@ public class DesktopTest {
             assertEquals(c[0], at[0], 1);
             assertEquals(c[1], at[1], 1);
             assertEquals(k, at[2], 0.002f);
+            // it covers all of the widget, whatever size that has
+            w.placed.get(0).zoom = 100;
+            w.placed.get(0).x = w.placed.get(0).y = 0;
             a.arrange();
             Bitmap b = draw(page, 1080, 2400);
             save(b, "widget-place-" + c[1] + "-" + c[4]);

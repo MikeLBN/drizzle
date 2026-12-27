@@ -30,7 +30,7 @@ What you see is the widget in its real size, and [where it is](#where-it-is-on-t
 
 The page has the widget where and as big as it is on the home screen, with the same piece of your wallpaper behind it, so you can fit skins to the picture. It works with any wallpaper, also a live one, and needs no permission. Only the wallpaper shows, without icons and other widgets.
 
-- Android tells Drizzle where a widget is only when you tap it. Tap two opposite corners of it on the home screen, one after the other. It takes two because some home screens, show widgets smaller than they tell. Until then the page has the widget in the middle and tells you to tap the corners
+- Android tells Drizzle where a widget is only when you tap it. Tap two opposite corners of it on the home screen, one after the other. It takes two because some home screens show widgets smaller than they tell. Until then the page has the widget in the middle and tells you to tap the corners
 - After you moved the widget, tap it once more. After you gave it another size, tap two corners again
 - If the buttons at the top or bottom would cover the widget, they move together to where it isn't. If the widget is too big for that, **Hide buttons** takes them away. A tap on an empty spot or going back brings them back, and they also leave while you drag
 - If your wallpaper moves when you swipe between pages, start from the page with the widget
