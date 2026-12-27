@@ -1,0 +1,20 @@
+Performing Streamed Install
+Success
+
+before it is allowed: []
+picture notify-ask
+asks: ['Let skins send notifications?', 'Tea has something to tell you. This only lets Drizzle show notifications, not read those of other apps.', 'Not now', 'Allow']
+picture notify-android
+allowed: [('', '', 'skins'), ('Tea', 'It has been ready since 13:10', 'skins'), ('Tea', 'Two cups are left', 'skins')]
+on the home screen: [('', '', 'skins'), ('Tea', 'It has been ready since 13:10', 'skins'), ('Tea', 'Two cups are left', 'skins')]
+picture notify
+shade: ['Internet, AndroidWifi', 'Internet', 'Bluetooth, On', 'Bluetooth', 'Flashlight, Off', 'Flashlight', 'Do Not Disturb, Off', 'Do Not Disturb', 'Drizzle', '2', 'Tea', 'Two cups are left', 'Tea', 'It has been ready since 13:10', 'Silent', 'Android System', '2', 'Serial console enabled', 'Performance is impacted. To disable, check bootloader.', 'Configure physical keyboards', 'Tap to select language and layout', 'Manage', 'Clear all', '1:10\u202f', 'Sun, Dec 27', '100%']
+cleared, five seconds later: []
+started anew: [('', '', 'skins'), ('Live widgets', '', 'widgets'), ('Tea', 'It has been ready since 13:11', 'skins')] runs: 6205
+once a minute: [('', '', 'skins'), ('Tea', 'It has been ready since 13:11', 'skins')] 13:11
+a minute later: [('', '', 'skins'), ('Tea', 'It has been ready since 13:12', 'skins')] 13:12
+from the page: [('', '', 'skins'), ('Tea', 'It has been ready since 13:13', 'skins'), ('Wall', 'The wallpaper says hello', 'skins')]
+with the wallpaper: [('Tea', 'It has been ready since 13:14', 'skins')] True
+log: ['Log', 'Log', 'Skins', 'Copy', 'Share', 'Type', 'Debug mode', 'Notice', '13:13:40.381  Own\\Tea\\Tea.ini', 'Refreshing skin', 'Notice', '13:13:40.357  Own\\Wall\\Wall.ini', 'Refreshing skin', 'Notice', '13:13:40.356  HistogramW11\\Backlight\\skin.ini', "The font BlinkMacSystemFont isn't here, using Selawik", 'Notice', '13:13:40.355  HistogramW11\\Backlight\\skin.ini', 'Refreshing skin', 'Notice', '13:13:40.331  HistogramW11\\Volume\\skin.ini', "The font BlinkMacSystemFont isn't here, using Selawik", 'Notice', '13:13:40.330  HistogramW11\\Volume\\skin.ini', 'Refreshing skin', 'Notice', '13:13:40.105  HistogramW11\\Drive\\skin.ini', "The font BlinkMacSystemFont isn't here, using Selawik", 'Warning', '13:13:39.927  HistogramW11\\Drive\\skin.ini - [m2]']
+picture notify-settings
+crashes:
