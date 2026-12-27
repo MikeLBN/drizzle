@@ -138,7 +138,7 @@ public class TvTest {
         java.util.List<Object> rows = new java.util.ArrayList<>();
         View f = v.findViewWithTag("When the screen turns");
         while (f != null && rows.size() < 50) { assertTrue(f.requestFocus()); rows.add(f.getTag()); f = f.focusSearch(View.FOCUS_DOWN); if (f != null && rows.contains(f.getTag())) break; }
-        assertEquals("[When the screen turns, Set as the screensaver, Start over, User name, Drives, Fonts folder, Edit on a PC, Wi-Fi name, Backlight, Music info, Sound levels, Files, Keep the screen on, Log, Debug mode, Log to a file, Check for updates, Drizzle , GitHub]", rows.toString());
+        assertEquals("[When the screen turns, Set as the screensaver, Start over, User name, Drives, Fonts folder, Edit on a PC, Wi-Fi name, Backlight, Music info, Sound levels, Notifications, Files, Keep the screen on, Log, Debug mode, Log to a file, Check for updates, Drizzle , GitHub]", rows.toString());
         v.findViewWithTag("Backlight").requestFocus();
         Bitmap b = Bitmap.createBitmap(1920, 1080, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(b));
