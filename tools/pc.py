@@ -331,8 +331,7 @@ if "manual" in sys.argv:
     # no way to the internet: a page it has, and one it hasn't
     write(".manual", "\ue00c")
     click(".all")
-    shell("settings put global http_proxy 127.0.0.1:9")
-    time.sleep(3)
+    shell("iptables -I OUTPUT -p tcp --dport 443 -j REJECT; ip6tables -I OUTPUT -p tcp --dport 443 -j REJECT")
     for line, w in (("ContextAction", "!WriteKeyValue"), ("ContextAction", "#Twelve"), ("Measure=Uptime", "Uptime"), ("Name=", "Name")):
         rest(line, w)
         if ask():
@@ -340,7 +339,7 @@ if "manual" in sys.argv:
             time.sleep(4)
         print("no internet:", w, card())
         if card(): write(".manual", "\ue00c")
-    shell("settings put global http_proxy :0")
+    shell("iptables -D OUTPUT -p tcp --dport 443 -j REJECT; ip6tables -D OUTPUT -p tcp --dport 443 -j REJECT")
     # the colors: patches after the text, the picker, and variables
     dots = lambda k=0: js("const p = document.querySelectorAll('.pane')[arguments[0]]; return [...p.querySelectorAll('.dot')].map(d => [d.title, d.style.getPropertyValue('--c'), Math.round(d.getBoundingClientRect().x), Math.round(d.getBoundingClientRect().y)])", k)
     line = lambda w, k=0: js("return document.querySelectorAll('.pane')[arguments[1]].querySelector('.text').value.split('\\n').find(l => l.startsWith(arguments[0]))", w, k)
@@ -360,7 +359,8 @@ if "manual" in sys.argv:
     time.sleep(1)
     print("picked:", was, "->", line("Shape="), js("return document.activeElement.className"))
     write(text(), undo)
-    print("one step back:", line("Shape=") == was, js("return document.querySelector('.save').disabled"))
+    time.sleep(1)
+    print("one step back:", line("Shape=") == was, js("return document.querySelector('.save').disabled"), dots())
     # a variable of the file it includes
     js("[...document.querySelectorAll('.dot.name')][0].click()")
     time.sleep(3)
@@ -378,6 +378,7 @@ if "manual" in sys.argv:
     print("Sky:", old, "->", line("Sky=", 1), "and in the skin:", [d for d in dots() if "Sky" in d[0]][:1])
     write(text(1), undo)
     print("one step back:", line("Sky=", 1) == old)
+    time.sleep(1)
     # an empty one, by the button
     js("const t = document.querySelector('.text'), i = t.value.indexOf('\\n\\n[Metadata]'); t.focus(); t.setSelectionRange(i, i)")
     write(text(), "\ue007SolidColor=")

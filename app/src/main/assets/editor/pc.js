@@ -263,7 +263,8 @@ class Pane {
   // folding: the box holds what shows, this.code the whole file
   key0() { return low(this.file.d + '/' + this.file.p); }
   selection() { const t = this.text; return [this.code.toFull(t.selectionStart), this.code.toFull(t.selectionEnd)]; }
-  put(x, y, s) { const to = this.code.edit(x, y, s, this.selection()); this.show(to, to); this.sync(); this.near(to); }
+  /** Taken back, what was there is selected, wherever the caret was before. */
+  put(x, y, s) { const to = this.code.edit(x, y, s, [x, y]); this.show(to, to); this.sync(); this.near(to); }
   step(back) { const w = back ? this.code.undo() : this.code.redo(); if (w) { this.show(...w); this.sync(); this.near(w[1]); } }
   /** All of them at once keeps the line at the top there, or its section's header. */
   fold(change, all) {
@@ -297,11 +298,11 @@ class Pane {
     const first = Math.max(0, Math.floor(this.text.scrollTop / 20) - 1), end = Math.min(this.shown.length, first + Math.ceil(this.text.clientHeight / 20) + 3);
     for (let r = first; r < end; r++) {
       const i = this.shown[r], line = this.rows[i];
-      let x = 0;
-      for (const f of this.colors(i)) {
-        const c = this.tint(f);
-        if (!c && !f.empty) continue;
-        x = x ? x + 21 : across(line, line.length) + 14;
+      const l = this.colors(i).map(f => [f, this.tint(f)]).filter(([f, c]) => c || f.empty);
+      // at the end of a line that goes on out of sight they stay at the edge
+      let x = Math.max(0, Math.min(across(line, line.length) + 14, this.text.scrollLeft + this.text.clientWidth - 8 - 21 * l.length)) - 21;
+      for (const [f, c] of l) {
+        x += 21;
         const d = make('button', '', 'dot' + (f.empty ? ' empty' : ' see') + (f.name ? ' name' : ''));
         d.style.left = x + 'px'; d.style.top = r * 20 + 3 + 'px'; d.tabIndex = -1;
         d.title = f.empty ? 'Choose a color' : f.name ? 'Go to ' + f.name : 'Change this color'; d.setAttribute('aria-label', d.title);
