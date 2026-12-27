@@ -321,6 +321,30 @@ public class DesktopTest {
         assertNotNull(w.find("Drizzle\\Compass"));
         assertTrue("it waits for Save", w.edited());
         assertEquals(on, d.placed.size());
+
+        // only what is active, once, wherever it is
+        field(in).setText("");
+        press(find(in, "Active"));
+        java.util.List<String> heads = new java.util.ArrayList<>(), active = new java.util.ArrayList<>(), real = new java.util.ArrayList<>();
+        for (int n = 0; n < own.getAdapter().getCount(); n++) {
+            Object o = own.getAdapter().getItem(n);
+            if (o instanceof GalleryActivity.Head) { heads.add(o.toString()); assertTrue(((GalleryActivity.Head) o).open); } else for (GalleryActivity.One x : (GalleryActivity.Line) o) active.add(x.id + "/" + x.file);
+        }
+        java.util.Set<String> there = new java.util.TreeSet<>();
+        for (Desktop x : new Desktop[]{d, w}) for (Desktop.Placed q : x.placed) there.add(q.id() + "/" + q.file);
+        java.util.Collections.sort(active);
+        real.addAll(there);
+        assertEquals(real, active);
+        assertEquals("Drizzle", heads.get(0));
+        assertTrue(heads.toString(), heads.contains("Time") && !heads.contains("Deep") && !heads.contains("Loaded"));
+        for (int n = 0; n < 2; n++) { draw(in, 1080, 2400); wait(1); }
+        save(draw(in, 1080, 2400), "gallery-active");
+        assertNotNull(find(in, "In this widget"));
+        field(in).setText("levels");
+        assertNotNull(find(in, "No active skin has this in its name"));
+        press(find(in, "Active"));
+        field(in).setText("");
+        assertEquals("Loaded", own.getAdapter().getItem(0).toString());
         g.pause().stop().destroy();
     }
 

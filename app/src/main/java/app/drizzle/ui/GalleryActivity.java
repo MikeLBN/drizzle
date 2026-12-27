@@ -89,6 +89,9 @@ public final class GalleryActivity extends Activity {
     /** What the list shows: names of suites and folders, and the skins of a line. */
     private final List<Object> rows = new ArrayList<>();
     private EditText find;
+    /** Only the skins that are on the wallpaper or in a widget. */
+    private boolean active;
+    private android.widget.FrameLayout filter;
     private ListView list;
     private TextView none;
     private int columns, wide;
@@ -144,7 +147,13 @@ public final class GalleryActivity extends Activity {
         });
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.setMargins(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 4));
-        page.addView(find, p);
+        LinearLayout top = Ui.row(this);
+        top.addView(find, new LinearLayout.LayoutParams(0, -2, 1));
+        filter = new android.widget.FrameLayout(this);
+        top.addView(filter, Ui.gap(this, -2, -2, 0, 0));
+        ((LinearLayout.LayoutParams) filter.getLayoutParams()).leftMargin = Ui.dp(this, 10);
+        filter();
+        page.addView(top, p);
         none = Ui.text(this, "One moment", 15, Ui.FAINT);
         none.setPadding(Ui.dp(this, 20), Ui.dp(this, 20), Ui.dp(this, 20), 0);
         page.addView(none);
@@ -161,6 +170,22 @@ public final class GalleryActivity extends Activity {
         setContentView(page);
         if (widgets && !into) desk.widgets.start();
     }
+
+    private void filter() {
+        TextView t = Ui.withIcon(Ui.chip(this, "Active", active, () -> {
+            active = !active;
+            if (active && widgets) main().widgets.start();
+            filter();
+            filter.getChildAt(0).requestFocus();
+            fill();
+            list.setSelection(0);
+        }), R.drawable.i_filter);
+        t.setContentDescription(active ? "Active skins only, on" : "Active skins only, off");
+        filter.removeAllViews();
+        filter.addView(t);
+    }
+
+    private Desktop main() { return ((App) getApplication()).desktop(); }
 
     // ---- what folds
 
@@ -202,7 +227,7 @@ public final class GalleryActivity extends Activity {
 
     /** Kept, so that the gallery opens as it was left. */
     private void fold(Head h) {
-        if (!find.getText().toString().trim().isEmpty()) return;      // what was looked for is never hidden
+        if (active || !find.getText().toString().trim().isEmpty()) return;      // what was looked for is never hidden
         android.content.SharedPreferences s = getSharedPreferences("gallery", MODE_PRIVATE);
         s.edit().putBoolean(h.key, !h.open).apply();
         fill();
@@ -282,15 +307,17 @@ public final class GalleryActivity extends Activity {
             String suite = Desktop.suite(o.id);
             names.put(suite, o.suite);
             if (!(o.suite + " " + String.join(" ", o.in) + " " + o.title() + " " + o.file).toLowerCase(Locale.ROOT).contains(want)) continue;
-            if (before.contains(key(o.id, o.file))) { loaded.skins.add(o); loaded.count++; }
+            if (active && places(o).isEmpty()) continue;
+            if (!active && before.contains(key(o.id, o.file))) { loaded.skins.add(o); loaded.count++; }
             suites.computeIfAbsent(suite, k -> new Folder()).add(o, 0);
         }
         // many suites start folded, so that all of them can be seen
         boolean few = names.size() <= 3;
-        if (loaded.count > 0) show(loaded, "Loaded", "", 0, !want.isEmpty(), true);
-        for (Map.Entry<String, Folder> e : suites.entrySet()) show(e.getValue(), names.get(e.getKey()), e.getKey(), 0, !want.isEmpty(), few);
+        boolean every = active || !want.isEmpty();
+        if (loaded.count > 0) show(loaded, "Loaded", "", 0, every, true);
+        for (Map.Entry<String, Folder> e : suites.entrySet()) show(e.getValue(), names.get(e.getKey()), e.getKey(), 0, every, few);
         none.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-        none.setText(all.isEmpty() ? "No skins yet" : "No skin has this in its name");
+        none.setText(all.isEmpty() ? "No skins yet" : !want.isEmpty() ? active ? "No active skin has this in its name" : "No skin has this in its name" : "No skin is active yet");
         adapter.notifyDataSetChanged();
     }
 
@@ -363,7 +390,27 @@ public final class GalleryActivity extends Activity {
     private boolean bad(One o) { Skin.Look l = desk.seen(o.id, o.file); return l != null && !l.missing.isEmpty(); }
     private static boolean in(Desktop d, One o) { Desktop.Placed p = d.find(o.id); return p != null && p.file.equalsIgnoreCase(o.file); }
 
+    /** Each place a skin is in. Widgets have no names, so one of several is told by what else is in it. */
+    private List<String> places(One o) {
+        List<String> l = new ArrayList<>();
+        if (in(main(), o)) l.add(wallpapers ? "On the wallpaper" : "On the screen");
+        List<Widget> all = widgets ? new ArrayList<>(main().widgets.all()) : new ArrayList<>();
+        int alone = 0;
+        for (Widget w : all) {
+            if (!in(w, o)) continue;
+            if (w == desk) { l.add("In this widget"); continue; }
+            if (all.size() == 1) { l.add("In a widget"); continue; }
+            List<String> with = new ArrayList<>();
+            for (Desktop.Placed p : w.placed) if (!p.id().equalsIgnoreCase(o.id)) with.add(p.config.substring(p.config.lastIndexOf('\\') + 1));
+            if (with.isEmpty()) alone++;
+            else l.add("In a widget with " + (with.size() < 4 ? String.join(", ", with) : String.join(", ", with.subList(0, 2)) + " and " + (with.size() - 2) + " more"));
+        }
+        if (alone > 0) l.add(alone == 1 ? "Alone in a widget" : "Alone in " + alone + " widgets");
+        return l;
+    }
+
     private String where(One o) {
+        if (active) return String.join("\n", places(o));
         if (into) return !in(desk, o) ? "" : desk.isWidget() ? "In this widget" : wallpapers ? "On the wallpaper" : "On the screen";
         List<String> l = new ArrayList<>();
         if (in(desk, o)) l.add(wallpapers ? "On the wallpaper" : "On the screen");
