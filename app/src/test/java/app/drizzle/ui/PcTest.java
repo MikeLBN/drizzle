@@ -138,6 +138,8 @@ public class PcTest {
         assertEquals(32, size(sun)[0]);
         assertTrue(sun.getInt("w") > 32);
         JSONObject normal = ask("look?d=0&p=Drizzle/Clock/Clock.ini", null).json(), big = ask("look?k=3&d=0&p=Drizzle/Clock/Clock.ini", null).json(), most = ask("look?k=99&d=0&p=Drizzle/Clock/Clock.ini", null).json();
+        assertEquals("the colors that variables stand for, also from an included file", "161,198,234", normal.getJSONObject("colors").getString("sky"));
+        assertFalse(normal.getJSONObject("colors").has("format0"));
         assertEquals("zoomed in it is drawn bigger", size(normal)[0] * 3, size(big)[0], 2);
         assertEquals("and stays as large as it is", normal.getInt("w"), big.getInt("w"));
         assertTrue("with an end", size(most)[0] <= 2000 && size(most)[0] * size(most)[1] <= 2600000);
