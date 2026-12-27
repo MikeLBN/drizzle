@@ -42,6 +42,11 @@ def add(suite, skin):
 add("Drizzle", "Clock")
 add("Drizzle", "Battery")
 # from the widget
+start(".ui.MainActivity")
+press("Widgets")
+time.sleep(2)
+press("Battery")
+time.sleep(2)
 press("Skins")
 time.sleep(5)
 shot("tree-widget")
