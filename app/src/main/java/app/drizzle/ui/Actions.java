@@ -6,6 +6,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
@@ -178,7 +179,7 @@ final class Actions {
 
     private static final String CHANNEL = "skins";
     private static final int NOTICE = 3, MOST = 8;
-    /** What each one said last, when a skin asked for it last, and when it made a sound last. */
+    /** What each one said last, when a skin asked for it last, when it made a sound last, and when that was kept. */
     private static final Map<String, Object[]> SAID = new java.util.HashMap<>();
 
     private static String tag(app.drizzle.engine.Skin s, String name) { return s.config.toLowerCase(Locale.ROOT) + "\n" + name.trim().toLowerCase(Locale.ROOT); }
@@ -208,20 +209,23 @@ final class Actions {
             return;
         }
         String tag = tag(s, words.size() > 3 ? words.get(3) : ""), what = title + "\n" + text;
-        long now = SystemClock.elapsedRealtime();
+        long now = System.currentTimeMillis();
         List<StatusBarNotification> there = shown(m, s);
         boolean shows = false;
-        for (StatusBarNotification n : there) if (n.getTag().equals(tag)) {
-            shows = true;
-            // Drizzle may have started anew since
-            if (!SAID.containsKey(tag)) SAID.put(tag, new Object[]{n.getNotification().extras.getCharSequence(Notification.EXTRA_TITLE) + "\n" + n.getNotification().extras.getCharSequence(Notification.EXTRA_TEXT), now, now});
-        }
-        Object[] was = SAID.get(tag);
+        for (StatusBarNotification n : there) if (n.getTag().equals(tag)) shows = true;
+        // Android ends the app between the minutes of a widget, so it is kept
+        SharedPreferences kept = d.c.getSharedPreferences("notices", android.content.Context.MODE_PRIVATE);
+        Object[] was = SAID.computeIfAbsent(tag, k -> { String[] l = kept.getString(k, "").split("\n", 3); return l.length < 3 ? null : new Object[]{l[2], Long.parseLong(l[0]), Long.parseLong(l[1]), Long.parseLong(l[0])}; });
         boolean same = was != null && was[0].equals(what);
         // a widget may do its work only every few minutes
-        if (same && (shows || now - (long) was[1] < 300_000)) { was[1] = now; return; }
-        boolean loud = !shows || was == null || now - (long) was[2] > 30_000;
-        SAID.put(tag, new Object[]{what, now, loud ? now : was[2]});
+        if (same && (shows || Math.abs(now - (long) was[1]) < 300_000)) {
+            was[1] = now;
+            if (Math.abs(now - (long) was[3]) > 50_000) { was[3] = now; kept.edit().putString(tag, now + "\n" + was[2] + "\n" + what).apply(); }
+            return;
+        }
+        boolean loud = !shows || was == null || Math.abs(now - (long) was[2]) > 30_000;
+        SAID.put(tag, was = new Object[]{what, now, loud ? now : was[2], now});
+        kept.edit().putString(tag, now + "\n" + was[2] + "\n" + what).apply();
         if (!shows && there.size() >= MOST) m.cancel(there.get(0).getTag(), NOTICE);
         m.createNotificationChannel(new NotificationChannel(CHANNEL, "From skins", NotificationManager.IMPORTANCE_DEFAULT));
         Notification.Builder b = new Notification.Builder(d.c, CHANNEL).setSmallIcon(app.drizzle.R.drawable.ic_notice).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
@@ -235,7 +239,12 @@ final class Actions {
     private static void clear(Desktop d, app.drizzle.engine.Skin s, String name) {
         NotificationManager m = d.c.getSystemService(NotificationManager.class);
         for (StatusBarNotification n : shown(m, s)) if (name.isEmpty() || n.getTag().equals(tag(s, name))) m.cancel(n.getTag(), NOTICE);
-        SAID.keySet().removeIf(t -> name.isEmpty() ? t.startsWith(tag(s, "")) : t.equals(tag(s, name)));
+        java.util.function.Predicate<String> its = t -> name.isEmpty() ? t.startsWith(tag(s, "")) : t.equals(tag(s, name));
+        SAID.keySet().removeIf(its);
+        SharedPreferences kept = d.c.getSharedPreferences("notices", android.content.Context.MODE_PRIVATE);
+        SharedPreferences.Editor e = kept.edit();
+        for (String t : kept.getAll().keySet()) if (its.test(t)) e.remove(t);
+        e.apply();
     }
 
     private static void volume(Desktop d, String from, int stream, String arg) {
