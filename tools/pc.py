@@ -313,8 +313,11 @@ if "manual" in sys.argv:
     write(text(), "x")
     print("typing hides it:", ask(), titles())
     write(text(), "\ue003")
-    js("document.querySelector('.text').scrollTop = 0")
-    time.sleep(0.5)
+    # Firefox still brings the caret into view after a key
+    time.sleep(1)
+    js("const t = document.querySelector('.text'); t.setSelectionRange(0, 0); t.scrollTop = 0")
+    time.sleep(1)
+    print("scrolled:", js("const t = document.querySelector('.text'); return [t.scrollTop, document.querySelector('.paint').style.transform]"))
     p, q = spot("ContextTitle", "ContextTitle"), spot("ContextTitle", "hours")
     act("pointer", {"type": "pointerMove", "x": p[0], "y": p[1]}, {"type": "pointerDown", "button": 0}, {"type": "pointerMove", "x": q[0], "y": q[1], "duration": 700}, {"type": "pointerUp", "button": 0})
     print("selected with the mouse:", js("const t = document.querySelector('.text'); return t.value.slice(t.selectionStart, t.selectionEnd)"))
