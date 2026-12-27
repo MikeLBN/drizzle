@@ -1,0 +1,28 @@
+Performing Streamed Install
+Success
+
+on the home screen: [57, 223, 1023, 809]
+{2: {'taps 0': '966 586 1080 2400|1.0|0.0 292.0 57.0 515.0|483.0 0.0 540.0 223.0'}}
+picture own-home
+picture own-page
+Generating 3,072 bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 90 days
+	for: CN=test
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 55 ms
+ 
+picture small-empty
+its page: ['Widget', 'Live', 'Save', '1142 × 1285', 'Skins', 'Layouts', 'Background']
+picture small-page-before
+{2: {'taps 0': '966 586 1080 2400|1.0|0.0 292.0 57.0 515.0|483.0 0.0 540.0 223.0'}, 3: {'taps 0': '1142 1285 1080 2400|0.83181906|0.0 0.0 68.0 120.0|0.0 0.0 68.0 120.0|571.0 642.0 543.0 654.0'}}
+picture small-home
+picture small-list
+ Widget: Clock [37,333][1043,1090]
+Clock  [79,987][495,1036]
+ Widget: Clock [37,1122][1043,2144]
+Clock  [79,2064][495,2113]
+its page: ['Widget', 'Live', 'Save', '1142 × 1285', 'Skins', 'Layouts', 'Background']
+picture small-page
+picture small-page-moved
+crashes:
