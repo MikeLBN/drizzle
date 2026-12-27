@@ -1448,15 +1448,13 @@ public class DesktopTest {
         assertEquals(0xFF0000C8, p.getPixel(650, 440));
         assertEquals("the wallpaper shows between them", 0, p.getPixel(350, 50));
         assertEquals("and the wallpaper's own skins stay as they are", 150, d.find("W").zoom, 0);
-        // the first three are for taps next to the skins
-        View area = v.findViewById(R.id.a3), area2 = v.findViewById(R.id.a4);
-        assertEquals("450,300,0,0", v.findViewById(R.id.a2).getPaddingLeft() + "," + v.findViewById(R.id.a2).getPaddingTop() + "," + v.findViewById(R.id.a2).getPaddingRight() + "," + v.findViewById(R.id.a2).getPaddingBottom());
+        View area = v.findViewById(R.id.a0), area2 = v.findViewById(R.id.a1);
         assertEquals("a small one has room for a finger", "176,0,576,476", area.getPaddingLeft() + "," + area.getPaddingTop() + "," + area.getPaddingRight() + "," + area.getPaddingBottom());
         assertEquals("700,300,50,150", area2.getPaddingLeft() + "," + area2.getPaddingTop() + "," + area2.getPaddingRight() + "," + area2.getPaddingBottom());
-        assertEquals(View.GONE, v.findViewById(R.id.a5).getVisibility());
+        assertEquals(View.GONE, v.findViewById(R.id.a2).getVisibility());
 
         // a tap reaches the right skin, and only this widget's
-        assertTrue(v.findViewById(R.id.t4).hasOnClickListeners());
+        assertTrue(v.findViewById(R.id.t1).hasOnClickListeners());
         int[] s = a.spots().get(1);
         new WidgetProvider().onReceive(app, new Intent(app, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(android.net.Uri.parse("drizzle://widget/" + one + "/" + s[4] + "/" + s[5])));       // what it sends
         wait(1);
@@ -1727,7 +1725,17 @@ public class DesktopTest {
             assertEquals("it looks as before", 210, p.zoom, 0.1f);
             seen = 1;
         }
+        // what 1.0.179 left: its parts to tap don't make the widget smaller, and where it was on the screen is gone
+        android.content.SharedPreferences left = app.getSharedPreferences(Widget.file(id), android.content.Context.MODE_PRIVATE);
+        left.edit().putString("taps 0", "900 420 1080 2400|1|0 0 68 120").putString("lies 0", "68 120 900 420 1080 2400").apply();
+        String kept = left.getString("layout", "");
+        Intent part = new Intent(app, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(android.net.Uri.parse("drizzle://widget/" + id + "/-2/-1"));
+        part.setSourceBounds(new android.graphics.Rect(450, 0, 900, 210));
+        new WidgetProvider().onReceive(app, part);
+        assertEquals("900x420", w.width + "x" + w.height);
         assertEquals("and another start knows it", 420, new Desktop(app).widgets.get(id).height);
+        assertFalse(left.contains("taps 0") || left.contains("lies 0"));
+        assertEquals("its skins are as they were", kept, left.getString("layout", ""));
     }
 
     /** What the home screen sends for a tap on a widget it made this big. */
@@ -1776,101 +1784,6 @@ public class DesktopTest {
         wait(2);
         Bitmap b = picture(home.getViewFor(id));
         for (int[] c : new int[][]{{0, 0}, {1019, 0}, {0, 539}, {1019, 539}}) assertEquals("the corner " + c[0] + ", " + c[1], 0xFFC83C00, b.getPixel(c[0], c[1]));
-    }
-
-    /** Taps on the home screen tell where the widget is and how big. Its page has it like that then, and the bars where they aren't in the way. */
-    @Test public void whereTheWidgetReallyIs() throws Exception {
-        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
-        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
-        int id = home.createWidget(WidgetProvider.class, R.layout.widget);
-        sized(id, 340, 180);
-        Widget w = app.desktop().widgets.get(id);
-        File f = new File(app.getFilesDir(), "Skins/Exact/Exact.ini");
-        f.getParentFile().mkdirs();
-        Files.write(f.toPath(), "[M]\nMeter=Image\nSolidColor=200,60,0\nW=1142\nH=2280\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        w.setSuiteZoom("Exact", 100);
-        w.add("Exact", "Exact.ini");
-        for (Desktop.Placed p : w.placed) p.x = p.y = 0;
-        w.keep();
-        WidgetActivity a = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup().get();
-        View page = a.getWindow().getDecorView();
-        draw(page, 1080, 2400);
-        assertEquals(View.VISIBLE, find(page, WidgetActivity.LINE_UP).getVisibility());
-        // left, top, width and height in the widget's own pixels, and how big those are on the screen in thousandths: in the middle, close to the top, close to the bottom,
-        // all over it, and on a home screen that lays a widget out wider than the screen and then shows it smaller
-        int high = 0;
-        for (int[] c : new int[][]{{30, 700, 1020, 540, 1000}, {30, 90, 1020, 540, 1000}, {30, 1700, 1020, 540, 1000}, {30, 60, 1020, 2280, 1000}, {68, 120, 1142, 1285, 832}, {68, 1000, 1142, 1285, 832}}) {
-            float k = c[4] / 1000f;
-            seenAt(id, w, c, -1, 0, 0);
-            w.fit();
-            // of the same size its scale is known already
-            assertEquals("one place isn't enough", c[3] == high, w.spot() != null);
-            high = c[3];
-            assertEquals(c[2] + "x" + c[3], w.width + "x" + w.height);
-            seenAt(id, w, c, -4, c[2] / 2, c[3] / 2);
-            float[] at = w.spot();
-            assertNotNull(c[0] + ", " + c[1], at);
-            assertEquals(c[0], at[0], 1);
-            assertEquals(c[1], at[1], 1);
-            assertEquals(k, at[2], 0.002f);
-            // it covers all of the widget, whatever size that has
-            w.placed.get(0).zoom = 100;
-            w.placed.get(0).x = w.placed.get(0).y = 0;
-            a.arrange();
-            Bitmap b = draw(page, 1080, 2400);
-            save(b, "widget-place-" + c[1] + "-" + c[4]);
-            assertEquals(View.GONE, find(page, WidgetActivity.LINE_UP).getVisibility());
-            View hide = find(page, "Hide buttons");
-            boolean over = c[3] == 2280;
-            assertEquals(over, hide.getVisibility() == View.VISIBLE);
-            if (over) { press(hide); b = draw(page, 1080, 2400); save(b, "widget-place-bare"); }
-            int l = c[0], t = c[1], r = Math.round(l + c[2] * k), d = Math.round(t + c[3] * k);
-            for (int[] q : new int[][]{{l, t, 1, 1}, {r, t, -1, 1}, {l, d, 1, -1}, {r, d, -1, -1}}) {
-                assertEquals(l + ", " + t + " inside", 0xFFC83C00, b.getPixel(q[0] + 5 * q[2], q[1] + 5 * q[3]));
-                assertTrue(l + ", " + t + " outside", 0xFFC83C00 != b.getPixel(q[0] - 5 * q[2], q[1] + 5 * q[3]));
-            }
-            if (over) { a.onBackPressed(); assertFalse("back shows the buttons first", a.isFinishing()); }
-        }
-        // it was moved: one tap is enough, as its scale is known. A drag goes as far as the finger, whatever the scale
-        int[] c = {68, 400, 1142, 1285, 832};
-        seenAt(id, w, c, -1, 0, 0);
-        assertEquals(400, w.spot()[1], 1);
-        a.arrange();
-        draw(page, 1080, 2400);
-        Desktop.Placed p = w.placed.get(0);
-        assertEquals(p, w.at(300, 300));
-        long t0 = android.os.SystemClock.uptimeMillis();
-        float[][] way = {{500, 700}, {560, 780}, {600, 800}};
-        for (int i = 0; i < 4; i++) a.view.dispatchTouchEvent(android.view.MotionEvent.obtain(t0, t0 + 20 * i, i == 0 ? 0 : i == 3 ? 1 : 2, way[Math.min(i, 2)][0], way[Math.min(i, 2)][1], 0));
-        assertEquals(100 / 0.832f, p.x * w.width, 3);
-        assertEquals(100 / 0.832f, p.y * w.height, 3);
-        // what can't be is never shown: a widget that would go beyond the screen
-        seenAt(id, w, new int[]{600, 400, 1142, 1285, 832}, -1, 0, 0);
-        assertNull(w.spot());
-        a.arrange();
-        view(a);
-        // the background's settings take a lot of room, so it is in the middle then
-        press(find(page, "Background"));
-        draw(page, 1080, 2400);
-        assertTrue(a.view.getHeight() < 2000);
-    }
-    /** All of the widget is on the screen. */
-    private void view(WidgetActivity a) throws Exception {
-        Bitmap b = draw(a.getWindow().getDecorView(), 1080, 2400);
-        save(b, "widget-not-lined-up");
-        assertEquals(View.VISIBLE, find(a.getWindow().getDecorView(), WidgetActivity.LINE_UP).getVisibility());
-        assertTrue(0xFFC83C00 != b.getPixel(3, 1000) && 0xFFC83C00 != b.getPixel(1076, 1000));
-    }
-    /** A tap where the widget has no skin to tap, as Android tells about it: the corner where it is on the screen, and the size from before the home screen's scale. */
-    private void seenAt(int id, Widget w, int[] c, int part, int x, int y) {
-        Intent t = new Intent(app, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(android.net.Uri.parse("drizzle://widget/" + id + "/" + part + "/-1"));
-        int left = Math.round(c[0] + x * c[4] / 1000f), top = Math.round(c[1] + y * c[4] / 1000f);
-        t.setSourceBounds(new android.graphics.Rect(left, top, left + c[2] - x, top + c[3] - y));
-        if (part == -1) sized(id, c[2] / 3, c[3] / 3);
-        w.fit();
-        // while its page is open a tap doesn't change its size
-        if (part == -1) app.desktop().widgets.real(id, c[2], c[3]);
-        new WidgetProvider().onReceive(app, t);
     }
 
     /** Skins that go by the size of the screen follow the widget's, also through a formula in an included file. Others go on as they are. */

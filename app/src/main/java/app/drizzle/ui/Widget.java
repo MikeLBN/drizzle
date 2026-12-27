@@ -47,6 +47,8 @@ final class Widget extends Desktop {
         this.id = id;
         if (!prefs.contains("live")) prefs.edit().putBoolean("live", all.newLive()).apply();
         live = prefs.getBoolean("live", all.newLive());
+        // where it is on the screen, from 1.0.173 to 1.0.179
+        if (prefs.contains("taps 0") || prefs.contains("taps 1") || prefs.contains("lies 0") || prefs.contains("lies 1")) prefs.edit().remove("taps 0").remove("taps 1").remove("lies 0").remove("lies 1").apply();
     }
 
     /** Loads its skins. one: the only skin a widget had in 1.0.64, which filled it. It keeps its place and size. */
@@ -133,78 +135,15 @@ final class Widget extends Desktop {
         again();
     }
 
-    /**
-     * Where on the screen it is and how big, which only taps on it tell. Some home screens make a widget smaller after they laid it out. Android then
-     * gives the corner of what was tapped where it really is, but its size from before, so it takes taps on two places to know how much smaller.
-     * x, y: the corner of what was tapped, in the widget's own pixels. left, top: the same corner on the screen. w, h: all of the widget, in its own pixels.
-     */
-    void lies(int x, int y, int left, int top, int w, int h) {
-        android.graphics.Point s = screen();
-        String is = w + " " + h + " " + s.x + " " + s.y;
-        List<float[]> l = new ArrayList<>();
-        float f = 0;
-        String[] was = prefs.getString("taps " + (s.x > s.y ? 1 : 0), "").split("\\|");
-        if (was.length > 1 && was[0].equals(is)) {
-            f = Float.parseFloat(was[1]);
-            for (int i = 2; i < was.length; i++) { String[] n = was[i].split(" "); l.add(new float[]{Float.parseFloat(n[0]), Float.parseFloat(n[1]), Float.parseFloat(n[2]), Float.parseFloat(n[3])}); }
-        }
-        l.add(new float[]{x, y, left, top});
-        if (l.size() > 6) l.remove(0);
-        // the newest ones that go together. Those from before it was moved don't
-        int from = l.size() - 1;
-        while (from > 0 && agree(l.subList(from - 1, l.size()), scale(l.subList(from - 1, l.size())))) from--;
-        l = l.subList(from, l.size());
-        float far = 0;
-        for (float[] p : l) for (float[] q : l) far = Math.max(far, (float) Math.hypot(p[0] - q[0], p[1] - q[1]));
-        if (far >= Math.max(w, h) / 4f) { f = scale(l); if (Math.abs(f - 1) < 0.004f) f = 1; } else if (!agree(l, f)) f = 0;
-        StringBuilder b = new StringBuilder(is).append('|').append(f);
-        for (float[] p : l) b.append('|').append(p[0]).append(' ').append(p[1]).append(' ').append(p[2]).append(' ').append(p[3]);
-        prefs.edit().putString("taps " + (s.x > s.y ? 1 : 0), b.toString()).apply();
-    }
-    private static float[] middle(List<float[]> l) { float[] m = new float[4]; for (float[] p : l) for (int i = 0; i < 4; i++) m[i] += p[i] / l.size(); return m; }
-    /** How many of the screen's pixels one of the widget's is, by all of these taps. */
-    private static float scale(List<float[]> l) {
-        float[] m = middle(l);
-        double up = 0, down = 0;
-        for (float[] p : l) for (int i = 0; i < 2; i++) { up += (p[i] - m[i]) * (p[i + 2] - m[i + 2]); down += (p[i] - m[i]) * (p[i] - m[i]); }
-        return down < 1 ? 1 : (float) (up / down);
-    }
-    private static boolean agree(List<float[]> l, float f) {
-        float[] m = middle(l);
-        for (float[] p : l) for (int i = 0; i < 2; i++) if (Math.abs(p[i + 2] - m[i + 2] - f * (p[i] - m[i])) > 2) return false;
-        return l.size() < 2 || f > 0.3f && f < 2;
-    }
-    /** Its upper left corner on the screen and its scale there, or null if that isn't known for sure, or it has another size since. */
-    float[] spot() {
-        android.graphics.Point s = screen();
-        String[] a = prefs.getString("taps " + (s.x > s.y ? 1 : 0), "").split("\\|");
-        if (a.length < 3 || a[1].equals("0.0")) return null;
-        String[] is = a[0].split(" ");
-        if (Math.abs(Integer.parseInt(is[0]) - width) > 2 || Math.abs(Integer.parseInt(is[1]) - height) > 2 || Integer.parseInt(is[2]) != s.x || Integer.parseInt(is[3]) != s.y) return null;
-        List<float[]> l = new ArrayList<>();
-        for (int i = 2; i < a.length; i++) { String[] n = a[i].split(" "); l.add(new float[]{Float.parseFloat(n[0]), Float.parseFloat(n[1]), Float.parseFloat(n[2]), Float.parseFloat(n[3])}); }
-        float f = Float.parseFloat(a[1]), m[] = middle(l), x = m[2] - f * m[0], y = m[3] - f * m[1], spare = 0.02f * Math.max(s.x, s.y);
-        // a widget is on the screen, so numbers that say something else are wrong
-        return x < -spare || y < -spare || x + f * width > s.x + spare || y + f * height > s.y + spare ? null : new float[]{x, y, f};
-    }
-    private android.graphics.Point screen() {
-        android.graphics.Point p = new android.graphics.Point();
-        c.getSystemService(android.hardware.display.DisplayManager.class).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
-        return p;
-    }
-
     /** The areas on the home screen now. */
     private List<int[]> areas = new ArrayList<>();
 
     /** An area of this size on the screen was tapped, which tells how big the widget is there. Gives the place that was meant. */
-    int[] tapped(int x, int y, android.graphics.Rect on) {
-        int w = on.width(), h = on.height();
-        int k = Math.min(PARTS, -1 - x), s[] = x < 0 ? parts == null ? part(k) : parts[k] : null;
+    int[] tapped(int x, int y, int w, int h) {
+        int[] s = x < 0 ? new int[]{0, 0, width, height} : null;
         for (int[] a : areas) if (a[4] == x && a[5] == y && s == null) s = a;
-        if (s == null) return new int[]{x, y};
+        if (s == null || editing()) return new int[]{x, y};
         int allW = w + s[0] + width - s[2], allH = h + s[1] + height - s[3];
-        lies(s[0], s[1], on.left, on.top, allW, allH);
-        if (editing()) return new int[]{x, y};
         float f = Math.min(allW / (float) width, allH / (float) height);
         int was = width, high = height;
         all.real(id, allW, allH);
@@ -212,10 +151,6 @@ final class Widget extends Desktop {
         // seen there, it was somewhere else in the picture
         return Math.abs(f - 1) < 0.03f ? new int[]{Math.round(x * f), Math.round(y * f)} : new int[]{s[0] + w / 2, s[1] + h / 2};
     }
-
-    /** What of the widget has no skin to tap is in parts, so that taps on two of them tell its scale: all of it, and its other three quarters on top of that. */
-    private int[][] parts;
-    private int[] part(int i) { return new int[]{i % 2 * (width / 2), i / 2 * (height / 2), width, i == 1 ? height / 2 : height}; }
 
     /** Only the home screen decides. */
     @Override public void size(int w, int h) { }
@@ -359,14 +294,12 @@ final class Widget extends Desktop {
             List<int[]> spots = none ? List.of(new int[]{0, 0, width, height, -1, -1}) : spots();
             areas = spots;
             v.setOnClickPendingIntent(R.id.picture, tapAt(-1, -1));
-            int free = none ? 0 : PARTS;
-            parts = new int[][]{part(0), part(1), part(2), part(3)};
             for (int i = 0; i < AREAS.length; i++) {
-                int[] s = i < free ? parts[i + 1] : i - free < spots.size() ? spots.get(i - free) : null;
+                int[] s = i < spots.size() ? spots.get(i) : null;
                 v.setViewVisibility(AREAS[i], s == null ? View.GONE : View.VISIBLE);
                 if (s == null) continue;
                 v.setViewPadding(AREAS[i], s[0], s[1], width - s[2], height - s[3]);
-                v.setOnClickPendingIntent(TAPS[i], i < free ? tapAt(-2 - i, -1) : s[4] < 0 ? open() : tapAt(s[4], s[5]));
+                v.setOnClickPendingIntent(TAPS[i], s[4] < 0 ? open() : tapAt(s[4], s[5]));
                 for (int k : s) b.append(' ').append(k);
             }
             is = b.toString();
@@ -390,7 +323,7 @@ final class Widget extends Desktop {
             each.add(l);
             float x = Math.round(p.x * width), y = Math.round(p.y * height), k = p.scale();
             List<Skin.Spot> spots;
-            try { spots = p.skin.spots(AREAS.length - PARTS); } catch (RuntimeException e) { fail(p, e); continue; }
+            try { spots = p.skin.spots(AREAS.length); } catch (RuntimeException e) { fail(p, e); continue; }
             for (Skin.Spot s : spots) {
                 int[] r = {Math.max(0, Math.round(x + s.left * k)), Math.max(0, Math.round(y + s.top * k)), Math.min(width, Math.round(x + s.right * k)), Math.min(height, Math.round(y + s.bottom * k)), Math.round(p.x * width + (s.x + 0.5f) * k), Math.round(p.y * height + (s.y + 0.5f) * k)};
                 if (r[0] >= r[2] || r[1] >= r[3] || r[4] < 0 || r[5] < 0 || at(r[4], r[5]) != p) continue;       // outside, or behind another skin
@@ -399,7 +332,7 @@ final class Widget extends Desktop {
             }
         }
         // no more than there are areas: the skin with the most gives some up
-        for (; count > AREAS.length - PARTS; count--) { List<int[]> most = each.get(0); for (List<int[]> l : each) if (l.size() > most.size()) most = l; most.remove(0); }
+        for (; count > AREAS.length; count--) { List<int[]> most = each.get(0); for (List<int[]> l : each) if (l.size() > most.size()) most = l; most.remove(0); }
         List<int[]> flat = new ArrayList<>();
         for (List<int[]> l : each) flat.addAll(l);
         roomy(flat);
@@ -449,7 +382,6 @@ final class Widget extends Desktop {
         return taps.computeIfAbsent(x + "/" + y, k -> PendingIntent.getBroadcast(c, 0, new Intent(c, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(Uri.parse("drizzle://widget/" + id + "/" + k)).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT | TOLD));
     }
 
-    private static final int PARTS = 3;
     /** Android's widgets have no free areas to tap, so there are some to put where the skins have something. */
     private static final int[] AREAS = {R.id.a0, R.id.a1, R.id.a2, R.id.a3, R.id.a4, R.id.a5, R.id.a6, R.id.a7, R.id.a8, R.id.a9, R.id.a10, R.id.a11, R.id.a12, R.id.a13, R.id.a14, R.id.a15, R.id.a16, R.id.a17, R.id.a18, R.id.a19, R.id.a20, R.id.a21, R.id.a22, R.id.a23, R.id.a24, R.id.a25, R.id.a26, R.id.a27, R.id.a28, R.id.a29, R.id.a30, R.id.a31, R.id.a32, R.id.a33, R.id.a34, R.id.a35, R.id.a36, R.id.a37, R.id.a38, R.id.a39, R.id.a40, R.id.a41, R.id.a42, R.id.a43, R.id.a44, R.id.a45, R.id.a46, R.id.a47},
             TAPS = {R.id.t0, R.id.t1, R.id.t2, R.id.t3, R.id.t4, R.id.t5, R.id.t6, R.id.t7, R.id.t8, R.id.t9, R.id.t10, R.id.t11, R.id.t12, R.id.t13, R.id.t14, R.id.t15, R.id.t16, R.id.t17, R.id.t18, R.id.t19, R.id.t20, R.id.t21, R.id.t22, R.id.t23, R.id.t24, R.id.t25, R.id.t26, R.id.t27, R.id.t28, R.id.t29, R.id.t30, R.id.t31, R.id.t32, R.id.t33, R.id.t34, R.id.t35, R.id.t36, R.id.t37, R.id.t38, R.id.t39, R.id.t40, R.id.t41, R.id.t42, R.id.t43, R.id.t44, R.id.t45, R.id.t46, R.id.t47};

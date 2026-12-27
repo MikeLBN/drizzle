@@ -289,9 +289,9 @@ public final class Widgets {
     /** area: where on the screen what was tapped is. x is less than 0 when it was no place where a tap does something. */
     void tap(int id, int x, int y, android.graphics.Rect area) {
         Widget w = get(id);
-        if (w == null) return;
+        if (w == null || x < -1) return;        // a part of the widget that 1.0.179 made to tap. It is there until the widget is drawn again, and no measure of the widget
         if (area != null && area.width() > 0 && area.height() > 0) {
-            int[] at = w.tapped(x, y, area);
+            int[] at = w.tapped(x, y, area.width(), area.height());
             x = at[0];
             y = at[1];
         }

@@ -21,10 +21,10 @@ import android.view.WindowManager;
  * The same skins as on the wallpaper, which can be moved here: drag one, pinch one to change its size, hold one for its menu.
  * With a remote, the arrows go from skin to skin and OK opens the menu.
  * The one touched last has a dot at its corner to change its size.
- * A widget shows in its real size on the home screen's wallpaper, with what is outside of it faint, and where it really is if that is known.
+ * A widget shows in its real size on the home screen's wallpaper, with what is outside of it faint.
  */
 final class DeskView extends View implements Desktop.Screen {
-    interface Menu { void open(Desktop.Placed p); void moving(boolean on); /** Down from the lowest skin, to the buttons. */ default void below() {} /** A tap where no skin is. */ default void empty() {} /** Something is drawn again, so it may have changed. */ default void changed() {} }
+    interface Menu { void open(Desktop.Placed p); void moving(boolean on); /** Down from the lowest skin, to the buttons. */ default void below() {} /** Something is drawn again, so it may have changed. */ default void changed() {} }
 
     private final Desktop desk;
     private final Menu menu;
@@ -72,10 +72,6 @@ final class DeskView extends View implements Desktop.Screen {
     private final Matrix shown = new Matrix(), back = new Matrix();
     private float scale = 1;
 
-    /** Where on the screen the widget's corner is and its scale there, or null to have it in the middle. The wallpaper behind this page is then the same as behind the widget. */
-    private float[] place;
-    void place(float[] p) { place = p; size(); }
-
     /** The screen as the wallpaper has it. */
     private Point screen() { return getContext() instanceof Activity ? screen(getContext()) : new Point(getWidth(), getHeight()); }      // the screensaver has all of it
     static Point screen(Context c) {
@@ -95,13 +91,6 @@ final class DeskView extends View implements Desktop.Screen {
         // a widget as wide as the screen shows in its real size, without a margin
         if (desk.isWidget() && all.x <= w && all.y <= h) scale = 1;
         float left = Math.round((w - all.x * scale) / 2), top = Math.round((h - all.y * scale) / 2);
-        if (place != null) {
-            int[] at = new int[2];
-            getLocationOnScreen(at);
-            scale = place[2];
-            left = place[0] - at[0];
-            top = place[1] - at[1];
-        }
         shown.setScale(scale, scale);
         shown.postTranslate(left, top);
         shown.invert(back);
@@ -319,7 +308,7 @@ final class DeskView extends View implements Desktop.Screen {
                 downY = e.getY();
                 if (chosen != null) {
                     float[] at = corner(chosen);
-                    if (Math.hypot(downX - at[0], downY - at[1]) < dp(26)) { sizing = true; menu.moving(true); startZoom = chosen.zoom; invalidate(); return true; }
+                    if (Math.hypot(downX - at[0], downY - at[1]) < dp(26)) { sizing = true; startZoom = chosen.zoom; invalidate(); return true; }
                 }
                 held = desk.at(downX, downY);
                 if (held != null) { startX = held.x * desk.width; startY = held.y * desk.height; postDelayed(hold, ViewConfiguration.getLongPressTimeout()); }
@@ -337,13 +326,13 @@ final class DeskView extends View implements Desktop.Screen {
                 drag(startX + e.getX() - downX, startY + e.getY() - downY);
                 return true;
             case MotionEvent.ACTION_UP:
-                if (sizing) { sizing = false; menu.moving(false); desk.setZoom(chosen, Math.round(chosen.zoom)); desk.save(); }
+                if (sizing) { sizing = false; desk.setZoom(chosen, Math.round(chosen.zoom)); desk.save(); }
                 else if (moved) desk.save();
-                else if (!pinched && !longDone) { performClick(); chosen = held; if (held == null) menu.empty(); desk.tap(downX, downY); }
+                else if (!pinched && !longDone) { performClick(); chosen = held; desk.tap(downX, downY); }
                 pinched = false;
                 stop();
                 return true;
-            case MotionEvent.ACTION_CANCEL: if (sizing) { sizing = false; menu.moving(false); desk.save(); } stop(); return true;
+            case MotionEvent.ACTION_CANCEL: if (sizing) { sizing = false; desk.save(); } stop(); return true;
         }
         return true;
     }

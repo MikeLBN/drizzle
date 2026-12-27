@@ -33,11 +33,10 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
     Desktop desk;
     DeskView view;
     private LinearLayout page;
-    private View nav;
-    View header;
-    FrameLayout stage;
+    private View header, nav;
+    private FrameLayout stage;
     /** The tiles, or the background's settings in their place. */
-    FrameLayout tools;
+    private FrameLayout tools;
     private LinearLayout tiles;
     private TextView save, set;
     /** Below the header, only when there is something in it: setting the wallpaper. */
@@ -469,7 +468,7 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
     /** Its settings take the place of the tiles, so that all of the screen stays in view above them. */
     void background() {
         if (panel != null) return;
-        panel = new BackgroundPanel(this, desk, () -> { tools.removeView(panel.view); panel = null; tiles.setVisibility(View.VISIBLE); chrome(true); awake(); arrange(); });
+        panel = new BackgroundPanel(this, desk, () -> { tools.removeView(panel.view); panel = null; tiles.setVisibility(View.VISIBLE); chrome(true); awake(); });
         place();
         view.post(() -> { if (panel != null) panel.focus(); });      // once it has a size
     }
@@ -480,12 +479,7 @@ public class WallpaperActivity extends Activity implements DeskView.Menu {
         boolean wide = Ui.wide(this);
         tools.addView(panel.view, new FrameLayout.LayoutParams(wide ? dp(380) : -1, wide ? -1 : -2));
         chrome(true);
-        arrange();
     }
-    /** Whether the background's settings are in the place of the tiles. */
-    boolean setting() { return panel != null; }
-    /** What is where may be another now. */
-    void arrange() { }
 
     // ---- files
 

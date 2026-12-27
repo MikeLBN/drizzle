@@ -93,7 +93,7 @@ The app opens on **Home**: the wallpaper and every widget as they look now, how 
 
 ### Widgets
 
-A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. Its page has it where it is on the home screen, with your wallpaper behind it, and says how big it is in the pixels of skins. When you change the widget's size on the home screen, the skins keep theirs. A widget can have layouts and a background of its own, solid or see-through.
+A widget is an area like the wallpaper: put any skins in it and drag, resize and set up each one. **Widgets** lists every widget on your home screen, and a tap opens it. **Add** makes a new one, as does holding the home screen. Its page says how big it is in the pixels of skins. When you change the widget's size on the home screen, the skins keep theirs. A widget can have layouts and a background of its own, solid or see-through.
 
 - **Live**: once a second. While Drizzle isn't the wallpaper, Android wants a notification for that. From Android 13 on you see it only if you allowed notifications
 - **Once a minute**: uses less battery
