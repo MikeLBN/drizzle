@@ -7,7 +7,6 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.graphics.Point;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -43,7 +42,7 @@ public final class WidgetActivity extends WallpaperActivity {
         OPEN.add(this);
         if (b == null && getIntent().getBooleanExtra("layouts", false)) getWindow().getDecorView().post(this::layouts);
         android.graphics.Rect all = getIntent().getSourceBounds();        // tapped where all of it does this
-        if (all != null && b == null) { desk.widgets.real(((Widget) desk).id, all.width(), all.height()); ((Widget) desk).lies(all.left, all.top, all.width(), all.height()); }
+        if (all != null && b == null) { desk.widgets.real(((Widget) desk).id, all.width(), all.height()); ((Widget) desk).lies(0, 0, all.left, all.top, all.width(), all.height()); }
         // it stays there however this page is left
         setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, ((Widget) desk).id));
         // the widget has another size when the phone is turned, and the home screen most likely doesn't turn
@@ -91,7 +90,7 @@ public final class WidgetActivity extends WallpaperActivity {
 
     @Override void arrange() {
         if (page == null || !desk.isWidget()) return;
-        Point place = setting() ? null : ((Widget) desk).spot();
+        float[] place = setting() ? null : ((Widget) desk).spot();
         ViewGroup to = place == null ? slot : all;
         if (stage.getParent() != to) {
             if (stage.getParent() != null) ((ViewGroup) stage.getParent()).removeView(stage);
@@ -107,15 +106,15 @@ public final class WidgetActivity extends WallpaperActivity {
     }
 
     /** Puts the bars above and below the widget, or all of them where it isn't. False if they are in its way in any case. */
-    private boolean order(Point place) {
+    private boolean order(float[] place) {
         int high = page.getHeight();
         List<View> l = List.of(header, slot, below, tools);
         boolean wide = tools.getParent() != page, fits = true;
         if (place != null && high > 0) {
             int[] at = new int[2];
             page.getLocationOnScreen(at);
-            int top = place.y - at[1], bottom = top + desk.height, h = own(header), b = own(below), t = own(tools);
-            if (wide) fits = top >= over + h + b && place.x - at[0] + desk.width <= page.getWidth() - tools.getWidth();
+            int left = Math.round(place[0]) - at[0], top = Math.round(place[1]) - at[1], bottom = top + Math.round(desk.height * place[2]), h = own(header), b = own(below), t = own(tools);
+            if (wide) fits = top >= over + h + b && left + desk.width * place[2] <= page.getWidth() - tools.getWidth();
             else if (top >= over + h && bottom <= high - under - b - t) fits = true;
             else if (bottom <= high - under - h - b - t) l = List.of(slot, header, below, tools);
             else if (top >= over + h + b + t) l = List.of(header, below, tools, slot);
@@ -165,12 +164,16 @@ public final class WidgetActivity extends WallpaperActivity {
 
     /** The widget's size, and the skin that was touched last: its own size, where it is and how much bigger it shows. All in the pixels that skins have. */
     private TextView size, about, hide;
+    static final String LINE_UP = "To line it up, tap two opposite corners of it on the home screen";
     @Override public void changed() {
         super.changed();
         if (size == null || !desk.isWidget()) return;
         size.setText(desk.width + " × " + desk.height);
         Desktop.Placed p = view.chosen();
-        about.setText(p == null ? ((Widget) desk).spot() == null && !desk.placed.isEmpty() ? "Tap it on the home screen to line it up" : "" : p.config.substring(p.config.lastIndexOf('\\') + 1) + "  " + p.width() + " × " + p.height() + "  at " + Math.round(p.x * desk.width) + ", " + Math.round(p.y * desk.height) + "  " + Math.round(p.zoom) + "%");
+        about.setSingleLine(p != null);
+        about.setMaxLines(2);
+        about.setEllipsize(p != null ? android.text.TextUtils.TruncateAt.START : null);
+        about.setText(p == null ? ((Widget) desk).spot() == null && !desk.placed.isEmpty() ? LINE_UP : "" : p.config.substring(p.config.lastIndexOf('\\') + 1) + "  " + p.width() + " × " + p.height() + "  at " + Math.round(p.x * desk.width) + ", " + Math.round(p.y * desk.height) + "  " + Math.round(p.zoom) + "%");
     }
 
     /** Then the home screen shows it. */

@@ -72,9 +72,9 @@ final class DeskView extends View implements Desktop.Screen {
     private final Matrix shown = new Matrix(), back = new Matrix();
     private float scale = 1;
 
-    /** Where on the screen the widget's corner is, or null to have it in the middle. The wallpaper behind this page is then the same as behind the widget. */
-    private Point place;
-    void place(Point p) { place = p; size(); }
+    /** Where on the screen the widget's corner is and its scale there, or null to have it in the middle. The wallpaper behind this page is then the same as behind the widget. */
+    private float[] place;
+    void place(float[] p) { place = p; size(); }
 
     /** The screen as the wallpaper has it. */
     private Point screen() { return getContext() instanceof Activity ? screen(getContext()) : new Point(getWidth(), getHeight()); }      // the screensaver has all of it
@@ -98,9 +98,9 @@ final class DeskView extends View implements Desktop.Screen {
         if (place != null) {
             int[] at = new int[2];
             getLocationOnScreen(at);
-            scale = 1;
-            left = place.x - at[0];
-            top = place.y - at[1];
+            scale = place[2];
+            left = place[0] - at[0];
+            top = place[1] - at[1];
         }
         shown.setScale(scale, scale);
         shown.postTranslate(left, top);

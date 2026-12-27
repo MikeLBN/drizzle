@@ -28,9 +28,10 @@ What you see is the widget in its real size, and [where it is](#where-it-is-on-t
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widget-place-home.webp" width="260" alt="A widget with a clock on the home screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widget-place.webp" width="260" alt="The same widget in the app, at the same place on the same piece of the wallpaper">
 
-The page has the widget exactly where it is on the home screen, with the same piece of your wallpaper behind it, so you can fit skins to the picture. It works with any wallpaper, also a live one, and needs no permission. Only the wallpaper shows, without icons and other widgets.
+The page has the widget where and as big as it is on the home screen, with the same piece of your wallpaper behind it, so you can fit skins to the picture. It works with any wallpaper, also a live one, and needs no permission. Only the wallpaper shows, without icons and other widgets.
 
-- Android tells Drizzle where a widget is only when you tap it. Until then the page has it in the middle and says **Tap it on the home screen to line it up**. After you moved a widget, tap it once more
+- Android tells Drizzle where a widget is only when you tap it. Tap two opposite corners of it on the home screen, one after the other. It takes two because some home screens, show widgets smaller than they tell. Until then the page has the widget in the middle and tells you to tap the corners
+- After you moved the widget, tap it once more. After you gave it another size, tap two corners again
 - If the buttons at the top or bottom would cover the widget, they move together to where it isn't. If the widget is too big for that, **Hide buttons** takes them away. A tap on an empty spot or going back brings them back, and they also leave while you drag
 - If your wallpaper moves when you swipe between pages, start from the page with the widget
 - With the background's settings open, the widget is in the middle
