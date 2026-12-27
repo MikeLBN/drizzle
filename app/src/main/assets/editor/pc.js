@@ -33,9 +33,9 @@ async function begin() {
   $('login').hidden = true; $('app').hidden = false;
   schemes = o.schemes; scheme = o.scheme;
   if (!panes.length) new Pane();
-  panes.forEach(p => p.look()); tree(o.folders); use(o.active); blank(); picture();
+  panes.forEach(p => p.look()); tree(o.folders); use(o.active); blank(); browse(0, ''); picture();
 }
-async function again() { const o = await call('list'); tree(o.folders); use(o.active); }
+async function again() { const o = await call('list'); tree(o.folders); use(o.active); listing(); }
 
 /** A question in the middle of the page. fill puts more into it; the answer is the pressed button's, or null. */
 function ask(title, fill, ...buttons) {
@@ -43,7 +43,7 @@ function ask(title, fill, ...buttons) {
     const d = make('dialog'), f = make('form'), row = make('div', '', 'row');
     f.method = 'dialog'; f.append(make('h2', title));
     fill(f);
-    const no = make('button', 'Cancel'); no.type = 'button'; no.onclick = () => d.close(''); row.append(no);
+    const no = make('button', buttons.length ? 'Cancel' : 'Close'); no.type = 'button'; no.onclick = () => d.close(''); row.append(no);
     for (const [words, answer, main] of buttons) { const b = make('button', words, main ? 'main' : ''); b.value = answer; row.append(b); }
     f.append(row); d.append(f); document.body.append(d);
     d.onclose = () => { d.remove(); done(d.returnValue || null); };
@@ -110,7 +110,7 @@ function branch(to, files, d, at, was) {
     r.append(b, k); to.append(r);
   }
 }
-function mark() { for (const r of document.querySelectorAll('nav .row')) r.classList.toggle('now', panes.some(p => p.file && low(r.dataset.at) === low(p.file.d + '/' + p.file.p))); }
+function mark() { for (const r of document.querySelectorAll('.row[data-at]')) r.classList.toggle('now', panes.some(p => p.file && low(r.dataset.at) === low(p.file.d + '/' + p.file.p))); }
 
 /** The pane that isn't in use, a new one if there is only one with a file. */
 const beside = () => !active || !active.file ? active : panes.find(p => p !== active) || new Pane();
@@ -134,10 +134,12 @@ async function pick(f, to) {
 }
 function see(f) {
   if (same(f, seen)) { picture(); return; }
-  seen = f; includes = []; blank(); picture();
+  seen = f; includes = []; view = null; blank(); picture();
+  if (f) browse(f.d, up(f.p));
 }
+const up = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
 function blank() {
-  $('download').disabled = !seen; $('picture').hidden = true; $('none').hidden = false; $('size').textContent = ''; $('log').textContent = '';
+  $('download').disabled = !seen; $('picture').hidden = $('zoom').hidden = true; $('none').hidden = false; $('size').textContent = ''; $('log').textContent = '';
   $('none').textContent = seen ? 'One moment' : active && active.file ? 'No skin uses this file' : 'Pick a skin on the left, or drop skins here: .rmskin, .zip, files or folders';
 }
 
@@ -421,7 +423,7 @@ async function reread() {
 }
 
 let over = null;
-function aim(e) { const x = e.target.closest ? e.target.closest('nav details') : null; if (over !== x) { if (over) over.classList.remove('aim'); over = x; if (x) x.classList.add('aim'); } }
+function aim(e) { const x = e.target.closest ? e.target.closest('nav details, #files') : null; if (over !== x) { if (over) over.classList.remove('aim'); over = x; if (x) x.classList.add('aim'); } }
 function leave() { document.body.classList.remove('drop'); if (over) over.classList.remove('aim'); over = null; }
 const files = e => !$('app').hidden && !document.querySelector('dialog') && [...e.dataTransfer.types].includes('Files');
 addEventListener('dragover', e => { if (files(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('drop'); aim(e); } });
@@ -433,7 +435,7 @@ addEventListener('drop', async e => {
   leave();
   try { for (const x of entries) await inside(x, '', l); } catch (x) { state('The browser can’t read these files'); return; }
   const cut = at ? at.indexOf('/') : 0;
-  take(l, at ? +at.slice(0, cut) : here() ? here().d : 0, at ? at.slice(cut + 1) + '/' : null);
+  take(l, at ? +at.slice(0, cut) : here() ? here().d : 0, at ? at.slice(cut + 1) && at.slice(cut + 1) + '/' : null);
 });
 async function inside(x, at, to) {
   if (to.length >= 5000 || x.name.startsWith('.')) return;
@@ -445,10 +447,12 @@ async function inside(x, at, to) {
 
 // ---- the skin, once a second while this page is in front
 
-let waiting = null, turn = 0;
+let waiting = null, turn = 0, beat = 0;
 async function picture() {
   clearTimeout(waiting);
   const f = seen, my = ++turn;
+  // files come and go on the phone too
+  if (++beat % 5 === 0 && !document.hidden && !$('app').hidden) listing();
   if (!f) {
     // nothing to draw yet, but what is in use may change on the phone
     if (!document.hidden && !$('app').hidden) try { const o = await call('active'); if (my === turn) use(o.active); } catch (e) { problem(e); }
@@ -456,17 +460,113 @@ async function picture() {
     return;
   }
   if (!document.hidden) try {
-    const o = await call('look?' + where(f));
+    const o = await call('look?' + (view ? 'k=' + (view.z * devicePixelRatio).toFixed(2) + '&' : '') + where(f));
     if (my !== turn) return;
     use(o.active);
-    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; $('picture').style.width = o.w + 'px'; $('picture').hidden = false; $('none').hidden = true; $('size').textContent = last(f.p) + ', ' + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
-    else { $('picture').hidden = true; $('none').hidden = false; $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
+    if (o.png) { $('picture').src = 'data:image/png;base64,' + o.png; wide = o.w; high = o.h; $('picture').hidden = $('zoom').hidden = false; $('none').hidden = true; place(); $('size').textContent = last(f.p) + ', ' + o.w + ' × ' + o.h + ' pixels' + (o.on ? ', also on ' + o.on : ''); }
+    else { $('picture').hidden = $('zoom').hidden = true; $('none').hidden = false; $('none').textContent = o.error || 'There is nothing to draw in it'; $('size').textContent = ''; }
     includes = o.includes; panes.forEach(p => p.link());
     log(o.log);
   } catch (e) { problem(e); }
   if (my === turn) waiting = setTimeout(picture, away ? 4000 : 1000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) picture(); });
+
+// ---- closer to it. view: how many times bigger and where its corner is, or null while all of it shows
+
+let view = null, wide = 0, high = 0, soon = null;
+const stage = $('stage');
+const whole = () => { const z = Math.max(.02, Math.min(1, (stage.clientWidth - 24) / wide, (stage.clientHeight - 24) / high)); return { z, x: (stage.clientWidth - wide * z) / 2, y: (stage.clientHeight - high * z) / 2 }; };
+function place() {
+  if (!wide || !high) return;
+  const v = view || whole(), s = $('picture').style;
+  // a part of it always stays in sight
+  if (view) { v.x = Math.max(40 - wide * v.z, Math.min(stage.clientWidth - 40, v.x)); v.y = Math.max(40 - high * v.z, Math.min(stage.clientHeight - 40, v.y)); }
+  s.width = wide * v.z + 'px'; s.height = high * v.z + 'px'; s.transform = 'translate(' + v.x + 'px,' + v.y + 'px)';
+  stage.classList.toggle('big', !!view); $('fit').disabled = $('less').disabled = !view; $('more').disabled = v.z >= 16;
+}
+/** By that many times, around a point of the stage, its middle if none is given. */
+function closer(by, x = stage.clientWidth / 2, y = stage.clientHeight / 2) {
+  if ($('picture').hidden) return;
+  const fit = whole(), v = view || fit, z = Math.min(16, v.z * by);
+  view = z <= fit.z * 1.001 ? null : { z, x: x - (x - v.x) * z / v.z, y: y - (y - v.y) * z / v.z };
+  place();
+  // the phone draws it bigger, once the wheel rests
+  clearTimeout(soon); soon = setTimeout(picture, 200);
+}
+$('more').onclick = () => closer(1.5); $('less').onclick = () => closer(1 / 1.5); $('fit').onclick = () => { view = null; place(); };
+stage.addEventListener('wheel', e => {
+  if ($('picture').hidden) return;
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  closer(Math.exp(-e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? .01 : .002)), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+stage.addEventListener('dblclick', e => { if (!e.target.closest('button')) { view = null; place(); } });
+stage.addEventListener('pointerdown', e => {
+  if (!view || e.button || e.target.closest('button')) return;
+  e.preventDefault(); stage.setPointerCapture(e.pointerId);
+  let x = e.clientX, y = e.clientY;
+  stage.onpointermove = m => { if (view) { view.x += m.clientX - x; view.y += m.clientY - y; x = m.clientX; y = m.clientY; place(); } };
+  stage.onpointerup = stage.onpointercancel = () => { stage.onpointermove = null; };
+});
+new ResizeObserver(place).observe(stage);
+
+// ---- the files next to the skin. spot: the folder that shows
+
+let spot = null, listed = '', queue = [], drawing = false;
+const thumbs = new Map();
+function browse(d, p) { if (spot && spot.d === d && spot.p === p) return listing(); spot = { d, p }; return listing(); }
+async function listing() {
+  const at = spot;
+  if (!at || !folders[at.d]) return;
+  let o;
+  try { o = await call('folder?' + where(at)); } catch (e) { if (e.status === 404 && at.p && at === spot) return browse(at.d, up(at.p)); if (at === spot) problem(e); return; }
+  const key = JSON.stringify([at, o]);
+  if (at !== spot || key === listed) return;
+  const moved = $('files').dataset.at !== at.d + '/' + at.p, mine = moved && $('files').contains(document.activeElement), items = $('items'), top = items.scrollTop;
+  listed = key; $('files').dataset.at = at.d + '/' + at.p; queue = [];
+  const path = $('path'), names = at.p ? at.p.split('/') : [];
+  path.textContent = '';
+  [folders[at.d].name || 'Skins', ...names].forEach((n, i) => {
+    if (i) path.append('/');
+    if (i === names.length) { path.append(make('b', n)); return; }
+    const b = make('button', n); b.onclick = () => browse(at.d, names.slice(0, i).join('/')); path.append(b);
+  });
+  items.textContent = '';
+  const row = (n, kind, word) => { const r = make(kind ? 'button' : 'div', '', 'row ' + kind), i = make('span', word, 'pic'), w = make('span', n, 'what'); r.title = n; r.append(i, w); items.append(r); return r; };
+  for (const n of o.dirs) row(n, 'dir', '').onclick = () => browse(at.d, (at.p ? at.p + '/' : '') + n);
+  for (const x of o.files) {
+    const f = { d: at.d, p: (at.p ? at.p + '/' : '') + x.name }, r = row(x.name, x.kind, x.name.includes('.') ? x.name.slice(x.name.lastIndexOf('.') + 1, x.name.length).slice(0, 4).toUpperCase() : '');
+    r.append(make('small', x.size < 1000 ? x.size + ' B' : x.size < 1e6 ? Math.round(x.size / 1000) + ' KB' : (x.size / 1e6).toFixed(1) + ' MB'));
+    if (x.kind === 'text') { r.dataset.at = f.d + '/' + f.p; r.onclick = e => pick(f, e.ctrlKey || e.metaKey ? beside() : active); }
+    else if (x.kind) { r.dataset.draw = 'picture?t=' + x.time + '&' + where(f); peek.observe(r); r.onclick = () => enlarge(f); }
+  }
+  if (!items.children.length) items.append(make('p', 'Nothing is in it', 'soft'));
+  mark(); items.scrollTop = moved ? 0 : top;
+  if (mine && items.querySelector('button')) items.querySelector('button').focus();
+}
+/** Only what is in sight gets its small picture, one after the other. */
+const peek = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { peek.unobserve(e.target); queue.push(e.target); } draw(); }, { root: $('items') });
+async function draw() {
+  if (drawing) return;
+  drawing = true;
+  while (queue.length) {
+    const r = queue.shift(), what = r.dataset.draw;
+    if (!r.isConnected) continue;
+    try { if (!thumbs.has(what)) { const o = await call(what); if (thumbs.size > 400) thumbs.clear(); thumbs.set(what, o); } } catch (e) { if (away || e.message === 'login') break; continue; }
+    const o = thumbs.get(what), i = make('img'); i.alt = o.name || ''; i.src = 'data:image/png;base64,' + o.png;
+    if (o.name) r.querySelector('.what').append(i); else r.firstChild.replaceChildren(i);
+  }
+  drawing = false;
+}
+async function enlarge(f) {
+  let o; try { o = await call('picture?most=1600&' + where(f)); } catch (e) { problem(e); return; }
+  ask(last(f.p), x => {
+    const i = make('img'); i.alt = o.name || last(f.p); i.src = 'data:image/png;base64,' + o.png; x.append(i, make('p', o.name || o.w + ' × ' + o.h + ' pixels', 'soft'));
+    queueMicrotask(() => x.closest('dialog').classList.add('wide'));
+  });
+}
+
 let logged = '';
 function log(l) {
   const key = JSON.stringify(l);

@@ -115,6 +115,39 @@ public class PcTest {
         assertEquals(405, raw("DELETE /list HTTP/1.1\r\nHost: " + s.address + c + "\r\n\r\n", new byte[0]).status);
     }
 
+    @Test public void theFilesNextToASkin() throws Exception {
+        assertEquals(401, ask("folder?d=0&p=Drizzle", null).status);
+        enter();
+        File suite = new File(app.getFilesDir(), "Skins/Drizzle");
+        Files.write(new File(suite, "Clock/notes.pdf").toPath(), new byte[3]);
+        JSONObject top = ask("folder?d=0&p=", null).json(), clock = ask("folder?d=0&p=Drizzle/Clock", null).json();
+        assertTrue(top.toString(), top.getJSONArray("dirs").toString().contains("\"Drizzle\""));
+        assertEquals("Clock.ini", clock.getJSONArray("files").getJSONObject(0).getString("name"));
+        assertEquals("text", clock.getJSONArray("files").getJSONObject(0).getString("kind"));
+        assertEquals("another kind only shows", "", clock.getJSONArray("files").getJSONObject(1).getString("kind"));
+        assertEquals(3, clock.getJSONArray("files").getJSONObject(1).getInt("size"));
+        assertTrue(ask("picture?d=0&p=Drizzle/Clock/notes.pdf", null).status >= 400);
+        assertTrue(ask("picture?d=0&p=Drizzle/Clock/Clock.ini", null).status >= 400);
+        assertEquals(404, ask("folder?d=0&p=Drizzle/Gone", null).status);
+        for (String p : new String[]{"..", "Drizzle/..", "/", "Drizzle/../../databases"}) assertTrue(p, ask("folder?d=0&p=" + p, null).status >= 400);
+        Files.createSymbolicLink(new File(suite, "out").toPath(), app.getFilesDir().toPath());
+        assertTrue(ask("folder?d=0&p=Drizzle/out", null).status >= 400);
+        assertFalse(ask("folder?d=0&p=Drizzle", null).json().getJSONArray("dirs").toString().contains("out"));
+
+        JSONObject sun = ask("picture?d=0&p=Drizzle/@Resources/Weather/Sun.png&most=32", null).json();
+        assertEquals(32, size(sun)[0]);
+        assertTrue(sun.getInt("w") > 32);
+        JSONObject normal = ask("look?d=0&p=Drizzle/Clock/Clock.ini", null).json(), big = ask("look?k=3&d=0&p=Drizzle/Clock/Clock.ini", null).json(), most = ask("look?k=99&d=0&p=Drizzle/Clock/Clock.ini", null).json();
+        assertEquals("zoomed in it is drawn bigger", size(normal)[0] * 3, size(big)[0], 2);
+        assertEquals("and stays as large as it is", normal.getInt("w"), big.getInt("w"));
+        assertTrue("with an end", size(most)[0] <= 2000 && size(most)[0] * size(most)[1] <= 2600000);
+    }
+    private static int[] size(JSONObject o) throws Exception {
+        byte[] b = java.util.Base64.getMimeDecoder().decode(o.getString("png"));
+        android.graphics.Bitmap x = android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length);
+        return new int[]{x.getWidth(), x.getHeight()};
+    }
+
     @Test public void nothingOutside() throws Exception {
         enter();
         File out = new File(app.getFilesDir(), "secret.ini"), skins = new File(app.getFilesDir(), "Skins");

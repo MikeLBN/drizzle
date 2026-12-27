@@ -18,6 +18,8 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 - A dot marks the folders with skins that are in use, and under each of their files it says where, like **On the wallpaper** or **In a widget with Battery**. **Active** above the list shows only these. What you load or unload on the phone shows here within seconds
 - The picture shows the skin as the phone draws it, once a second. The skin doesn't have to be on the screen for it
 - The picture runs a copy of the skin that can't change anything: taps, `!WriteKeyValue` and `!CommandMeasure` do nothing in it
+- The mouse wheel zooms into the picture where the pointer is, dragging moves it, and a double-click shows all of it again. **+**, **−** and **Fit** do the same. The phone draws the skin bigger for it, so it stays sharp. Only a large skin gets blurry when it is very close
+- Under the picture are the files of the skin's folder, with small pictures and with fonts in their own letters. The path above them leads to the other folders. A click opens a text file in the editor, and shows a picture larger
 - The log shows what is wrong with this skin. A click on a line goes to its section
 - **New file** makes a file, and the folders on the way to it. A new `.ini` starts as a small skin that works
 - **Font** shows every font the skin can use, each in its own letters as the phone draws them, those of the suite first. The headings fold, and the phone's own fonts start folded. A click puts the name into the line with the caret, like `FontFace=`, or into a new line below. If the line says `FontFace=#Font#`, the variable gets it. **Ctrl+Z** takes it back
@@ -50,12 +52,12 @@ Skins can hold private things, like your city or a key. Look before you share a 
 **Upload** takes several files at once, and you can also drop files and folders onto the page.
 
 - **`.rmskin` and `.zip`** are installed as in the app. First you see what is in the package and what it takes the place of, and you choose what goes in. Plugins stay out
-- **Other files and folders** go into a skins folder. The page suggests one, or takes the folder on the left that you dropped them on. It says which files would take the place of yours before anything is written, and leaves out kinds that skins don't use
+- **Other files and folders** go into a skins folder. The page suggests one, or takes the folder you dropped them on, on the left or the one that shows under the picture. It says which files would take the place of yours before anything is written, and leaves out kinds that skins don't use
 
 ## Who can get in
 
 - It is off until you turn it on, and only a browser that typed the code gets in. The code is new each time. Five wrong tries turn it off
-- It gives only files in the skins folders, and only kinds that skins use
+- It gives only files in the skins folders, and only kinds that skins use. Of others only the name and size show
 - Other websites that are open in the same browser can't reach it
 - The page comes from the phone and loads nothing from the internet
 - **It isn't encrypted.** Someone in the same network with the right tools could read what goes between the PC and the phone, the code too. Use it at home, not in a café or a hotel

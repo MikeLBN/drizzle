@@ -244,7 +244,9 @@ final class PcServer {
             case "/fonts": return fonts(files(q.get("d")), q.get("p"));
             case "/active": return new JSONObject().put("active", onMain(this::active));
             case "/users": return new JSONObject().put("files", new JSONArray(users(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"))));
-            case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"));
+            case "/look": return look(files(q.get("d")), file(q.get("d"), q.get("p"), true), q.get("p"), q.get("k"));
+            case "/folder": return folder(files(q.get("d")), q.get("p"));
+            case "/picture": return picture(file(q.get("d"), q.get("p"), false), Math.max(16, Math.min(1600, app.drizzle.engine.Text.whole(q.getOrDefault("most", ""), 96))));
         } else switch (path) {
             case "/colors": return colors(new JSONObject(new String(body, StandardCharsets.UTF_8)).getJSONArray("lines"));
             case "/save": return save(new JSONObject(new String(body, StandardCharsets.UTF_8)));
@@ -279,7 +281,7 @@ final class PcServer {
     }
     private void refresh() throws IOException { onMain(() -> { desk.refreshAll(); return null; }); }
 
-    private static final String TEXTS = "ini inc txt cfg", MEDIA = TEXTS + " png jpg jpeg bmp gif webp ico tif tiff ttf otf ttc wav mp3 ogg flac";
+    private static final String TEXTS = "ini inc txt cfg", PICTURES = "png jpg jpeg bmp gif webp ico tif tiff", FONTS = "ttf otf ttc", MEDIA = TEXTS + " " + PICTURES + " " + FONTS + " wav mp3 ogg flac";
     private static boolean kind(String name, String kinds) { return (" " + kinds + " ").contains(" " + name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT) + " "); }
 
     private Files files(String d) throws Refused {
@@ -291,16 +293,66 @@ final class PcServer {
 
     /** A file in a skins folder, by its path there. Nothing leads out of it: no "..", no link, and no other kind of file. */
     private File file(String d, String p, boolean text) throws IOException, Refused {
-        Files in = files(d);
+        String[] parts = parts(p);
+        if (parts.length < 2) throw new Refused(400, "It needs a folder of its own, like Mine/" + p);
+        if (!kind(parts[parts.length - 1], text ? TEXTS : MEDIA)) throw new Refused(400, "Only files that skins use");
+        return inside(files(d), parts, p);
+    }
+    private static String[] parts(String p) throws Refused {
         if (p == null || p.isEmpty() || p.length() > 400) throw new Refused(400, "Which file?");
         String[] parts = p.split("/", -1);
         for (String s : parts) if (s.isEmpty() || s.startsWith(".") || s.endsWith(".") || s.endsWith(" ") || s.matches(".*[\\\\:*?\"<>|\\p{Cntrl}].*")) throw new Refused(400, "This name can't be used");
-        if (parts.length < 2) throw new Refused(400, "It needs a folder of its own, like Mine/" + p);
-        if (!kind(parts[parts.length - 1], text ? TEXTS : MEDIA)) throw new Refused(400, "Only files that skins use");
+        return parts;
+    }
+    private static File inside(Files in, String[] parts, String p) throws IOException, Refused {
         if (in.only != null && !in.only.equalsIgnoreCase(parts[0])) throw new Refused(400, "Only in " + in.only);
         File f = in.find(Files.ROOT + p.replace('/', '\\'));
         if (f == null || !f.getCanonicalPath().startsWith(in.dir.getCanonicalPath() + File.separator)) throw new Refused(403, "Only in the skins folders");
         return f;
+    }
+
+    /** What is in one folder. p is empty for the skins folder itself, where files don't belong. */
+    private JSONObject folder(Files in, String p) throws IOException, JSONException, Refused {
+        boolean top = p == null || p.isEmpty();
+        File[] all = top && in.only != null ? new File[]{in.find(Files.ROOT + in.only)} : (top ? in.dir : inside(in, parts(p), p)).listFiles();
+        if (all == null) throw new Refused(404, "This folder isn't there");
+        java.util.Arrays.sort(all, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        JSONArray dirs = new JSONArray(), files = new JSONArray();
+        for (File f : all) {
+            String n = f.getName();
+            if (n.startsWith(".") || java.nio.file.Files.isSymbolicLink(f.toPath())) continue;
+            if (f.isDirectory()) { if (!n.equals("@Backup")) dirs.put(n); }
+            else if (f.isFile() && files.length() < 2000) files.put(new JSONObject().put("name", n).put("size", f.length()).put("time", f.lastModified()).put("kind", top ? "" : kind(n, TEXTS) ? "text" : kind(n, PICTURES) ? "picture" : kind(n, FONTS) ? "font" : ""));
+        }
+        return new JSONObject().put("dirs", dirs).put("files", files);
+    }
+
+    /** A picture from a skin's folder, or a font's name in its own letters, no wider or higher than that many pixels. */
+    private static JSONObject picture(File f, int most) throws JSONException, Refused {
+        if (kind(f.getName(), FONTS)) {
+            String n = app.drizzle.engine.Fonts.family(f);
+            android.graphics.Typeface t = null;
+            try { t = android.graphics.Typeface.createFromFile(f); } catch (RuntimeException e) { /* said below */ }
+            if (n == null || t == null) throw new Refused(400, "The phone can't read this font");
+            return new JSONObject().put("name", n).put("png", png(letters(n, t)));
+        }
+        if (!kind(f.getName(), PICTURES)) throw new Refused(400, "This isn't a picture");
+        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
+        int w = o.outWidth, h = o.outHeight;
+        o.inJustDecodeBounds = false;
+        while (Math.max(w, h) / (o.inSampleSize = Math.max(1, o.inSampleSize)) >= most * 2) o.inSampleSize *= 2;
+        Bitmap b = w <= 0 || h <= 0 ? null : android.graphics.BitmapFactory.decodeFile(f.getPath(), o);
+        if (b == null) throw new Refused(400, "The phone can't show this picture");
+        float k = Math.min(1, (float) most / Math.max(b.getWidth(), b.getHeight()));
+        if (k < 1) b = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
+        return new JSONObject().put("w", w).put("h", h).put("png", png(b));
+    }
+    private static String png(Bitmap b) {
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, png);
+        return Base64.getEncoder().encodeToString(png.toByteArray());
     }
 
     /** Which of the dropped files can go in, and which would replace one. */
@@ -407,28 +459,27 @@ final class PcServer {
         File suite = fontsOf(files(o.optString("d")), o.optString("p"));
         for (int i = 0; i < names.length() && i < 40; i++) {
             String n = names.getString(i);
-            Bitmap b = onMain(() -> {
-                android.graphics.Paint t = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.SUBPIXEL_TEXT_FLAG);
-                t.setTypeface(all.face(suite, n));
-                t.setTextSize(44);
-                t.setColor(0xFFE9EDF3);
-                android.graphics.Rect r = new android.graphics.Rect();
-                t.getTextBounds(n, 0, n.length(), r);
-                Bitmap x = Bitmap.createBitmap(Math.max(1, Math.min(1000, r.right + 4)), 72, Bitmap.Config.ARGB_8888);
-                // letters that reach far up or down stay in the picture
-                float k = Math.min(1, 68f / Math.max(1, r.height())), y = 50;
-                if (r.top + y < 2) y = 2 - r.top * k; else if (r.bottom + y > 70) y = 70 - r.bottom * k;
-                Canvas c = new Canvas(x);
-                c.translate(2, y);
-                c.scale(k, k);
-                c.drawText(n, 0, 0, t);
-                return x;
-            });
-            ByteArrayOutputStream png = new ByteArrayOutputStream();
-            b.compress(Bitmap.CompressFormat.PNG, 100, png);
-            out.put(Base64.getEncoder().encodeToString(png.toByteArray()));
+            out.put(png(onMain(() -> letters(n, all.face(suite, n)))));
         }
         return new JSONObject().put("letters", out);
+    }
+
+    private static Bitmap letters(String n, android.graphics.Typeface face) {
+        android.graphics.Paint t = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.SUBPIXEL_TEXT_FLAG);
+        t.setTypeface(face);
+        t.setTextSize(44);
+        t.setColor(0xFFE9EDF3);
+        android.graphics.Rect r = new android.graphics.Rect();
+        t.getTextBounds(n, 0, n.length(), r);
+        Bitmap x = Bitmap.createBitmap(Math.max(1, Math.min(1000, r.right + 4)), 72, Bitmap.Config.ARGB_8888);
+        // letters that reach far up or down stay in the picture
+        float k = Math.min(1, 68f / Math.max(1, r.height())), y = 50;
+        if (r.top + y < 2) y = 2 - r.top * k; else if (r.bottom + y > 70) y = 70 - r.bottom * k;
+        Canvas c = new Canvas(x);
+        c.translate(2, y);
+        c.scale(k, k);
+        c.drawText(n, 0, 0, t);
+        return x;
     }
 
     /** The files of the skins in use, as the list has them, and where each one is. */
@@ -519,11 +570,14 @@ final class PcServer {
         return shown;
     }
 
-    private JSONObject look(Files in, File f, String p) throws IOException, JSONException {
+    private JSONObject look(Files in, File f, String p, String zoom) throws IOException, JSONException {
         String config = p.substring(0, p.lastIndexOf('/')).replace('/', '\\');
         JSONArray includes = new JSONArray();
         JSONObject o = new JSONObject();
         JSONArray told = new JSONArray(), log = told;
+        float asked = 1;
+        try { if (zoom != null) asked = Math.max(1, Math.min(16, Float.parseFloat(zoom))); } catch (NumberFormatException e) { /* as it is */ }
+        float bigger = asked;
         Bitmap b = null;
         try {
             b = onMain(() -> {
@@ -538,7 +592,8 @@ final class PcServer {
                 if (!where.isEmpty()) o.put("on", String.join(" and ", where));
                 for (String[] s : shown.told()) told.put(new JSONObject().put("level", s[0]).put("section", s[1]).put("message", s[2]));
                 if (shown.width <= 0 || shown.height <= 0) return null;
-                float k = Math.min(1, 2000f / Math.max(shown.width, shown.height));
+                // zoomed in on the page it is drawn bigger, so that it stays sharp, but not without end
+                float most = 2000f / Math.max(shown.width, shown.height), k = Math.min(most, Math.max(1, Math.min(bigger, (float) Math.sqrt(2.5e6 / ((double) shown.width * shown.height)))));
                 Bitmap x = Bitmap.createBitmap(Math.max(1, Math.round(shown.width * k)), Math.max(1, Math.round(shown.height * k)), Bitmap.Config.ARGB_8888);
                 Canvas v = new Canvas(x);
                 v.scale(k, k);
@@ -547,11 +602,7 @@ final class PcServer {
                 return x;
             });
         } catch (IOException e) { o.put("error", e.getMessage()); log = new JSONArray().put(new JSONObject().put("level", Log.Level.ERROR.shown).put("message", e.getMessage())); }
-        if (b != null) {
-            ByteArrayOutputStream png = new ByteArrayOutputStream();
-            b.compress(Bitmap.CompressFormat.PNG, 100, png);
-            o.put("png", Base64.getEncoder().encodeToString(png.toByteArray()));
-        }
+        if (b != null) o.put("png", png(b));
         return o.put("includes", includes).put("log", log);
     }
 }
