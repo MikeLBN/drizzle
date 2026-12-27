@@ -291,7 +291,7 @@ public final class Widgets {
         Widget w = get(id);
         if (w == null) return;
         if (area != null && area.width() > 0 && area.height() > 0) {
-            int[] at = w.tapped(x, y, area.width(), area.height());
+            int[] at = w.tapped(x, y, area);
             x = at[0];
             y = at[1];
         }

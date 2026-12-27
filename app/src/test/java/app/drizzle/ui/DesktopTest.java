@@ -1776,6 +1776,51 @@ public class DesktopTest {
         for (int[] c : new int[][]{{0, 0}, {1019, 0}, {0, 539}, {1019, 539}}) assertEquals("the corner " + c[0] + ", " + c[1], 0xFFC83C00, b.getPixel(c[0], c[1]));
     }
 
+    /** A tap on the home screen tells where the widget is. Its page has it at the same place then, and the bars where they aren't in the way. */
+    @Test public void whereTheWidgetReallyIs() throws Exception {
+        Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);
+        org.robolectric.shadows.ShadowAppWidgetManager home = Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(app));
+        int id = home.createWidget(WidgetProvider.class, R.layout.widget);
+        sized(id, 340, 180);
+        Widget w = app.desktop().widgets.get(id);
+        File f = new File(app.getFilesDir(), "Skins/Exact/Exact.ini");
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), "[M]\nMeter=Image\nSolidColor=200,60,0\nW=1020\nH=540\n[B]\nMeter=Image\nSolidColor=0,60,200\nW=100\nH=50\nLeftMouseUpAction=[!SetVariable A 1]\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        w.setSuiteZoom("Exact", 100);
+        w.add("Exact", "Exact.ini");
+        w.keep();
+        WidgetActivity a = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup().get();
+        View page = a.getWindow().getDecorView();
+        draw(page, 1080, 2400);
+        assertNotNull(find(page, "Tap it on the home screen to line it up"));
+        assertNull(w.spot());
+        // in the middle of the screen, close to the top, close to the bottom, and all over it
+        for (int[] c : new int[][]{{30, 700, 540}, {30, 90, 540}, {30, 1700, 540}, {30, 60, 2280}}) {
+            if (c[2] != 540) { sized(id, 340, c[2] / 3); w.fit(); assertNull("another size", w.spot()); }
+            Intent t = new Intent(app, WidgetProvider.class).setAction(WidgetProvider.TAP).setData(android.net.Uri.parse("drizzle://widget/" + id + "/-1/-1"));
+            t.setSourceBounds(new android.graphics.Rect(c[0], c[1], c[0] + 1020, c[1] + c[2]));
+            new WidgetProvider().onReceive(app, t);
+            assertEquals(new android.graphics.Point(c[0], c[1]), w.spot());
+            a.arrange();
+            Bitmap b = draw(page, 1080, 2400);
+            save(b, "widget-place-" + c[1]);
+            assertNull(find(page, "Tap it on the home screen to line it up"));
+            View hide = find(page, "Hide buttons");
+            boolean over = c[2] != 540;
+            assertEquals(over, hide.getVisibility() == View.VISIBLE);
+            if (over) { press(hide); b = draw(page, 1080, 2400); save(b, "widget-place-bare"); }
+            for (int[] q : new int[][]{{3, 60}, {1016, 3}, {3, 536}, {1016, 536}}) assertEquals(c[1] + ": " + q[0] + ", " + q[1], 0xFFC83C00, b.getPixel(c[0] + q[0], c[1] + q[1]));
+            for (View v : new View[]{a.header, a.below, a.tools}) assertEquals("a bar has all of the width", 1080, v.getWidth());
+        }
+        a.onBackPressed();
+        assertFalse("back shows the buttons first", a.isFinishing());
+        // the background's settings take a lot of room, so it is in the middle then
+        press(find(page, "Background"));
+        draw(page, 1080, 2400);
+        assertEquals(a.view.getHeight(), ((View) a.stage.getParent()).getHeight());
+        assertTrue(a.view.getHeight() < 2000);
+    }
+
     /** Skins that go by the size of the screen follow the widget's, also through a formula in an included file. Others go on as they are. */
     @Test public void theScreenIsTheWidget() throws Exception {
         Shadows.shadowOf(app.getPackageManager()).setSystemFeature(android.content.pm.PackageManager.FEATURE_APP_WIDGETS, true);

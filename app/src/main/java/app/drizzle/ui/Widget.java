@@ -133,15 +133,36 @@ final class Widget extends Desktop {
         again();
     }
 
+    /** Where on the screen it is, which only a tap on it tells. It is kept for each way to hold the phone. */
+    void lies(int x, int y, int w, int h) {
+        android.graphics.Point s = screen();
+        prefs.edit().putString("lies " + (s.x > s.y ? 1 : 0), x + " " + y + " " + w + " " + h + " " + s.x + " " + s.y).apply();
+    }
+    /** Its upper left corner on the screen, or null if nobody knows, or it has another size since. */
+    android.graphics.Point spot() {
+        android.graphics.Point s = screen();
+        String[] a = prefs.getString("lies " + (s.x > s.y ? 1 : 0), "").split(" ");
+        if (a.length < 6 || Math.abs(Integer.parseInt(a[2]) - width) > 2 || Math.abs(Integer.parseInt(a[3]) - height) > 2 || Integer.parseInt(a[4]) != s.x || Integer.parseInt(a[5]) != s.y) return null;
+        return new android.graphics.Point(Integer.parseInt(a[0]), Integer.parseInt(a[1]));
+    }
+    private android.graphics.Point screen() {
+        android.graphics.Point p = new android.graphics.Point();
+        c.getSystemService(android.hardware.display.DisplayManager.class).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p);
+        return p;
+    }
+
     /** The areas on the home screen now. */
     private List<int[]> areas = new ArrayList<>();
 
     /** An area of this size on the screen was tapped, which tells how big the widget is there. Gives the place that was meant. */
-    int[] tapped(int x, int y, int w, int h) {
+    int[] tapped(int x, int y, android.graphics.Rect on) {
+        int w = on.width(), h = on.height();
         int[] s = x < 0 ? new int[]{0, 0, width, height} : null;
         for (int[] a : areas) if (a[4] == x && a[5] == y && s == null) s = a;
-        if (s == null || editing()) return new int[]{x, y};
+        if (s == null) return new int[]{x, y};
         int allW = w + s[0] + width - s[2], allH = h + s[1] + height - s[3];
+        lies(on.left - s[0], on.top - s[1], allW, allH);
+        if (editing()) return new int[]{x, y};
         float f = Math.min(allW / (float) width, allH / (float) height);
         int was = width, high = height;
         all.real(id, allW, allH);
