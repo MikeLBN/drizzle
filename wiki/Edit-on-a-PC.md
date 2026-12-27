@@ -1,6 +1,6 @@
 A browser on a PC in the same network can edit the skins on the phone, with a picture of the skin and its log next to the text. The PC needs nothing installed. It is tried with Firefox.
 
-<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc.webp" width="800" alt="The page in Firefox: the files on the left, the skin's text in the middle, its picture and log on the right">
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc.webp" width="800" alt="The page in Firefox: the files on the left, the skin's text in the middle, its picture, files and log on the right">
 
 ## Turning it on
 
