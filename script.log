@@ -1,0 +1,30 @@
+picture pc-on
+['PC editor', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '369 828', 'No PC is there now.', 'Turn off']
+wrong code: That isn't the code. 4 tries left
+picture pc-login
+picture pc-list
+at first: ["Drizzle's own folder", ['Drizzle', 'HistogramW11']]
+its folder: ["Drizzle's own folder / Drizzle / Weather", ['INI Weather.ini 10 KB *']] [12, 47, 337, 165, 'drawn at', 361, 177, 'in', 361, 259]
+picture pc-files-fit
+the pictures: ["Drizzle's own folder / Drizzle / @Resources / Weather", ['Cloud.png 5 KB (drawn)', 'Fog.png 5 KB (drawn)', 'Moon.png 5 KB (drawn)', 'MoonCloud.png 7 KB (drawn)', 'Rain.png 5 KB (drawn)', 'Snow.png 7 KB (drawn)', 'PNG Storm.png 7 KB', 'PNG Sun.png 9 KB', 'PNG SunCloud.png 10 KB']]
+the wheel, left of the middle: [-73, -54, 750, 368, 'drawn at', 751, 368, 'in', 361, 259]
+dragged by 40, 25, and still there after the next picture: [-33, -29, 750, 368, 'drawn at', 751, 368, 'in', 361, 259] Weather.ini, 361 × 177 pixels
+Refresh: Refreshed Weather.ini at 4:46:58 PM [-33, -29, 750, 368, 'drawn at', 751, 368, 'in', 361, 259] the picture came after 115 ms ["Notice The font Segoe UI isn't here, using Selawik"]
+picture pc-files
++ twice: [-299, -227, 1688, 827, 'drawn at', 1686, 827, 'in', 361, 259]
+two clicks: [12, 47, 337, 165, 'drawn at', 361, 177, 'in', 361, 259]
+picture pc-files-large
+larger: Sun.png
+
+192 × 192 pixels
+
+Close
+dropped: ['Add note.txt?\nInto the folder\n\nNothing there has the same name.\n\nCancel\nAdd', 'Drizzle/@Resources/Weather/']
+and in the list: ['TXT note.txt 2 B'] Added note.txt
+opened: Drizzle - note.txt ['TXT note.txt 2 B *']
+made on the phone: ["Drizzle's own folder / Drizzle / @Resources", ['Fonts', 'Weather', 'INC Look.inc 543 B']]
+a font: ["Drizzle's own folder / Drizzle / @Resources / Fonts", ['TTF DancingScript-Regular.ttf 134 KB (drawn)']]
+a small screen: [12, 18, 302, 148, 'drawn at', 361, 177, 'in', 326, 185] [['stage', 185], ['files', 174], ['items', 115], ['log', 109]]
+picture pc-files-small
+picture pc-files-narrow
+
