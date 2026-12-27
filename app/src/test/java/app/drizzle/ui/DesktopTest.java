@@ -1795,7 +1795,7 @@ public class DesktopTest {
         WidgetActivity a = Robolectric.buildActivity(WidgetActivity.class, w.page(WidgetActivity.class)).setup().get();
         View page = a.getWindow().getDecorView();
         draw(page, 1080, 2400);
-        assertNotNull(find(page, WidgetActivity.LINE_UP));
+        assertEquals(View.VISIBLE, find(page, WidgetActivity.LINE_UP).getVisibility());
         // left, top, width and height in the widget's own pixels, and how big those are on the screen in thousandths: in the middle, close to the top, close to the bottom,
         // all over it, and on a home screen that lays a widget out wider than the screen and then shows it smaller
         int high = 0;
@@ -1819,7 +1819,7 @@ public class DesktopTest {
             a.arrange();
             Bitmap b = draw(page, 1080, 2400);
             save(b, "widget-place-" + c[1] + "-" + c[4]);
-            assertNull(find(page, WidgetActivity.LINE_UP));
+            assertEquals(View.GONE, find(page, WidgetActivity.LINE_UP).getVisibility());
             View hide = find(page, "Hide buttons");
             boolean over = c[3] == 2280;
             assertEquals(over, hide.getVisibility() == View.VISIBLE);
@@ -1858,7 +1858,7 @@ public class DesktopTest {
     private void view(WidgetActivity a) throws Exception {
         Bitmap b = draw(a.getWindow().getDecorView(), 1080, 2400);
         save(b, "widget-not-lined-up");
-        assertNotNull(find(a.getWindow().getDecorView(), WidgetActivity.LINE_UP));
+        assertEquals(View.VISIBLE, find(a.getWindow().getDecorView(), WidgetActivity.LINE_UP).getVisibility());
         assertTrue(0xFFC83C00 != b.getPixel(3, 1000) && 0xFFC83C00 != b.getPixel(1076, 1000));
     }
     /** A tap where the widget has no skin to tap, as Android tells about it: the corner where it is on the screen, and the size from before the home screen's scale. */

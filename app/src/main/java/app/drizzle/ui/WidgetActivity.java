@@ -158,22 +158,26 @@ public final class WidgetActivity extends WallpaperActivity {
         hide.setOnClickListener(v -> { bare(true); say("Tap an empty spot or go back for the buttons"); });
         hide.setVisibility(View.GONE);
         l.addView(hide);
-        below = l;
+        hint = Ui.text(this, LINE_UP, 13, Ui.FAINT);
+        hint.setPadding(dp(20), 0, dp(20), dp(3));
+        LinearLayout both = Ui.column(this);
+        both.setBackgroundColor(Ui.BACK);
+        both.addView(l);
+        both.addView(hint);
+        below = both;
         return Ui.bar(this, "Widget", "", true, pace, saves());
     }
 
     /** The widget's size, and the skin that was touched last: its own size, where it is and how much bigger it shows. All in the pixels that skins have. */
-    private TextView size, about, hide;
+    private TextView size, about, hide, hint;
     static final String LINE_UP = "To line it up, tap two opposite corners of it on the home screen";
     @Override public void changed() {
         super.changed();
         if (size == null || !desk.isWidget()) return;
         size.setText(desk.width + " × " + desk.height);
         Desktop.Placed p = view.chosen();
-        about.setSingleLine(p != null);
-        about.setMaxLines(2);
-        about.setEllipsize(p != null ? android.text.TextUtils.TruncateAt.START : null);
-        about.setText(p == null ? ((Widget) desk).spot() == null && !desk.placed.isEmpty() ? LINE_UP : "" : p.config.substring(p.config.lastIndexOf('\\') + 1) + "  " + p.width() + " × " + p.height() + "  at " + Math.round(p.x * desk.width) + ", " + Math.round(p.y * desk.height) + "  " + Math.round(p.zoom) + "%");
+        hint.setVisibility(((Widget) desk).spot() == null && !desk.placed.isEmpty() ? View.VISIBLE : View.GONE);
+        about.setText(p == null ? "" : p.config.substring(p.config.lastIndexOf('\\') + 1) + "  " + p.width() + " × " + p.height() + "  at " + Math.round(p.x * desk.width) + ", " + Math.round(p.y * desk.height) + "  " + Math.round(p.zoom) + "%");
     }
 
     /** Then the home screen shows it. */
