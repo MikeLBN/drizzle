@@ -260,7 +260,7 @@ class Refs {
         }
         const d = get(main);
         if (d) for (const x of this.slotOf(kind, d)) add(this.choices(kind, x, style(d)));
-        if (!d || Refs.low(d.section) !== n) fresh('A new ' + main + ' in ' + of, '', v => [line(main + '=' + v)]);
+        if (!whole && (!d || Refs.low(d.section) !== n)) fresh('A new ' + main + ' in ' + of, '', v => [line(main + '=' + v)]);
       } else if (kind === 'color' && meter) {
         for (const [k, at] of s.keys) if (out.length < 5 && !/action/.test(k)) for (const x of this.slots(kind, f, at)) if (!x.bang) add(this.choices(kind, x));
         const k = { bar: 'BarColor', line: 'LineColor', histogram: 'PrimaryColor', roundline: 'LineColor', image: 'SolidColor' }[meter], d = k && get(k);

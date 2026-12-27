@@ -528,8 +528,11 @@ function pickColor(l, f, pane) {
   body.append(shade, hue, alpha, values, pair); if (all.size) body.append(chips);
   if (go) { const b = make('button', 'Go to ' + go.at.key); b.onclick = async () => { shutCard(); active = pane; const to = await pick({ d: pane.file.d, p: go.at.f.p }, beside()); if (to && to.rows[go.at.i] === go.at.f.rows[go.at.i]) to.go(go.at.i); }; foot.append(b); }
   foot.append(use); where.append(written); x.append(head, body, where, foot); show(); atWord(x, f, pane); x.style.maxHeight = 'calc(100vh - 16px)';
-  // all of it in sight
-  const q = x.getBoundingClientRect(); if (q.top < 8) { x.style.bottom = ''; x.style.top = '8px'; } else if (q.bottom > innerHeight - 8) { x.style.top = Math.max(8, innerHeight - 8 - q.height) + 'px'; x.style.bottom = ''; }
+  // all of it in sight, and next to the line where it would lie on it
+  let q = x.getBoundingClientRect(); if (q.top < 8) { x.style.bottom = ''; x.style.top = '8px'; } else if (q.bottom > innerHeight - 8) { x.style.top = Math.max(8, innerHeight - 8 - q.height) + 'px'; x.style.bottom = ''; }
+  q = x.getBoundingClientRect();
+  const t = pane.text.getBoundingClientRect(), y = t.top + 10 + f.row * 20 - pane.text.scrollTop, end = Math.min(t.right, t.left + 8 + across(pane.rows[f.line], pane.rows[f.line].length) - pane.text.scrollLeft + 48);
+  if (q.top < y + 20 && q.bottom > y && q.left < end) x.style.left = Math.min(innerWidth - q.width - 8, end) + 'px';
 }
 
 async function explain(f, pane) {

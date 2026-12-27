@@ -23,7 +23,7 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 - Under the picture are the files of the skin's folder, with small pictures and with fonts in their own letters. The path above them leads to the other folders. A click opens a text file in the editor, and shows a picture larger
 - The log shows what is wrong with this skin. A click on a line goes to its section
 - **New file** makes a file, and the folders on the way to it. A new `.ini` starts as a small skin that works
-- **Font** shows every font the skin can use, each in its own letters as the phone draws them, those of the suite first. The headings fold, and the phone's own fonts start folded. A click puts the name into the line with the caret, like `FontFace=`, or into a new line below. If the line says `FontFace=#Font#`, the variable gets it. **Ctrl+Z** takes it back
+- **Font** shows every font the skin can use, each in its own letters as the phone draws them, those of the suite first. The headings fold, and the phone's own fonts start folded. The top says what a click changes, see [below](#what-gets-changed). **Ctrl+Z** takes it back
 - Files keep their encoding. If a file was changed on the phone meanwhile, Drizzle asks before it saves over it
 - The arrow next to a line number folds that section, a click on it again unfolds it. **Fold all** and **Unfold all** do it for the whole file, **Ctrl+Shift+[** and **Ctrl+Shift+]** for the section you are in. The header says how many lines are folded
 - What is folded stays part of the file: it is saved, and copied or cut with a selection that goes over it. A click in the log unfolds the section it goes to. So does the search of a browser that can look into hidden text, like Firefox from version 139
@@ -38,10 +38,21 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 Each color has a line under it and a patch at the end of the row, in the order they stand there. A click on a patch opens the picker, and **Use** writes the color the way it was written, like `255,128,0` or `FF8000`. The transparency is only written if it was there or if you change it. **Ctrl+Z** takes it back in one step.
 
 - **Color** next to **Font** opens it for the color at the caret, also for an option that is still empty, like `FontColor=`
-- A round patch is a color from a variable, like `FontColor=#Text#`. A click goes to the place where the variable is set, also in an included file
+- A round patch is a color from a variable, like `FontColor=#Text#`. **Go to Text** in the picker leads to the place where the variable is set, also in an included file
+- Colors in inline settings, shapes, gradients and bangs like `!SetOption` and `!SetVariable` have patches too
 - In `[Variables]` a value gets a patch if a color option uses it, or if it can hardly be anything else
 - Colors with a formula in them get none
 - The picker offers the colors that the open files and the skin have already
+
+## What gets changed
+
+Font and Color both say what they change, like "FontColor in [Label]". Where more than one thing makes sense, you choose:
+
+- **A variable**, like `FontColor=#Text#`, changes everywhere it's used, or only here. If it's set in an included file, or by way of another variable, that file opens next to yours. It isn't saved until you save it
+- **A transparency of its own**, like `#Color#,#Opacity#`, stays as it is unless you move the transparency. The picker says what it replaces then
+- **On an inline setting** for something else, like `InlineSetting2=Size | 12`, a new one with the next free number is offered. `InlineSetting4=None` and empty ones are filled
+- **On any other line of a meter**, what that meter has already is offered, also from its `MeterStyle`, and a new option for it
+- **Anywhere else** only the name or the color is written, where the caret is. No line is added by itself
 
 ## Rainmeter's manual
 

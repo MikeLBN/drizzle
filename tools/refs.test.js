@@ -1,15 +1,13 @@
 'use strict';
 // node --test tools/refs.test.js: every font and color of the suites that ship, and how skins write them elsewhere
-const test = require('node:test'), assert = require('node:assert'), is = assert.strictEqual, same = assert.deepStrictEqual, fs = require('fs'), path = require('path'), os = require('os');
+const test = require('node:test'), assert = require('node:assert'), is = assert.strictEqual, same = assert.deepStrictEqual, fs = require('fs'), path = require('path');
 const Refs = require('../app/src/main/assets/editor/refs.js'), C = require('../app/src/main/assets/editor/color.js'), low = s => s.toLowerCase();
-const all = path.join(__dirname, '../app/src/main/assets/Defaults'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'suites'));
-require('child_process').execFileSync('unzip', ['-qo', path.join(all, 'HistogramW11.zip'), '-d', dir]);
-fs.cpSync(path.join(all, 'Drizzle'), path.join(dir, 'Drizzle'), { recursive: true });
-const texts = new Map(fs.readdirSync(dir, { recursive: true }).filter(p => /\.(ini|inc)$/i.test(p)).map(p => {
-  const b = fs.readFileSync(path.join(dir, p));
-  return [p.replace(/\\/g, '/'), (b[0] === 0xff && b[1] === 0xfe ? b.toString('utf16le') : b.toString()).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n')];
-}));
-fs.rmSync(dir, { recursive: true });
+const all = path.join(__dirname, '../app/src/main/assets/Defaults'), unzip = (...a) => require('child_process').execFileSync('unzip', a), zip = path.join(all, 'HistogramW11.zip');
+const skins = p => /\.(ini|inc)$/i.test(p), text = b => (b[0] === 0xff && b[1] === 0xfe ? b.toString('utf16le') : b.toString()).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
+const texts = new Map([
+  ...unzip('-Z1', zip).toString().split('\n').filter(skins).map(p => [p, text(unzip('-p', zip, p))]),
+  ...fs.readdirSync(path.join(all, 'Drizzle'), { recursive: true }).filter(skins).map(p => ['Drizzle/' + p, text(fs.readFileSync(path.join(all, 'Drizzle', p)))]),
+]);
 /** A skin's files and which one each option counts from, as the phone does it. */
 function load(ini, texts) {
   const files = [], from = {}, up = p => p.slice(0, p.lastIndexOf('/') + 1);
@@ -111,7 +109,10 @@ InlineSetting=Color |
 InlineSetting2=GradientColor | 90 | #Sky# ; 0 | 255,0,0 ; 1
 InlineSetting3=Shadow | 1 | 1 | 2 | 0,0,0,150
 Shape=Rectangle 0,0,1,1 | Fill Color #Soft# | Stroke Color FF000080
-StringEffect=1`, look = `[Variables]
+StringEffect=1
+[Bare]
+Meter=String
+X=0`, look = `[Variables]
 Sky=161, 198, 234
 Tone2=0A0B0C
 Text=236,240,246
@@ -165,14 +166,20 @@ test('inline settings', () => {
   same(say('font', '=None').map(x => x[0]).slice(0, 3), ['InlineSetting3 in [Style], in place of None', 'InlineSetting in [Style]', 'A new InlineSetting4 in [Style], for all of its text']);
 });
 test('lines without one', () => {
-  same(say('font', 'Text=Hi').map(x => x[0]), ['InlineSetting in [Style], the style that [Label] has', 'Font in [Variables] of Look.inc, everywhere it’s used', 'FontFace in [Style], only here, in place of #Font#', 'A new FontFace in [Label]', 'Only the name, at the caret']);
-  same(say('font', 'Text=Hi')[3], ['A new FontFace in [Label]', 'Text=Hi\nFontFace=Some Font']);
+  same(say('font', 'Text=Hi').map(x => x[0]), ['InlineSetting in [Style], the style that [Label] has', 'Font in [Variables] of Look.inc, everywhere it’s used', 'FontFace in [Style], only here, in place of #Font#', 'Only the name, at the caret']);
+  same(say('color', 'Text=Hi', red).map(x => x[0]), ['Sky in [Variables] of Look.inc, everywhere it’s used', 'FontColor in [Label], only here, in place of [#Accent]', 'Only the color, at the caret']);
+  same(say('color', 'StringEffect=1', red)[0], ['InlineSetting in [Plain]', 'InlineSetting=Color | 255,0,0']);
+  same(say('font', 'StringEffect=1'), [['FontFace in [Plain], only here, in place of #Lost#', 'FontFace=Some Font'], ['Only the name, at the caret', 'StringEffect=1Some Font']]);
   same(say('font', 'W=100'), [['Only the name, at the caret', 'W=100Some Font']]);
   same(say('font', 'Calc'), [['Only the name, at the caret', 'Measure=CalcSome Font']]);
   same(say('color', 'W=100', red).map(x => x[0]), ['Color in [Variables] of Look.inc, everywhere it’s used, until a bang sets it', 'BarColor in [Bar], only here, in place of #Color#,#Opacity#', 'Text in [Variables] of Look.inc, everywhere it’s used', 'SolidColor in [Bar], only here, in place of #Text#,20', 'Only the color, at the caret']);
   same(say('color', 'Empty=', red), [['Empty in [Variables]', 'Empty=255,0,0'], ['Only the color, at the caret', 'Empty=255,0,0']]);
   same(say('font', 'Width=1')[0], ['Width in [Variables], in place of 120', 'Width=Some Font']);
   same(say('font', '[Rain'), [['Only the name, at the caret', '[RainSome Fontmeter]']]);
+});
+test('a new option', () => {
+  same(say('font', 'X=0'), [['A new FontFace in [Bare]', 'X=0\nFontFace=Some Font'], ['Only the name, at the caret', 'X=0Some Font']]);
+  same(say('color', 'X=0', red)[0], ['A new FontColor in [Bare]', 'X=0\nFontColor=255,0,0']);
 });
 test('no color where none is', () => {
   const rows = '[Variables]\nPad=5,10,5,10\nPadding=40,10,50,10\nEvery=150000\nNight=0a0b0c\nBack=14,19,29,190\nFormula=(2+1),2,3\n[A]\nPadding=50,60,70,80\nSolidColor=(200+55),0,0\nImageTint=FF000080\nSolidColor2=300,0,0\n; FontColor=1,2,3\nCrop=1 | 5,6,7\nLeftMouseUpAction=[!SetOption A X 200,200,200]\nW=100,100,100'.split('\n'), r = new Refs([{ p: 'x', rows }]);
