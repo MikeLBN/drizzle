@@ -188,6 +188,7 @@ class Pane {
     this.text.addEventListener('dragstart', e => { const t = this.text, [x, y] = this.code.range(t.selectionStart, t.selectionEnd); if (y - x !== t.selectionEnd - t.selectionStart) e.preventDefault(); });
     this.lines.onclick = e => { const i = [...this.lines.children].indexOf(e.target), s = this.code.sections().find(k => k.line === i); if (s) this.fold(() => this.code.toggle(s)); };
     this.colorButton.onclick = () => this.colorAt();
+    new ResizeObserver(() => this.dots()).observe(this.text);
     this.spots.addEventListener('wheel', e => { this.text.scrollTop += e.deltaY * (e.deltaMode ? 20 : 1); });
     this.allButton.onclick = () => this.fold(() => { const c = this.code; if (c.folded().length) c.set(true, c.sections()); else c.set(false, c.sections()); }, true);
     // the browser's search found something in a folded section
@@ -376,6 +377,8 @@ class Pane {
     while (side.children.length > lines.length) side.lastChild.remove();
     if (side.children.length < lines.length) { const g = document.createDocumentFragment(); for (let i = side.children.length; i < lines.length; i++) g.append(make('div', String(i + 1))); side.append(g); }
     this.rows = lines; this.marks(); this.move(); this.color();
+    // a variable set here may be a color there
+    for (const p of panes) if (p !== this) p.dots();
   }
   /** Which lines are folded, and the arrows at the headers. */
   marks() {
@@ -556,7 +559,6 @@ function fill(d, line) {
 }
 $('colors').onclick = () => { scheme = (scheme + 1) % schemes.length; panes.forEach(p => p.look()); };
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (active) active.save(); } });
-addEventListener('resize', () => panes.forEach(p => p.dots()));
 addEventListener('beforeunload', e => { if (panes.some(p => p.changed())) e.preventDefault(); });
 
 const here = () => active && active.file || seen, folder = () => here() ? here().p.slice(0, here().p.lastIndexOf('/') + 1) : '';

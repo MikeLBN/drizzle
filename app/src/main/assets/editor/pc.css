@@ -19,6 +19,7 @@ nav details.aim{background:#a1c6ea22;border-radius:7px}body.drop #app{outline:2p
 .pane{display:flex;flex-direction:column;min-width:0;min-height:0}.pane+.pane{border-left:1px solid #ffffff24}
 .head{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;min-height:46px}.head .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#98a2b0}
 .two .pane.active .name,.pane:only-child .name{color:#e9edf3}.head .name b{font-weight:600}.head .name span{color:#98a2b0;margin-left:9px;font-size:13px}.changed .name::before{content:"• ";color:#a1c6ea}.close{padding:5px 11px;background:none;color:#98a2b0}
+.two .head{gap:5px}.two .head button{padding:5px 10px;font-size:13px}
 .links{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 10px 8px 14px;font-size:13px;max-height:92px;overflow:auto}.links span{color:#98a2b0;margin-right:2px}.links button{padding:3px 11px}
 .edit{flex:1;display:flex;min-width:0;min-height:0;border-top:1px solid #ffffff14}
 .lines,.paint,.text{font:14px/20px Consolas,"DejaVu Sans Mono",Menlo,monospace;tab-size:4;margin:0;padding:10px 0;white-space:pre}

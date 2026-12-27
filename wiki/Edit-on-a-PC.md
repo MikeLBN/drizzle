@@ -45,6 +45,8 @@ Each color has a line under it and a patch at the end of the row, in the order t
 
 ## Rainmeter's manual
 
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/pc-manual.webp" width="800" alt="The manual's part about a bang, over the text of a skin">
+
 Rest the mouse on an option, a type of measure or meter, a bang or a built-in variable. If Rainmeter's manual explains it, a small **?** shows above the word. A click on it opens that part right there, with a link to the full page. **F1** does the same for the word at the caret, and **Esc** closes it.
 
 - It goes by the section: `Format` in a Time measure is something else than in an Uptime measure
