@@ -294,13 +294,13 @@ public final class GalleryActivity extends Activity {
         adapter.notifyDataSetChanged();
     }
 
-    /** A folder's line, and below it the skins in it, then its folders, each set in a step more. all: whatever was folded is open. */
+    /** A folder's line, and below it its folders, which start folded and are set in a step, and then its skins. all: whatever was folded is open. */
     private void show(Folder f, String name, String key, int depth, boolean all, boolean open) {
         boolean is = all || getSharedPreferences("gallery", MODE_PRIVATE).getBoolean(key, open);
         rows.add(new Head(name, key, depth, is, f.count));
         if (!is) return;
+        for (Map.Entry<String, Folder> e : f.in.entrySet()) show(e.getValue(), e.getKey(), key + "\\" + e.getKey(), depth + 1, all, false);
         for (int i = 0; i < f.skins.size(); i += columns) rows.add(new Line(depth, key.isEmpty(), f.skins.subList(i, Math.min(f.skins.size(), i + columns))));
-        for (Map.Entry<String, Folder> e : f.in.entrySet()) show(e.getValue(), e.getKey(), key + "\\" + e.getKey(), depth + 1, all, open);
     }
 
     // ---- a skin in the list

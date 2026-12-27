@@ -175,6 +175,13 @@ public class DesktopTest {
         android.widget.ListView list = a.findViewById(android.R.id.list);
         until(() -> list.getAdapter().getCount() > 0);
         java.util.List<String> suites = new java.util.ArrayList<>(), names = new java.util.ArrayList<>();
+        for (int i = 0; i < list.getAdapter().getCount(); i++) if (list.getAdapter().getItem(i) instanceof GalleryActivity.Head) suites.add(list.getAdapter().getItem(i).toString());
+        assertEquals("folders in a suite start folded", java.util.List.of("Drizzle", "HistogramW11", "NET", "Time", "UpTime", "Mine", "Deep", "Two"), suites);
+        suites.clear();
+        android.content.SharedPreferences.Editor open = app.getSharedPreferences("gallery", 0).edit();
+        for (String s : new String[]{"HistogramW11\\NET", "HistogramW11\\Time", "HistogramW11\\UpTime", "Mine\\Deep", "Mine\\Deep\\Er", "Mine\\Two"}) open.putBoolean(s, true);
+        open.commit();
+        field(v).setText(" ");
         for (int i = 0; i < list.getAdapter().getCount(); i++) {
             Object o = list.getAdapter().getItem(i);
             if (o instanceof GalleryActivity.Head) suites.add(o.toString()); else for (Object x : (java.util.List<?>) o) names.add(((GalleryActivity.One) x).title());
