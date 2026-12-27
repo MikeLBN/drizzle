@@ -37,6 +37,7 @@ A browser on a PC in the same network can edit the skins on the phone, with a pi
 - Over the text of a skin stand the files it includes, also those that come in through another one. A click opens the file next to the skin
 - Over the text of an included file stand the skins that use it
 - In the list on the left, the small button at the end of a line opens that file next to the other one. **Ctrl** and a click does the same
+- The browser's tab has the name of the file you are in, like **Drizzle - Clock.ini**
 - Each file has its own **Save**, and a dot in front of its name while it isn't saved. **Ctrl+S** saves the one you are typing in
 - The picture shows the skin, whichever of the two you save. With two skins open it shows the one you clicked last
 

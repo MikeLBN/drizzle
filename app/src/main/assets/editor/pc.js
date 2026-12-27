@@ -203,7 +203,6 @@ class Pane {
   sync() {
     const c = this.changed();
     this.fontButton.disabled = !this.file; this.saveButton.disabled = !c; this.box.classList.toggle('changed', c);
-    document.title = (panes.some(p => p.changed()) ? '• ' : '') + (active && active.file ? last(active.file.p) : 'Drizzle');
   }
   /** What the skin includes, or which skins include the file. Each opens next to it. */
   link() {
@@ -332,7 +331,7 @@ class Pane {
     this.text.focus(); this.text.scrollTop = Math.max(0, this.row(at) * 20 - 80);
   }
 }
-function sides() { $('panes').classList.toggle('two', panes.length > 1); for (const p of panes) { p.box.classList.toggle('active', p === active); p.closeButton.hidden = !p.file && panes.length < 2; } }
+function sides() { document.title = active && active.file ? 'Drizzle - ' + last(active.file.p) : 'Drizzle'; $('panes').classList.toggle('two', panes.length > 1); for (const p of panes) { p.box.classList.toggle('active', p === active); p.closeButton.hidden = !p.file && panes.length < 2; } }
 function fill(d, line) {
   d.textContent = '';
   const s = known.get(line), c = schemes[scheme];
@@ -496,7 +495,7 @@ async function add(files, d, to) {
 }
 /** Open files that something else took the place of. */
 async function reread() {
-  for (const p of panes) if (p.file && !p.changed()) try { const o = await call('file?' + where(p.file)); if (o.stamp !== p.file.stamp) { const a = active; p.open(p.file, o); active = a; } } catch (e) { /* it is gone, and saving brings it back */ }
+  for (const p of panes) if (p.file && !p.changed()) try { const o = await call('file?' + where(p.file)); if (o.stamp !== p.file.stamp) { const a = active; p.open(p.file, o); active = a; sides(); } } catch (e) { /* it is gone, and saving brings it back */ }
 }
 
 let over = null;
