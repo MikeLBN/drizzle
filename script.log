@@ -1,0 +1,24 @@
+Performing Streamed Install
+Success
+
+on the screen: ['HistogramW11\\Time', 'HistogramW11\\UpTime', 'HistogramW11\\Battery', 'HistogramW11\\CPU', 'HistogramW11\\RAM', 'HistogramW11\\NET', 'HistogramW11\\Drive', 'HistogramW11\\Volume', 'HistogramW11\\Backlight'] suites: ['Drizzle', 'HistogramW11']
+picture old-wallpaper
+Performing Streamed Install
+Success
+
+picture updated-home
+picture updated
+on the screen: ['HistogramW11\\Time', 'HistogramW11\\UpTime', 'HistogramW11\\Battery', 'HistogramW11\\CPU', 'HistogramW11\\RAM', 'HistogramW11\\NET', 'HistogramW11\\Drive', 'HistogramW11\\Volume', 'HistogramW11\\Backlight'] suites: ['Drizzle', 'HistogramW11']
+wrong in the log: []
+crashes:
+unused: on the screen: [] suites: ['Drizzle', 'HistogramW11']
+picture first-home
+picture size
+picture first
+texts: ['Wallpaper', 'Save', 'Set wallpaper', 'Skins', 'Layouts', 'Background', 'Home', 'Wallpaper', 'Widgets', 'Settings']
+on the screen: ['Drizzle\\Clock', 'Drizzle\\Weather', 'Drizzle\\Controls', 'Drizzle\\System', 'Drizzle\\Network'] suites: ['Drizzle']
+wrong in the log: []
+picture menu
+picture gallery
+picture home
+crashes:
