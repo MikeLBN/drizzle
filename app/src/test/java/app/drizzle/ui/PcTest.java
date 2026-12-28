@@ -45,7 +45,7 @@ public class PcTest {
     private PcServer s;
     private String cookie;
 
-    @Before public void start() throws Exception { d = app.desktop(); s = PcServer.on = new PcServer(d, InetAddress.getByName("127.0.0.1"), 0); }
+    @Before public void start() throws Exception { W11.onScreen(app); d = app.desktop(); s = PcServer.on = new PcServer(d, InetAddress.getByName("127.0.0.1"), 0); }
     @After public void stop() { s.stop(""); ShadowLooper.idleMainLooper(); }
 
     private static final class Answer { int status; String head; byte[] body; JSONObject json() throws Exception { return new JSONObject(new String(body, StandardCharsets.UTF_8)); } }

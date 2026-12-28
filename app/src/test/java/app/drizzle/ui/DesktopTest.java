@@ -46,31 +46,12 @@ public class DesktopTest {
 
     /** Without a storage, Android can't tell whether files are allowed. */
     @org.junit.Before public void storage() { org.robolectric.shadows.ShadowEnvironment.addExternalDir(new File("build/storage").getPath()); }
+    @org.junit.Before public void suite() throws Exception { W11.onScreen(app); }
 
     private static void save(Bitmap b, String name) throws IOException {
         File dir = new File("build/pictures");
         dir.mkdirs();
         try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
-    }
-
-    @Test public void firstStart() {
-        Desktop d = app.desktop();
-        assertEquals(9, d.placed.size());
-        assertEquals("nothing is resized unasked", 100, d.placed.get(0).zoom, 0);
-        assertEquals("HistogramW11", d.newSuite());
-        assertEquals(201, d.fitZoom("HistogramW11"), 1);
-        d.adapt("HistogramW11", d.fitZoom("HistogramW11"));
-        assertNull(d.newSuite());
-        float bottom = 0;
-        for (Desktop.Placed p : d.placed) {
-            assertNull(p.config + ": " + p.error, p.error);
-            assertNotNull(p.skin);
-            assertTrue("skins don't overlap", p.y * d.height >= bottom);
-            bottom = p.y * d.height + p.shownHeight();
-            assertTrue("fits across", p.x * d.width + p.shownWidth() < d.width);
-        }
-        assertTrue("all fit on the screen", bottom < d.height);
-        assertEquals(16 + 15, d.all().size());
     }
 
     @Test public void theLayoutStays() {
@@ -88,7 +69,7 @@ public class DesktopTest {
     /** What 1.0.6 saved, and what becomes of it. */
     @Test public void updateFrom106() throws Exception {
         android.content.SharedPreferences p = app.getSharedPreferences("drizzle", 0);
-        p.edit().putInt("across", 600).putString("background", "#102030").putString("font", "Whatever")
+        p.edit().clear().putInt("across", 600).putString("background", "#102030").putString("font", "Whatever")
                 .putString("layout", "[{\"config\":\"HistogramW11\\\\CPU\",\"file\":\"skin.ini\",\"x\":0.1,\"y\":0.2}]").apply();
         Desktop d = new Desktop(app);
         assertEquals(1, d.placed.size());
@@ -655,7 +636,7 @@ public class DesktopTest {
 
     /** What 1.0.18 saved, opened with the phone on its side. */
     @Test public void updateLyingDown() throws Exception {
-        app.getSharedPreferences("drizzle", 0).edit().putString("layout", "[{\"config\":\"HistogramW11\\\\CPU\",\"file\":\"skin.ini\",\"x\":0.05,\"y\":0.5,\"zoom\":200}]").apply();
+        app.getSharedPreferences("drizzle", 0).edit().clear().putString("layout", "[{\"config\":\"HistogramW11\\\\CPU\",\"file\":\"skin.ini\",\"x\":0.05,\"y\":0.5,\"zoom\":200}]").apply();
         Desktop d = new Desktop(app);
         d.size(2400, 1080);
         allFit(d);
@@ -906,7 +887,7 @@ public class DesktopTest {
 
     @Test public void aNewDefaultSuite() throws Exception {
         Desktop d = app.desktop();
-        assertEquals("only HistogramW11 is on the screen at first", 9, d.placed.size());
+        assertEquals("only HistogramW11 is on the screen", 9, d.placed.size());
         d.delete("Drizzle");
         d.delete("HistogramW11\\RAM");
         assertEquals("deleted is deleted", 0, new Desktop(app).all().keySet().stream().filter(s -> s.startsWith("Drizzle")).count());
@@ -1272,7 +1253,7 @@ public class DesktopTest {
         Files.write(mine.toPath(), "[M]\nMeter=String\nText=x".getBytes());
         again.add("Mine", "a.ini");
         again.startOver();
-        assertEquals(9, again.placed.size());
+        assertEquals(5, again.placed.size());
         assertTrue("nothing else is touched", mine.isFile());
         d.delete("");
         d.delete("..\\..");

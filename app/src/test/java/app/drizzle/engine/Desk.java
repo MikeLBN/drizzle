@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/** Holds skins for tests: the default suite unpacked into a new folder, or nothing but what a test writes. */
+/** Holds skins for tests: HistogramW11 unpacked into a new folder, or nothing but what a test writes. */
 class Desk implements Host {
     final FakePhone phone = new FakePhone();
     final app.drizzle.engine.Files files;
@@ -26,8 +26,11 @@ class Desk implements Host {
     int redraws, refreshes;
 
     static File suite() {
-        for (String p : new String[]{"src/main/assets/Defaults/HistogramW11.zip", "app/src/main/assets/Defaults/HistogramW11.zip"}) if (new File(p).exists()) return new File(p);
-        throw new IllegalStateException("HistogramW11.zip not found from " + new File(".").getAbsolutePath());
+        return there("src/test/resources/HistogramW11.zip");
+    }
+    private static File there(String s) {
+        for (String p : new String[]{s, "app/" + s}) if (new File(p).exists()) return new File(p);
+        throw new IllegalStateException(s + " not found from " + new File(".").getAbsolutePath());
     }
 
     Desk() throws IOException { this(true); }
@@ -105,7 +108,7 @@ class Desk implements Host {
     }
 
     @Override public Phone phone() { return phone; }
-    static File assets() { return suite().getParentFile().getParentFile(); }
+    static File assets() { return there("src/main/assets"); }
     @Override public Fonts fonts() { if (fonts == null) fonts = new Fonts(List.of(), new File(assets(), "fonts")); return fonts; }
     @Override public int screenWidth(Skin s) { return 1080; }
     @Override public int screenHeight(Skin s) { return 2400; }

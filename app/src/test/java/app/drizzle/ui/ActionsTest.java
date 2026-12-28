@@ -38,7 +38,7 @@ public class ActionsTest {
 
     private void skin(String more) throws Exception {
         d = app.desktop();
-        d.adapt("HistogramW11", 200);
+        d.adapt("Drizzle", 200);
         d.setSuiteZoom("Do", 200);
         File f = new File(d.skinsDir(), "Do/It/it.ini");
         assertTrue(f.getParentFile().isDirectory() || f.getParentFile().mkdirs());

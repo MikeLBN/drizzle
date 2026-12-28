@@ -35,7 +35,7 @@ public class WholeSkinsTest {
     /** The suite Drizzle, as it comes with the app. */
     private static Desk drizzle() throws Exception {
         Desk d = new Desk(false);
-        copy(new File(Desk.suite().getParentFile(), "Drizzle"), new File(d.files.dir, "Drizzle"));
+        copy(new File(Desk.assets(), "Defaults/Drizzle"), new File(d.files.dir, "Drizzle"));
         return d;
     }
     private static Skin open(Desk d, String s) throws Exception { Skin k = d.open("Drizzle\\" + s, s + ".ini"); d.settle(0); k.update(); return k; }
@@ -451,7 +451,7 @@ public class WholeSkinsTest {
 
     @Test public void howFast() throws Exception {
         Desk d = new Desk();
-        copy(new File(Desk.suite().getParentFile(), "Drizzle"), new File(d.files.dir, "Drizzle"));
+        copy(new File(Desk.assets(), "Defaults/Drizzle"), new File(d.files.dir, "Drizzle"));
         for (String s : ALL) d.open("Drizzle\\" + s, s + ".ini");
         for (String[] s : PictureTest.ALL) if (d.skin("HistogramW11\\" + s[0]) == null) d.w11(s[0], s[1]);
         d.settle(0);

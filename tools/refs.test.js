@@ -1,8 +1,8 @@
 'use strict';
-// node --test tools/refs.test.js: every font and color of the suites that ship, and how skins write them elsewhere
+// node --test tools/refs.test.js: every font and color of the suite that ships and of another, and how skins write them elsewhere
 const test = require('node:test'), assert = require('node:assert'), is = assert.strictEqual, same = assert.deepStrictEqual, fs = require('fs'), path = require('path');
 const Refs = require('../app/src/main/assets/editor/refs.js'), C = require('../app/src/main/assets/editor/color.js'), low = s => s.toLowerCase();
-const all = path.join(__dirname, '../app/src/main/assets/Defaults'), unzip = (...a) => require('child_process').execFileSync('unzip', a), zip = path.join(all, 'HistogramW11.zip');
+const all = path.join(__dirname, '../app/src/main/assets/Defaults'), unzip = (...a) => require('child_process').execFileSync('unzip', a), zip = path.join(__dirname, '../app/src/test/resources/HistogramW11.zip');
 const skins = p => /\.(ini|inc)$/i.test(p), text = b => (b[0] === 0xff && b[1] === 0xfe ? b.toString('utf16le') : b.toString()).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n');
 const texts = new Map([
   ...unzip('-Z1', zip).toString().split('\n').filter(skins).map(p => [p, text(unzip('-p', zip, p))]),
@@ -33,7 +33,7 @@ function change(files, edits) {
 }
 const NEW = { color: { r: 201, g: 102, b: 3, a: 77 }, font: 'Some Font' }, eq = (kind, a, b) => kind === 'font' ? is(a, b) : same(a && [a.r, a.g, a.b, a.a], [b.r, b.g, b.b, b.a]);
 
-test('every font and color of both suites can be changed, and only it', () => {
+test('every font and color of two suites can be changed, and only it', () => {
   const seen = new Set(); let n = 0;
   for (const ini of texts.keys()) if (/\.ini$/i.test(ini)) {
     const { files, from } = load(ini, texts);

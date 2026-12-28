@@ -221,12 +221,56 @@ public class Desktop implements Host {
         // up to 1.0.36 there was one, and nothing said that it had been unpacked
         Set<String> had = new java.util.HashSet<>(prefs.getStringSet("suites", ownSkins().isDirectory() ? Set.of("HistogramW11") : Set.of())), has = new java.util.HashSet<>(had);
         ownSkins().mkdirs();
+        for (String[] s : gone()) if (has.remove(s[0])) try { retire(s); } catch (IOException e) { log.error("", "Can't look through " + s[0] + ": " + e.getMessage()); }
         for (String n : defaults()) try {
             if (!has.contains(suiteOf(n)) && !new File(ownSkins(), suiteOf(n)).exists()) unpack(n, ownSkins());
             has.add(suiteOf(n));
             if (!n.endsWith(".zip")) addNew(n, has);
         } catch (IOException e) { log.error("", "Can't unpack " + n + ": " + e.getMessage()); }
         if (!has.equals(had)) prefs.edit().putStringSet("suites", has).apply();
+    }
+
+    /** Suites that came with an older version, each with the CRC-32 of all files it had. */
+    private List<String[]> gone() {
+        List<String[]> l = new ArrayList<>();
+        try (InputStream in = c.getAssets().open("Defaults/Gone.txt")) {
+            for (String s : new String(Ini.bytes(in), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) if (!s.isBlank()) l.add(s.trim().split(" "));
+        } catch (IOException e) { log.error("", "Can't read which suites are gone: " + e.getMessage()); }
+        return l;
+    }
+
+    /** Deletes one of those, once, but only if it's as it came and nothing names it: no wallpaper, widget, saved layout or other skin. */
+    private void retire(String[] suite) throws IOException {
+        File dir = new File(ownSkins(), suite[0]);
+        if (!dir.isDirectory()) return;
+        String name = suite[0].toLowerCase(java.util.Locale.ROOT);
+        Set<String> kept = new LinkedHashSet<>(Set.of("drizzle"));
+        String[] all = new File(c.getDataDir(), "shared_prefs").list();
+        if (all != null) for (String s : all) if (s.endsWith(".xml")) kept.add(s.substring(0, s.length() - 4));
+        for (String k : kept) for (java.util.Map.Entry<String, ?> e : c.getSharedPreferences(k, Context.MODE_PRIVATE).getAll().entrySet())
+            if (e.getValue() instanceof String && !List.of("zooms", "arranged").contains(e.getKey()) && ((String) e.getValue()).toLowerCase(java.util.Locale.ROOT).contains(name)) return;
+        if (names(layouts.dir, name, null) || names(ownSkins(), name, dir) || !cameSo(dir, Set.of(suite))) return;
+        empty(dir);
+        JSONObject o = zooms();
+        o.remove(name);
+        prefs.edit().putString("zooms", o.toString()).apply();
+        log.notice("", suite[0] + " doesn't come with Drizzle anymore. Nothing used it, so it's gone");
+    }
+    /** Whether a file in a folder has this name in it. */
+    private static boolean names(File f, String name, File but) throws IOException {
+        if (f.equals(but)) return false;
+        File[] in = f.listFiles();
+        if (in != null) { for (File x : in) if (names(x, name, but)) return true; return false; }
+        if (!f.isFile() || !f.getName().toLowerCase(java.util.Locale.ROOT).matches(".*\\.(ini|inc|json|txt)")) return false;
+        // Rainmeter's own files have two bytes for each letter
+        return new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.ISO_8859_1).replace("\0", "").toLowerCase(java.util.Locale.ROOT).contains(name);
+    }
+    private static boolean cameSo(File f, Set<String> sums) throws IOException {
+        File[] in = f.listFiles();
+        if (in != null) { for (File x : in) if (!cameSo(x, sums)) return false; return true; }
+        java.util.zip.CRC32 k = new java.util.zip.CRC32();
+        k.update(java.nio.file.Files.readAllBytes(f.toPath()));
+        return sums.contains(String.format(java.util.Locale.ROOT, "%08x", k.getValue()));
     }
 
     /** A skin that an update brought to a suite which is there already comes in too, once. */
@@ -270,11 +314,11 @@ public class Desktop implements Host {
         for (String n : in) unpackAsset(from + "/" + n, new File(to, n));
     }
 
-    /** Which of them are on the screen at first, from top to bottom: config and file. */
+    /** Which of them are on the screen at first, from top to bottom: config and file. Some are only for a phone. */
     private List<String[]> firstSkins() {
         List<String[]> l = new ArrayList<>();
         try (InputStream in = c.getAssets().open("Defaults/Layout.txt")) {
-            for (String s : new String(Ini.bytes(in), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) if (s.indexOf('|') > 0) l.add(s.trim().split("\\|", 2));
+            for (String s : new String(Ini.bytes(in), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) if (s.indexOf('|') > 0 && !(s.trim().endsWith("|phone") && Ui.tv(c))) l.add(s.trim().split("\\|"));
         } catch (IOException e) { log.error("", "Can't read the first layout: " + e.getMessage()); }
         return l;
     }
