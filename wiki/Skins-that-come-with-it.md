@@ -1,6 +1,4 @@
-Two suites come with the app. **HistogramW11** by MikeLBN is on the screen at first. **Drizzle** waits in the gallery: on **Home**, tap the number of skins. Both are suites like any other: load, edit, unload or delete them. An update never changes your copies. New skins only show up in the list.
-
-## The suite Drizzle
+The suite **Drizzle** comes with the app. Five of its skins are on the screen at first. The others wait in the gallery: on **Home**, tap the number of skins. It is a suite like any other: load, edit, unload or delete its skins. An update never changes your copies. New skins only show up in the list.
 
 <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/controls.webp" width="260" alt="Alarm, Compass, Controls and Levels on the live wallpaper, in the app"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/facts.webp" width="260" alt="Apps, Battery, Spectrum and Steps on the live wallpaper, in the app">
 

@@ -2,7 +2,7 @@ Drizzle shows Rainmeter skins on Android, as a live wallpaper and as widgets. It
 
 **[Download the newest APK](https://github.com/MikeLBN/drizzle/releases/latest)** for Android 9 or newer.
 
-<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/drizzle.webp" width="260" alt="The suite Drizzle on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/histogram.webp" width="260" alt="The suite HistogramW11 on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/skins.webp" width="260" alt="The list of skins"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widgets.webp" width="260" alt="A widget with several skins on the home screen">
+<img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/drizzle.webp" width="260" alt="The suite Drizzle on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/controls.webp" width="260" alt="Alarm, Compass, Controls and Levels on the screen"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/skins.webp" width="260" alt="The list of skins"> <img src="https://raw.githubusercontent.com/MikeLBN/drizzle/main/wiki/images/widgets.webp" width="260" alt="A widget with several skins on the home screen">
 
 ## Pages
 

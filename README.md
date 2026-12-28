@@ -13,12 +13,12 @@ A live wallpaper and home screen widgets, straight from the skin files: <code>.i
 
 <p align="center">
   <img src="docs/img/drizzle.webp" width="24%" alt="The suite Drizzle on the screen: a clock, the weather, music, system rings, the network and a note">
-  <img src="docs/img/histogram.webp" width="24%" alt="The suite HistogramW11 on the screen">
+  <img src="docs/img/controls.webp" width="24%" alt="Skins for a phone: the next alarm with timers, a compass with a level, quick controls, and volumes">
   <img src="docs/img/widgets.webp" width="24%" alt="Two widgets on the home screen, one with a clock and one with five skins">
   <img src="docs/img/gallery.webp" width="24%" alt="The gallery, with a picture of each skin">
 </p>
 
-<p align="center"><sub>Screenshots of Drizzle on a test phone, an Android emulator, with the two suites that come with it. The readings are the test phone's own. It has no processor counters and plays no music.</sub></p>
+<p align="center"><sub>Screenshots of Drizzle on a test phone, an Android emulator, with the suite that comes with it. The readings are the test phone's own. It has no processor counters and plays no music.</sub></p>
 
 Drizzle has its own engine, written after Rainmeter's source code: the same options, formulas, fonts, positions and rounding. No Windows, no emulator, no account. The app is less than a megabyte.
 
@@ -62,10 +62,11 @@ What to tap, and what goes over the network, is in the [wiki](https://github.com
 
 ### The skins that come with it
 
-- **HistogramW11** by MikeLBN is on the screen at first, so that it isn't empty
-- **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network and a note. And skins for what only a phone has: quick controls like the flashlight, volume and brightness, alarms and timers, your apps, battery details, steps, a compass with a level, and a sound spectrum. Put them on the screen in **Skins**. All of them are [in the wiki](https://github.com/MikeLBN/drizzle/wiki/Skins-that-come-with-it)
+The suite **Drizzle** has a clock, the weather, what is playing, rings for the processor, memory and battery, the network and a note. And skins for what only a phone has: quick controls like the flashlight, volume and brightness, alarms and timers, your apps, battery details, steps, a compass with a level, and a sound spectrum. Five of them are on the screen at first, and the others wait in **Skins**. All of them are [in the wiki](https://github.com/MikeLBN/drizzle/wiki/Skins-that-come-with-it)
 
-Both are suites like any other: edit them, unload them, or delete them with **⋮** in **Skins > Files and folders**. After an update they stay the way you left them, and a new one only shows up in the list.
+It is a suite like any other: edit its skins, unload them, or delete them with **⋮** in **Skins > Files and folders**. After an update they stay the way you left them, and a new one only shows up in the list.
+
+Up to 1.0.180 the suite HistogramW11 came with the app too. If you use it or changed it, an update leaves it where it is.
 
 The weather skin asks for your city when you tap it and shows nothing before that. The weather comes from [Open-Meteo](https://open-meteo.com/) every 15 minutes while the skin shows, and only the name and the position of the city are sent there. Tap the temperature for Fahrenheit, and the time of the clock for AM and PM.
 
@@ -200,7 +201,7 @@ To build it yourself: JDK 17 or newer, the Android SDK and Gradle 8.14, then `gr
 
 [GNU GPL v2](LICENSE). The engine follows [Rainmeter](https://github.com/rainmeter/rainmeter)'s source, © Rainmeter Team, GPL v2, and parts of it are Rainmeter's code rewritten in Java. The editor's rules, word lists and color schemes are [RainLexer](https://github.com/rainmeter/rainmeter/tree/master/RainLexer)'s, from the same repository.
 
-Selawik is © Microsoft, [SIL Open Font License 1.1](app/src/main/assets/fonts/LICENSE.txt). HistogramW11 is MikeLBN's own. The suite Drizzle is part of Drizzle and under the same license.
+Selawik is © Microsoft, [SIL Open Font License 1.1](app/src/main/assets/fonts/LICENSE.txt). The suite Drizzle is part of Drizzle and under the same license.
 
 The weather skin shows [weather data by Open-Meteo.com](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded to whole degrees. Cities are found with its search, which is based on [GeoNames](https://www.geonames.org). Its free service is for non-commercial use.
 

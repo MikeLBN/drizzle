@@ -41,16 +41,15 @@ Leave Play Protect on, it is there for your other apps too.
 
 A skin's pixel is a pixel of the screen, which is small on a phone. So Drizzle asks once for each suite: fit it to the screen, or keep its own pixels. You can change it later in the skin's menu.
 
-Two suites come with the app:
+The suite **Drizzle** comes with the app. **Clock**, **Weather**, **Controls**, **System** and **Network** are on the screen at first, on a TV without **Controls**. The others wait in **Skins**, see [Skins that come with it](https://github.com/MikeLBN/drizzle/wiki/Skins-that-come-with-it).
 
-- **HistogramW11** is on the screen at first
-- **Drizzle** has a clock, the weather, music and system rings, and skins that control the phone or show its sensors. See [Skins that come with it](https://github.com/MikeLBN/drizzle/wiki/Skins-that-come-with-it). Load them in **Skins**
-
-Both are suites like any other. Edit, unload or delete them. **Settings > Start over** brings the default ones back.
+It is a suite like any other. Edit, unload or delete its skins. **Settings > Start over** brings the first ones back.
 
 ## Update
 
 Drizzle looks for a new release once a day when you open it. You can also look yourself: **Settings > Check for updates** shows what it finds, the download and, if something goes wrong, why. Nothing is installed until you tap **Install**, and your skins, layouts and settings stay.
+
+Up to 1.0.180 the suite HistogramW11 came with the app too. It stays if you changed it, or if the wallpaper, a widget, a saved layout or another skin uses it. Otherwise the update removes it.
 
 ## Uninstall
 

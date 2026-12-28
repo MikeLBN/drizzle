@@ -39,7 +39,7 @@ on()
 log()
 crashes()
 
-# nothing of it in use: one more update from the old one, with an empty wallpaper
+# nothing of it on the wallpaper, but in the layout from before that, which one can go back to
 adb("uninstall", APP)
 adb("install", "-r", old, check=True)
 start(".ui.MainActivity")
@@ -72,7 +72,11 @@ shot("first")
 print("texts:", [n["text"] for n in screen() if n.get("text")])
 on()
 log()
-v = bounds(find("The screen"))
+for _ in range(10):
+    n = find("The screen")
+    if n: break
+    time.sleep(1)
+v = bounds(n)
 x, y = v[0] + (v[2] - v[0]) // 2, v[1] + (v[3] - v[1]) // 8
 shell(f"input swipe {x} {y} {x} {y} 900")
 time.sleep(2)
