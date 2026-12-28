@@ -1,0 +1,14 @@
+Performing Streamed Install
+Success
+
+picture tv-home
+picture tv-start
+picture tv
+picture tv-focus
+picture tv-skins
+picture tv-layouts
+picture tv-settings
+picture tv-gallery
+focus on: ['android.widget.ListView']
+picture stuck
+not reached: Clock [('Skins', '[40,40][1682,87]', 'false', 'false', 'android.widget.TextView'), ('Install', '[1704,24][1890,104]', 'false', 'false', 'android.widget.TextView'), ('Find a skin', '[28,136][1683,227]', 'false', 'false', 'android.widget.EditText'), ('Active', '[1703,145][1892,217]', 'false', 'false', 'android.widget.TextView'), ('Drizzle, 15 skins, open', '[20,235][1900,331]', 'false', 'false', 'android.widget.LinearLayout'), ('Drizzle', '[132,263][1840,303]', 'false', 'false', 'android.widget.TextView'), ('15', '[1840,266][1872,299]', 'false', 'false', 'android.widget.TextView'), ('Alarm', '[34,341][482,700]', 'false', 'false', 'android.widget.LinearLayout'), ('Alarm', '[58,601][466,636]', 'false', 'false', 'android.widget.TextView'), ('Apps', '[502,341][950,700]', 'false', 'false', 'android.widget.LinearLayout'), ('Apps', '[526,601][934,636]', 'false', 'false', 'android.widget.TextView'), ('Battery', '[970,341][1418,700]', 'false', 'false', 'android.widget.LinearLayout'), ('Battery', '[994,601][1402,636]', 'false', 'false', 'android.widget.TextView'), ('Clock, On the screen', '[1438,341][1886,700]', 'false', 'false', 'android.widget.LinearLayout'), ('Clock', '[1462,601][1870,636]', 'false', 'false', 'android.widget.TextView'), ('On the screen', '[1454,636][1870,676]', 'false', 'false', 'android.widget.TextView'), ('Compass', '[34,720][482,1039]', 'false', 'false', 'android.widget.LinearLayout'), ('Compass', '[58,980][466,1015]', 'false', 'false', 'android.widget.TextView'), ('Controls', '[502,720][950,1039]', 'false', 'false', 'android.widget.LinearLayout'), ('Controls', '[526,980][934,1015]', 'false', 'false', 'android.widget.TextView'), ('Levels', '[970,720][1418,1039]', 'false', 'false', 'android.widget.LinearLayout'), ('Levels', '[994,980][1402,1015]', 'false', 'false', 'android.widget.TextView'), ('Music', '[1438,720][1886,1039]', 'true', 'false', 'android.widget.LinearLayout'), ('Music', '[1462,980][1870,1015]', 'false', 'false', 'android.widget.TextView'), ('Network, On the screen', '[34,1059][482,1080]', 'false', 'false', 'android.widget.LinearLayout'), ('Note', '[502,1059][950,1080]', 'false', 'false', 'android.widget.LinearLayout'), ('Phone', '[970,1059][1418,1080]', 'false', 'false', 'android.widget.LinearLayout'), ('Spectrum', '[1438,1059][1886,1080]', 'false', 'false', 'android.widget.LinearLayout')]
