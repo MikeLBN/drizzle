@@ -16,10 +16,10 @@ time.sleep(2)
 shot("first-start")
 press("Fit this screen.*")
 time.sleep(3)
-shot("histogram")
+shot("first")
 size = list(map(int, re.findall(r"\d+", shell("wm size"))[-2:]))
 x, y = in_app(540, 485)
-shell(f"input swipe {x} {y} {x} {y} 1200")      # hold the processor skin
+shell(f"input swipe {x} {y} {x} {y} 1200")      # hold a skin
 time.sleep(2)
 shot("menu")
 print("menu:", [n["text"] for n in screen() if n.get("text")])

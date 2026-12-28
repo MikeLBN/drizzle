@@ -15,6 +15,8 @@ shell("cmd alarm set-timezone America/New_York")
 size[:] = map(int, re.findall(r"\d+", shell("wm size"))[-2:])
 start()
 press("Fit this screen.*", must=False)
+if "choice" in sys.argv:
+    histogram()
 short = "active" in sys.argv or "files" in sys.argv
 if short:
     # two widgets, to see that the page tells them apart
@@ -32,7 +34,7 @@ if short:
         press("Save")
         time.sleep(2)
     start(".ui.MainActivity")
-elif "manual" in sys.argv:
+elif "manual" in sys.argv or "pictures" in sys.argv:
     pass
 elif "folds" in sys.argv:
     press("Wallpaper")
@@ -160,6 +162,39 @@ def titles(): return js("return [document.title, ...[...document.querySelectorAl
 def links(): return js("return [...document.querySelectorAll('.links')].map(l => [...l.children].map(x => x.textContent))")
 
 
+if "pictures" in sys.argv:
+    def open_(skin, file): js("document.querySelectorAll('nav details').forEach(d => d.open = ['Drizzle', arguments[0]].includes(d.firstElementChild.textContent))", skin); click(f"//nav//button[.='{file}']", "xpath"); time.sleep(4)
+    def dot(w, k):
+        js("const p = document.querySelectorAll('.pane')[arguments[1]], t = p.querySelector('.text'); t.scrollTop = t.value.split('\\n').findIndex(l => l.startsWith(arguments[0])) * 20 - 100", w, k); time.sleep(1)
+        js("const p = document.querySelectorAll('.pane')[arguments[1]], t = p.querySelector('.text'), y = t.value.split('\\n').findIndex(l => l.startsWith(arguments[0])) * 20 + 3; [...p.querySelectorAll('.dot')].find(d => parseInt(d.style.top) === y).click()", w, k); time.sleep(1)
+    open_("Clock", "Clock.ini")
+    picture("pc")
+    js("const t = document.querySelector('.text'), i = t.value.indexOf('!WriteKeyValue') + 5; t.focus(); t.setSelectionRange(i, i)")
+    js("document.querySelector('.text').dispatchEvent(new KeyboardEvent('keydown', {key: 'F1', bubbles: true, cancelable: true}))")
+    time.sleep(8)
+    print("manual:", js("const c = document.querySelector('.manual'); return c && c.innerText.slice(0, 200)"))
+    picture("pc-manual")
+    js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
+    js("const t = document.querySelector('.text'), i = t.value.indexOf('MeterStyle=Words') + 5; t.focus(); t.setSelectionRange(i, i)")
+    click(".pane.active .font")
+    time.sleep(4)
+    picture("pc-fonts")
+    js("document.querySelector('dialog').close('')")
+    time.sleep(1)
+    click(".links button")
+    time.sleep(3)
+    picture("pc-two")
+    dot("Sky=", 1)
+    picture("pc-color")
+    write(".picker .values label:nth-child(5) input", "\ue00c")
+    click(".pane:nth-child(2) .close")
+    open_("Network", "Network.ini")
+    dot("FontColor=#Sky#", 0)
+    print("choices:", js("return [...document.querySelectorAll('.aims')].map(a => a.innerText)"), titles())
+    picture("pc-choice")
+    print(shell("logcat -d -b crash"))
+    ff(at, method="DELETE")
+    sys.exit()
 if "folds" in sys.argv:
     UNDO, SAVE, ALL, COPY, CUT, PASTE, WORD, OFF = "\ue009z\ue000", "\ue009s\ue000", "\ue009a\ue000", "\ue009c\ue000", "\ue009x\ue000", "\ue009v\ue000", "\ue009\ue003\ue000", "\ue000"
     phone = lambda p="Drizzle/Clock/Clock.ini": ff(at + "/execute/async", {"script": "const done = arguments[1]; fetch('file?d=0&p=' + arguments[0], {headers: {'X-Drizzle': '1'}}).then(r => r.json()).then(o => done(o.text))", "args": [p]})
@@ -520,8 +555,8 @@ if short:
     marks = lambda: js("return [...document.querySelectorAll('nav .on')].filter(r => r.offsetParent).map(r => r.dataset.at + ': ' + r.firstChild.dataset.on)")
     rows = lambda: js("return [...document.querySelectorAll('nav summary, nav .open')].filter(r => r.offsetParent).map(r => r.textContent + (r.parentElement.classList.contains('has') ? ' *' : ''))")
     print("folded:", rows())
-    click("//nav//summary[.='HistogramW11']", "xpath")
-    click("//nav//summary[.='Time']", "xpath")
+    click("//nav//summary[.='Drizzle']", "xpath")
+    click("//nav//summary[.='Clock']", "xpath")
     picture("pc-active-off")
     print("marked:", marks(), rows())
     click("#active")

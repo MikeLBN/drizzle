@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest pc buttons ways actions stock gallery area tree notify pcactive pcfiles pcfolds pceditor pcmanual pcchoice. Empty for all'
+        description: 'Some of them, with a space between: phone tv widgets music media media-16 media-newest data data-newest pc buttons ways actions stock gallery area tree notify pcactive pcfiles pcfolds pceditor pcmanual pcchoice pcpictures clean. Empty for all'
         default: ''
 
 permissions:
@@ -46,6 +46,8 @@ jobs:
           - { name: pceditor, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: pceditor.py, branch: screenshots-pceditor }
           - { name: pcmanual, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: pcmanual.py, branch: screenshots-pcmanual }
           - { name: pcchoice, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: pcchoice.py, branch: screenshots-pcchoice }
+          - { name: pcpictures, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: pcpictures.py, branch: screenshots-pcpictures }
+          - { name: clean, image: "system-images;android-34;google_apis;x86_64", device: pixel_6, script: clean.py, branch: screenshots-clean, from: v1.0.180 }
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 60

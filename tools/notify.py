@@ -37,8 +37,7 @@ def gallery(name, to):
     press("Home", wait=3, must=False)
     press(r"\d+ skins")
     time.sleep(4)
-    for s in ("Drizzle", "HistogramW11"):
-        press(s + ", .* skins, open", wait=3, must=False)
+    press("Drizzle, .* skins, open", wait=3, must=False)
     press(name)
     press(to)
     time.sleep(2)

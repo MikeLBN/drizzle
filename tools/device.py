@@ -108,6 +108,15 @@ def in_app(x, y, view=None):
     return int((a + c - w * s) / 2 + x * s), int((b + d - h * s) / 2 + y * s)
 
 
+def histogram():
+    """Puts the suite HistogramW11, which only the tests have, next to the app's own. Needs root."""
+    import os, zipfile
+    zipfile.ZipFile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../app/src/test/resources/HistogramW11.zip")).extractall("/tmp/w11")
+    there = f"/data/data/{APP}/files/Skins"
+    adb("push", "/tmp/w11/HistogramW11", there + "/")
+    shell(f"chown -R $(stat -c %u:%g {there}) {there}/HistogramW11; restorecon -R {there}/HistogramW11")
+
+
 def crashes(): print("crashes:", *[l[l.find("AndroidRuntime") + 14:][:200] for l in shell("logcat -d -s AndroidRuntime:E").splitlines()][:40], sep="\n  ")
 
 
