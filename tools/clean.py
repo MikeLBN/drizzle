@@ -72,6 +72,8 @@ shot("first")
 print("texts:", [n["text"] for n in screen() if n.get("text")])
 on()
 log()
+press("Wallpaper")
+time.sleep(3)
 for _ in range(10):
     n = find("The screen")
     if n: break
