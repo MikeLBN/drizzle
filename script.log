@@ -1,0 +1,17 @@
+picture pc-on
+['PC editor', 'Open this on the PC', 'http://10.0.2.16:8480', 'And type this code there', '767 278', 'No PC is there now.', 'Turn off']
+wrong code: That isn't the code. 4 tries left
+picture pc-login
+picture pc-list
+picture pc
+manual: !WriteKeyValue
+×
+!WriteKeyValue Parameters: Section, Key, Value, FilePath
+Permanently writes a Key=Value pair below a section in a INI formatted file (such as .ini or .inc files). A skin must be refre
+picture pc-manual
+picture pc-fonts
+picture pc-two
+picture pc-color
+choices: ['Sky in [Variables] of Look.inc\neverywhere it’s used\nFontColor in [In]\nonly here, in place of #Sky#'] ['Drizzle - Network.ini', 'Network.iniDrizzle/Network']
+picture pc-choice
+
